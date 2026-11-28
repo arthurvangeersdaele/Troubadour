@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '261128.4';
+  const VERSION = '261128.5';
   const root = document.documentElement;
   if (!root.classList.contains('mode-app')) {
     // In a browser tab or on another device the page only shows its notice: register nothing, store nothing.
@@ -14,6 +14,44 @@
   }
 
   const $ = (s) => document.querySelector(s);
+
+  /* iOS sometimes leaves a Home Screen app shorter than the screen (after the keyboard, a turn of the phone or a
+   * return from the background), with a black band at the bottom until the app is closed. A Home Screen app
+   * fills the whole screen, so when the page is shorter than the screen's side, the app frame is hidden and
+   * shown again: iOS measures the page anew. Where the scroll was is kept. */
+  (function healViewport() {
+    if (!(navigator.standalone === true || matchMedia('(display-mode: standalone)').matches)) return;
+    const frame = document.querySelector('.app');
+    if (!frame) return;
+    const expected = () => {
+      const a = screen.width, b = screen.height;
+      return innerWidth > innerHeight ? Math.min(a, b) : Math.max(a, b);
+    };
+    const short = () => innerHeight < expected() - 3;
+    let timer = 0, tries = 0;
+    const heal = () => {
+      if (!short()) { tries = 0; return; }
+      if (tries++ > 3) return;
+      const kept = [];
+      frame.querySelectorAll('*').forEach((el) => { if (el.scrollTop || el.scrollLeft) kept.push([el, el.scrollTop, el.scrollLeft]); });
+      frame.style.display = 'none';
+      void frame.offsetHeight;
+      frame.style.display = '';
+      void frame.offsetHeight;
+      kept.forEach(([el, t, l]) => { el.scrollTop = t; el.scrollLeft = l; });
+      window.scrollTo(0, 0);
+      later(400);
+    };
+    const later = (ms = 160) => { clearTimeout(timer); timer = setTimeout(heal, ms); };
+    const soon = () => { tries = 0; later(); };
+    addEventListener('resize', soon);
+    addEventListener('orientationchange', () => { tries = 0; later(450); });
+    addEventListener('pageshow', soon);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) soon(); });
+    document.addEventListener('focusout', soon, true);
+    if (window.visualViewport) visualViewport.addEventListener('resize', soon);
+    later(600);
+  })();
   // The device the app runs on, for its texts: iPhone, iPad or tablet (Android).
   const DEV = window.TROUBADOUR_DEVICE || 'iPhone';
   const IOS = DEV !== 'tablet';
