@@ -158,10 +158,16 @@
     sh.points.forEach((q) => { if (q[0] > r[0]) r = q; });
     return [r[0] + el.radius, r[1]];
   }
+  /** The reach handle under the pointer: a side of a drawing ('front', 'back', 'left', 'right'), 'all' for a drawn
+   *  shape's single one, or false. */
   function onReachHandle(sx, sy) {
     if (!selected || group.size || mode !== 'edit' || tool !== 'select' || !place.elements.includes(selected)) return false;
+    if (selected.shape.type === 'stamp') {
+      for (const k of M.SIDES) { const q = toScreen(M.reachHandleAt(selected, k)); if (Math.hypot(sx - q[0], sy - q[1]) <= 14) return k; }
+      return false;
+    }
     const q = toScreen(reachHandle(selected));
-    return Math.hypot(sx - q[0], sy - q[1]) <= 18;
+    return Math.hypot(sx - q[0], sy - q[1]) <= 18 ? 'all' : false;
   }
   /* The frame of the selected element, as Inkscape's: arrows at its corners. A first click shows the arrows that size it
    * (in proportion only); a click again on it turns them into the arrows that turn it, round its middle. */
@@ -195,7 +201,7 @@
       g.f = f;
       if (o.type === 'stamp') el.shape.size = Math.round(o.size * f);
       else el.shape.points = o.points.map((q) => [c[0] + (q[0] - c[0]) * f, c[1] + (q[1] - c[1]) * f]);
-      el.radius = Math.round(g.r0 * f);
+      if (g.reach0) M.setReach(el, Object.fromEntries(M.SIDES.map((k) => [k, g.reach0[k] * f]))); else el.radius = Math.round(g.r0 * f);
     } else {
       const a0 = Math.atan2(g.w0[1] - c[1], g.w0[0] - c[0]), a1 = Math.atan2(w[1] - c[1], w[0] - c[0]);
       let deg = ((a1 - a0) * 180) / Math.PI;
@@ -356,7 +362,7 @@
         if (JSON.stringify(so) !== JSON.stringify(se)) { moved.push(e); continue; }
         if (o.title !== e.title) return { what: 'rename', el: e };
         if (JSON.stringify(o.cards) !== JSON.stringify(e.cards)) return { what: 'sounds', el: e };
-        if (o.radius !== e.radius) return { what: 'reach', el: e };
+        if (o.radius !== e.radius || JSON.stringify(o.reach) !== JSON.stringify(e.reach)) return { what: 'reach', el: e };
         if (o.link !== e.link) return { what: 'way', el: e };
         return { what: 'change', el: e };
       }
@@ -719,11 +725,12 @@
       const hc = handleAt(s[0], s[1]);
       if (hc >= 0) {
         snapshot();
-        gesture = { kind: handleMode, el: selected, orig: shapeCopy(selected.shape), r0: selected.radius, c: M.centre(selected.shape), w0: w, moved: false };
+        gesture = { kind: handleMode, el: selected, orig: shapeCopy(selected.shape), r0: selected.radius, reach0: selected.reach ? Object.assign({}, selected.reach) : null, c: M.centre(selected.shape), w0: w, moved: false };
         cv.classList.add('grabbing'); dirty = true; return;
       }
       // The reach handle: drag the ring of what is heard, the number follows.
-      if (onReachHandle(s[0], s[1])) { snapshot(); gesture = { kind: 'reach', el: selected }; cv.classList.add('grabbing'); dirty = true; return; }
+      const side = onReachHandle(s[0], s[1]);
+      if (side) { snapshot(); gesture = { kind: 'reach', el: selected, side }; cv.classList.add('grabbing'); dirty = true; return; }
       const inn = inAt(s[0], s[1]);
       if (inn) { snapshot(); gesture = { kind: 'portal', inn, moved: false }; cv.classList.add('grabbing'); return; }
       if (onPlayer(s[0], s[1])) { snapshot(); gesture = { kind: 'player', start: s, dragged: false }; cv.classList.add('grabbing'); return; }
@@ -809,8 +816,18 @@
       case 'band': gesture.b = w; light = true; break;
       case 'portal': { const c = clampPoint(w); gesture.inn.at = [Math.round(c[0]), Math.round(c[1])]; gesture.moved = true; dirty = true; break; }
       case 'reach': {
-        const d = M.reach(w, gesture.el.shape).d;
-        gesture.el.radius = Math.round(Math.max(0, Math.min(4000, d)) / 10) * 10;
+        const el = gesture.el, side = gesture.side;
+        if (side === 'all') {
+          const d = M.reach(w, el.shape).d;
+          el.radius = Math.round(Math.max(0, Math.min(4000, d)) / 10) * 10;
+        } else {
+          // Along the axis of its side; Shift: the four sides together (a circle again).
+          const ax = M.sideAxis(el, side), sh = el.shape;
+          const d = Math.round(Math.max(0, Math.min(4000, (w[0] - sh.x) * ax[0] + (w[1] - sh.y) * ax[1] - sh.size / 2)) / 10) * 10;
+          const sides = M.reachSides(el);
+          if (e.shiftKey) M.SIDES.forEach((k) => { sides[k] = d; }); else sides[side] = d;
+          M.setReach(el, sides);
+        }
         gesture.moved = true;
         dirty = true;
         if (api.onReach) api.onReach(gesture.el);
@@ -968,7 +985,7 @@
     else if (onPlayer(s[0], s[1]) && (mode === 'play' || tool === 'select')) cur = 'grab';
     else if (mode === 'play' && crossAt() && Math.hypot(s[0] - crossAt()[0], s[1] - crossAt()[1]) <= 26) cur = 'grab';
     else if (mode === 'play') cur = elementAt(w) ? 'pointer' : 'crosshair';
-    else if (tool === 'select') { const hc = handleAt(s[0], s[1]); cur = hc >= 0 ? (handleMode === 'rotate' ? 'grab' : hc % 2 ? 'nesw-resize' : 'nwse-resize') : onReachHandle(s[0], s[1]) ? 'ew-resize' : elementAt(w) ? 'move' : 'default'; }
+    else if (tool === 'select') { const hc = handleAt(s[0], s[1]); cur = hc >= 0 ? (handleMode === 'rotate' ? 'grab' : hc % 2 ? 'nesw-resize' : 'nwse-resize') : onReachHandle(s[0], s[1]) ? ({ front: 'ns-resize', back: 'ns-resize' }[onReachHandle(s[0], s[1])] || 'ew-resize') : elementAt(w) ? 'move' : 'default'; }
     else if (tool === 'eraser') cur = elementAt(w) || wallAt(w) ? 'pointer' : 'default';
     else cur = 'crosshair';
     cv.style.cursor = cur;
@@ -998,7 +1015,10 @@
     ctx.fillStyle = alpha(c, (edit ? 0.1 : 0.06) + 0.16 * strength);
     ctx.strokeStyle = ctx.fillStyle;
     if (sh.type === 'stamp') {
-      ctx.beginPath(); ctx.arc(sh.x, sh.y, sh.size / 2 + el.radius, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath();
+      if (el.reach) M.reachOutline(el).forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])));
+      else ctx.arc(sh.x, sh.y, sh.size / 2 + el.radius, 0, Math.PI * 2);
+      ctx.closePath(); ctx.fill();
       // In the editor, the circle of how far its sounds carry is drawn plainly.
       if (edit && el.radius > 0) { ctx.setLineDash([10 / view.k, 8 / view.k]); ctx.lineWidth = 2 / view.k; ctx.strokeStyle = alpha(c, 0.7); ctx.stroke(); }
     } else if (el.radius > 0) {
@@ -1306,19 +1326,25 @@
       ctx.strokeRect(p[0] - 8, p[1] - 8, q[0] - p[0] + 16, q[1] - p[1] + 16); ctx.restore();
       if (canHandle()) drawHandles();
       if (tool === 'select' && place.elements.includes(selected) && !group.size) {
-        // The reach handle, in the colour of the element's sounds; its number while it is dragged.
-        const h = toScreen(reachHandle(selected)), c = zoneColour(selected);
+        // The reach handles, in the colour of the element's sounds (four for a drawing, one for a drawn shape);
+        // the distance while one is dragged.
+        const c = zoneColour(selected);
         const busyReach = gesture && gesture.kind === 'reach';
+        const sides = selected.shape.type === 'stamp' ? M.SIDES : ['all'];
         ctx.save();
-        ctx.beginPath(); ctx.arc(h[0], h[1], busyReach ? 9 : 7, 0, Math.PI * 2);
-        ctx.fillStyle = pal.bg; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = c; ctx.stroke();
-        if (busyReach) {
-          ctx.font = '600 13px system-ui, sans-serif'; ctx.textBaseline = 'middle';
-          const t = api.reachLabel ? api.reachLabel(selected) : `Reach ${selected.radius}`, tw = ctx.measureText(t).width;
-          ctx.fillStyle = alpha(pal.bg, 0.85);
-          ctx.fillRect(h[0] + 14, h[1] - 11, tw + 12, 22);
-          ctx.fillStyle = pal.ink; ctx.fillText(t, h[0] + 20, h[1]);
-        }
+        sides.forEach((k) => {
+          const h = toScreen(k === 'all' ? reachHandle(selected) : M.reachHandleAt(selected, k));
+          const on = busyReach && gesture.side === k;
+          ctx.beginPath(); ctx.arc(h[0], h[1], on ? 9 : 7, 0, Math.PI * 2);
+          ctx.fillStyle = pal.bg; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = c; ctx.stroke();
+          if (on) {
+            ctx.font = '600 13px system-ui, sans-serif'; ctx.textBaseline = 'middle';
+            const t = api.reachLabel ? api.reachLabel(selected, k) : `Reach ${selected.radius}`, tw = ctx.measureText(t).width;
+            ctx.fillStyle = alpha(pal.bg, 0.85);
+            ctx.fillRect(h[0] + 14, h[1] - 11, tw + 12, 22);
+            ctx.fillStyle = pal.ink; ctx.fillText(t, h[0] + 20, h[1]);
+          }
+        });
         ctx.restore();
       }
     }

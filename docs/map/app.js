@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '261128.13';
+  const VERSION = '261128.14';
   const { $, el, svg, ICON, settings, saveSettings, applyTheme, toast, busy, idle, ask, deliver, audio, decode, applyAudioSession } = window.MapUI;
   const M = window.TroubadourMap;
   const DB = window.MapDB;
@@ -310,7 +310,7 @@
     p.elements.forEach((e) => {
       const sh = e.shape;
       if (sh.type === 'stamp') { sh.x = Math.round(sh.x * fx); sh.y = Math.round(sh.y * fy); sh.size = Math.round(sh.size * Math.sqrt(fx * fy)); } else sh.points = sh.points.map(sc);
-      if (e.radius) e.radius = Math.round(e.radius * Math.sqrt(fx * fy));
+      if (e.radius) M.scaleReach(e, Math.sqrt(fx * fy));
     });
     return true;
   }
@@ -938,11 +938,11 @@
       const next = d > 0 ? SIZE_STEPS.find((x) => x > v + 0.05) : [...SIZE_STEPS].reverse().find((x) => x < v - 0.05);
       if (!next) return;
       // Its reach grows and shrinks with it: the same times its size.
-      const k = e.radius / Math.max(1, sizeOf(e));
+      const s0 = Math.max(1, sizeOf(e));
       const target = Math.max(10, Math.round((next / 100) * place().width));
       if (e.shape.type === 'stamp') e.shape.size = target;
       else { const f = target / sizeOf(e); transformPath(e, (x, y) => [x * f, y * f]); }
-      e.radius = Math.round(k * sizeOf(e));
+      M.scaleReach(e, sizeOf(e) / s0);
       if (A.isOpen()) A.hear();
     });
   }
@@ -1174,6 +1174,25 @@
   const reachOf = (t) => (t <= 0 ? 0 : REACH_MIN * Math.pow(REACH_MAX / REACH_MIN, (t - 1) / 99));
   const posOf = (m) => (m < REACH_MIN * 0.75 ? 0 : Math.max(1, Math.min(100, Math.round(1 + (99 * Math.log(m / REACH_MIN)) / Math.log(REACH_MAX / REACH_MIN)))));
   const fmtReach = (m) => (m <= 0 ? 'its edge' : `${m < 1 ? m.toFixed(1) : m < 3 ? (Math.round(m * 4) / 4).toString() : Math.round(m)}× its size`);
+  /** The reach of a drawing: four distances, Front, Back, Left and Right (in times its size); a drawn shape keeps one. */
+  const SIDE_LABEL = { front: 'Front', back: 'Back', left: 'Left', right: 'Right' };
+  function reachSliders(e) {
+    if (e.shape.type !== 'stamp') return reachSlider(e);
+    const box = el('div', 'reach-four');
+    M.SIDES.forEach((k) => {
+      const row = slider(SIDE_LABEL[k], posOf(M.reachSides(e)[k] / elSize(e)), 0, 100, 1, (v) => fmtReach(reachOf(v)), (v) => {
+        const sides = M.reachSides(e);
+        sides[k] = reachOf(v) * elSize(e);
+        M.setReach(e, sides);
+        if (A.isOpen()) A.hear();
+        V.redraw();
+      });
+      row.classList.add('reach-row');
+      row.reachOf = e; row.side = k;
+      box.append(row);
+    });
+    return box;
+  }
   function reachSlider(e) {
     const row = slider('Heard up to', posOf(e.radius / elSize(e)), 0, 100, 1, (v) => fmtReach(reachOf(v)), (v) => {
       e.radius = Math.round(reachOf(v) * elSize(e));
@@ -1189,8 +1208,9 @@
     document.querySelectorAll('.reach-row').forEach((row) => {
       if (row.reachOf !== e) return;
       const i = row.querySelector('input'), b = row.querySelector('b');
-      i.value = posOf(e.radius / elSize(e)); paintRange(i);
-      b.textContent = fmtReach(e.radius / elSize(e));
+      const r = row.side ? M.reachSides(e)[row.side] : e.radius;
+      i.value = posOf(r / elSize(e)); paintRange(i);
+      b.textContent = fmtReach(r / elSize(e));
     });
     if (A.isOpen()) A.hear();
   }
@@ -1746,8 +1766,8 @@
     box.append(inTab(cardsBlock('Sounds', e.cards, e, 'No sound yet: this place is a drawing only. Add sounds of the story to hear it from the map.'), 'sounds'));
 
     const reach = inTab(section('Reach'), 'place');
-    reach.append(reachSlider(e));
-    reach.append(el('p', '', 'How far beyond its edge its sounds carry, counted in times its own size: full inside, fading to silence at this distance. The tinted ground shows it.'));
+    reach.append(reachSliders(e));
+    reach.append(el('p', '', e.shape.type === 'stamp' ? 'How far beyond its edge its sounds carry, toward the top of the map (Front), the bottom, the left and the right, in times its own size: full inside, fading to silence at this distance. Drag the four handles of the tinted ground, Shift to move them together.' : 'How far beyond its edge its sounds carry, counted in times its own size: full inside, fading to silence at this distance. The tinted ground shows it.'));
     box.append(reach);
 
     const way = inTab(section('Leads to'), 'way');
@@ -1898,7 +1918,7 @@
     }
     if (own.length) {
       const reach = section('Reach');
-      reach.append(reachSlider(e));
+      reach.append(reachSliders(e));
       box.append(reach);
     }
   }
@@ -4569,7 +4589,7 @@
     V.onTransformed = () => { save(); renderPanel(); };
     V.onNoWay = () => toast('No way there: walls close it off.', 2000);
     V.onReach = reachDragged;
-    V.reachLabel = (e) => `Heard up to ${fmtReach(e.radius / elSize(e))}`;
+    V.reachLabel = (e, side) => (side && side !== 'all' ? `${SIDE_LABEL[side]}: ${fmtReach(M.reachSides(e)[side] / elSize(e))}` : `Heard up to ${fmtReach(e.radius / elSize(e))}`);
     V.onEdit = () => { save(); if (mode === 'edit') { renderPlaces(); renderLayers(); } if (A.isOpen()) { A.sync(); if (hearing) prepare(worldFiles(rec), false).then(() => { if (hearing && A.isOpen()) A.sync(); }); } };
     // The party laid by a long press: its sounds come in softly.
     // While the party is dragged, what it hears is worked out 20 times a second at most (a phone sends many more

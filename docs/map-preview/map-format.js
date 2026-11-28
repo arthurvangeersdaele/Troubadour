@@ -71,6 +71,68 @@
     return Object.assign({}, s, { type: 'path', closed: !!(s && s.closed) && pts.length > 2, points: pts });
   }
 
+  /* ---------- The reach of a drawing: four distances beyond its edge, joined by quarters of ellipses ---------- */
+  const SIDES = ['front', 'back', 'left', 'right'];
+  /** The four distances of an element's reach (its single radius for each, for a drawn shape or an older file). */
+  function reachSides(el) {
+    const r = el.radius || 0;
+    if (el.reach && el.shape && el.shape.type === 'stamp') return { front: el.reach.front, back: el.reach.back, left: el.reach.left, right: el.reach.right };
+    return { front: r, back: r, left: r, right: r };
+  }
+  /** Gives an element its four distances (a drawing only); its radius keeps the widest. */
+  function setReach(el, sides) {
+    if (!el.shape || el.shape.type !== 'stamp') { el.radius = Math.round(Math.max(...SIDES.map((k) => sides[k] || 0))); return; }
+    el.reach = {};
+    SIDES.forEach((k) => { el.reach[k] = Math.max(0, Math.min(4000, Math.round(sides[k] || 0))); });
+    el.radius = Math.max(...SIDES.map((k) => el.reach[k]));
+  }
+  /** Grows or shrinks every distance of an element's reach. */
+  function scaleReach(el, f) {
+    if (el.reach && el.shape && el.shape.type === 'stamp') { const s = reachSides(el); SIDES.forEach((k) => { s[k] = s[k] * f; }); setReach(el, s); }
+    else el.radius = Math.round((el.radius || 0) * f);
+  }
+  /** The reach of an element toward p (beyond its edge): along an axis, the distance of that side; between two,
+   *  a quarter of ellipse joins them. A drawn shape has one radius all round. */
+  function reachToward(el, p) {
+    const sh = el.shape;
+    if (!el.reach || sh.type !== 'stamp') return el.radius || 0;
+    const a = (-(sh.rotation || 0) * Math.PI) / 180, co = Math.cos(a), si = Math.sin(a);
+    const vx = p[0] - sh.x, vy = p[1] - sh.y;
+    const lx = vx * co - vy * si, ly = vx * si + vy * co, len = Math.hypot(lx, ly);
+    const R = el.reach;
+    if (len < 1e-6) return Math.max(R.front, R.back, R.left, R.right);
+    const dx = lx / len, dy = ly / len;
+    const rx = Math.max(0.5, dx >= 0 ? R.right : R.left), ry = Math.max(0.5, dy >= 0 ? R.back : R.front);
+    return 1 / Math.sqrt((dx / rx) ** 2 + (dy / ry) ** 2);
+  }
+  /** The outline of a drawing's reach, n points round it (in map units). */
+  function reachOutline(el, n = 96) {
+    const sh = el.shape, r0 = sh.size / 2, a = ((sh.rotation || 0) * Math.PI) / 180, co = Math.cos(a), si = Math.sin(a);
+    const R = reachSides(el), out = [];
+    for (let i = 0; i < n; i++) {
+      const t = (i / n) * Math.PI * 2, dx = Math.cos(t), dy = Math.sin(t);
+      const rx = Math.max(0.5, dx >= 0 ? R.right : R.left), ry = Math.max(0.5, dy >= 0 ? R.back : R.front);
+      const rr = r0 + 1 / Math.sqrt((dx / rx) ** 2 + (dy / ry) ** 2);
+      const lx = dx * rr, ly = dy * rr;
+      out.push([sh.x + lx * co - ly * si, sh.y + lx * si + ly * co]);
+    }
+    return out;
+  }
+  /** Where the handle of a side stands (map units): on its axis, at the edge of the reach. */
+  function reachHandleAt(el, side) {
+    const sh = el.shape, R = reachSides(el), r0 = sh.size / 2;
+    const dir = { front: [0, -1], back: [0, 1], left: [-1, 0], right: [1, 0] }[side];
+    const d = r0 + R[side], a = ((sh.rotation || 0) * Math.PI) / 180, co = Math.cos(a), si = Math.sin(a);
+    const lx = dir[0] * d, ly = dir[1] * d;
+    return [sh.x + lx * co - ly * si, sh.y + lx * si + ly * co];
+  }
+  /** The axis of a side on the map (a unit vector). */
+  function sideAxis(el, side) {
+    const dir = { front: [0, -1], back: [0, 1], left: [-1, 0], right: [1, 0] }[side];
+    const a = (((el.shape.rotation || 0)) * Math.PI) / 180, co = Math.cos(a), si = Math.sin(a);
+    return [dir[0] * co - dir[1] * si, dir[0] * si + dir[1] * co];
+  }
+
   function cleanElement(e, w, h) {
     const shape = cleanShape(e && e.shape, w, h);
     if (!shape) return null;
@@ -79,6 +141,12 @@
     out.title = String(e.title || '').slice(0, 80);
     out.shape = shape;
     out.radius = Math.round(num(e.radius, 200, 0, 4000));
+    // A drawing's reach, side by side (front: up the map as it stands, then back, left, right), beyond its edge.
+    if (e.reach && typeof e.reach === 'object' && shape.type === 'stamp') {
+      out.reach = {};
+      SIDES.forEach((k) => { out.reach[k] = Math.round(num(e.reach[k], out.radius, 0, 4000)); });
+      out.radius = Math.max(...SIDES.map((k) => out.reach[k]));
+    } else delete out.reach;
     out.cards = (e.cards || []).map(cleanCard);
     out.link = e.link ? String(e.link) : null;
     return out;
@@ -346,10 +414,11 @@
    *  from p to the element takes its share. */
   function hearing(p, el, walls, wallLoss) {
     const { d, q } = reach(p, el.shape);
-    if (d > 0 && d >= el.radius) return { gain: 0, d, walls: 0 };
+    const rad = reachToward(el, p);
+    if (d > 0 && d >= rad) return { gain: 0, d, walls: 0 };
     const deep = depth(el.shape);
-    const span = el.radius + deep;
-    const near = span > 0 ? (d > 0 ? el.radius - d : el.radius + Math.min(deep, inDepth(p, el.shape))) / span : 1;
+    const span = rad + deep;
+    const near = span > 0 ? (d > 0 ? rad - d : rad + Math.min(deep, inDepth(p, el.shape))) / span : 1;
     const n = d > 0 ? wallsBetween(p, q, walls) : 0;
     return { gain: Math.max(0, Math.min(1, near)) * Math.pow(1 - wallLoss, n), d, walls: n };
   }
@@ -361,7 +430,9 @@
   function placeState(p, el, walls, wallLoss) {
     const h = hearing(p, el, walls, wallLoss);
     if (h.gain > 0) return { state: 'heard', gain: h.gain };
-    const wide = hearing(p, Object.assign({}, el, { radius: el.radius * PREROLL + PREROLL_PAD }), [], 0).gain > 0;
+    const wideEl = Object.assign({}, el, { radius: el.radius * PREROLL + PREROLL_PAD });
+    if (el.reach) { wideEl.reach = {}; SIDES.forEach((k) => { wideEl.reach[k] = el.reach[k] * PREROLL + PREROLL_PAD; }); }
+    const wide = hearing(p, wideEl, [], 0).gain > 0;
     return { state: wide ? 'preroll' : 'asleep', gain: 0 };
   }
 
@@ -466,7 +537,7 @@
 
   global.TroubadourMap = {
     MAP_VERSION, ZONES, PLAYS, STAMPS, OWN, soundsOf, ownChapter, blankStory, blankWorld, cleanCard, cleanElement, cleanPlace, normalize, newPlace, syncPortals, portalColour, PORTAL_COLOURS, card, defaultWorld,
-    reach, crosses, wallsBetween, hearing, placeState, bounds, centre, simplify, inside, nearestOnSegment, shortId,
+    reach, crosses, wallsBetween, hearing, SIDES, reachSides, setReach, scaleReach, reachToward, reachOutline, reachHandleAt, sideAxis, placeState, bounds, centre, simplify, inside, nearestOnSegment, shortId,
     read, pack, packTroubadour, yymmdd,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -53,4 +53,13 @@ await page.keyboard.press('Escape'); await page.mouse.click(968,575); await page
     const i3=await info(); ok(i3.rot!==i2.rot && i3.size===i2.size, `a corner arrow turns it (${i3.rot}°)`);
   } else ok(false, 'a place selected for the arrows');
 }
+// The reach of a drawing: four handles, four distances.
+await page.keyboard.press('Escape'); await page.mouse.click(968,575); await page.waitForTimeout(300);
+{ const hs=await page.evaluate(()=>{const e=MapView.selected(); if(!e||e.shape.type!=='stamp') return null; const r=document.getElementById('mw-canvas').getBoundingClientRect(); return Object.fromEntries(TroubadourMap.SIDES.map(k=>{const q=MapView.__toScreen(TroubadourMap.reachHandleAt(e,k)); return [k,[r.left+q[0], r.top+q[1]]];}));});
+  if (hs) {
+    const [x,y]=hs.right; await page.mouse.move(x,y); await page.mouse.down(); for(let k=1;k<=10;k++){await page.mouse.move(x+k*8,y); await page.waitForTimeout(15);} await page.mouse.up(); await page.waitForTimeout(300);
+    const r=await page.evaluate(()=>{const e=MapView.selected(); return {reach:e.reach, rows:document.querySelectorAll('.reach-four .reach-row').length};});
+    ok(r.reach && r.reach.right > r.reach.left && r.rows===4, `the right handle stretches the reach to the right only (${JSON.stringify(r.reach)}), four sliders in the panel`);
+  } else ok(false, 'a drawing selected for its reach');
+}
 ok(!errs.length, `no error (${errs.join(' | ')})`); if(!fails) console.log('\nAll good'); await b.close(); server.close(); process.exit(fails?1:0);
