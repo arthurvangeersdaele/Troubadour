@@ -303,7 +303,7 @@
     }
     if (busy && pointerS) {
       const t = gesture.kind === 'scale' ? `${Math.round((gesture.f || 1) * 100)} %` : `${gesture.deg != null ? (gesture.els && gesture.deg > 0 ? '+' : '') + gesture.deg : selected.shape.rotation || 0}°`;
-      ctx.font = '600 13px system-ui, sans-serif'; ctx.textBaseline = 'middle';
+      ctx.font = '600 14px "Barlow Semi Condensed", sans-serif'; ctx.textBaseline = 'middle';
       const tw = ctx.measureText(t).width;
       ctx.fillStyle = alpha(pal.bg, 0.88); ctx.fillRect(pointerS[0] + 14, pointerS[1] - 26, tw + 12, 22);
       ctx.fillStyle = pal.ink; ctx.fillText(t, pointerS[0] + 20, pointerS[1] - 15);
@@ -1405,7 +1405,7 @@
           ctx.beginPath(); ctx.arc(h[0], h[1], on ? 9 : 7, 0, Math.PI * 2);
           ctx.fillStyle = pal.bg; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = c; ctx.stroke();
           if (on) {
-            ctx.font = '600 13px system-ui, sans-serif'; ctx.textBaseline = 'middle';
+            ctx.font = '600 14px "Barlow Semi Condensed", sans-serif'; ctx.textBaseline = 'middle';
             const t = api.reachLabel ? api.reachLabel(selected, k) : `Reach ${selected.radius}`, tw = ctx.measureText(t).width;
             ctx.fillStyle = alpha(pal.bg, 0.85);
             ctx.fillRect(h[0] + 14, h[1] - 11, tw + 12, 22);

@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '261128.17';
+  const VERSION = '261128.18';
   const { $, el, svg, ICON, settings, saveSettings, applyTheme, toast, busy, idle, ask, deliver, audio, decode, applyAudioSession } = window.MapUI;
   const M = window.TroubadourMap;
   const DB = window.MapDB;
