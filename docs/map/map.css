@@ -1131,3 +1131,8 @@ html .mp-world[data-mode="play"] .mp-body .mp-sbx.full { position: absolute; ins
 @keyframes tl-tip-in { from { opacity: 0; transform: var(--tt, none); } }
 @media (min-width: 901px) { .mp-world[data-mode="edit"] .mp-stage.zoom-up .mp-zoom { bottom: 72px; } }
 #ask-acts .k-cancel { margin-right: auto; }
+
+/* The search of the library of places. */
+.mp-stamps .st-q { grid-column: 1 / -1; height: 36px; border-radius: 10px; border: 1px solid var(--line); background-color: var(--card); color: var(--text); font: inherit; font-size: 15px; padding-right: 10px; min-width: 0; }
+.mp-stamps .st-q:focus { outline: none; border-color: var(--accent); }
+.mp-stamps [hidden] { display: none !important; }

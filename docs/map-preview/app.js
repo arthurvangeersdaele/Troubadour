@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '261128.12';
+  const VERSION = '261128.13';
   const { $, el, svg, ICON, settings, saveSettings, applyTheme, toast, busy, idle, ask, deliver, audio, decode, applyAudioSession } = window.MapUI;
   const M = window.TroubadourMap;
   const DB = window.MapDB;
@@ -564,16 +564,25 @@
 
   /** One sound previewed in the editor or the sound picker, on its own. */
   let preview = null;
+  // The sound being fetched to be previewed (a music of the Recueil takes a while): stopped or replaced meanwhile,
+  // it never starts once it arrives.
+  let listenWait = null;
   async function listen(file, btn, getBlob) {
     const { ctx: c0 } = audio(true); // inside the tap: wakes the audio before anything waits
     if (c0.state !== 'running') c0.resume().catch(() => {});
+    if (listenWait) { const w = listenWait; listenWait = null; if (w.btn) w.btn.classList.remove('wait'); if (w.file === file) return; }
     if (preview) { const was = preview; preview = null; try { was.src.stop(); } catch (e) { /* done */ } if (was.btn) was.btn.innerHTML = ICON.play; if (was.file === file) return; }
+    if (!file) return;
+    const tok = { file, btn };
+    listenWait = tok;
     if (btn) btn.classList.add('wait');
     try {
       if (getBlob && !buffers.has(file)) buffers.set(file, await decode(await getBlob()));
       else await ensure([file], false);
     } catch (e) { /* unreadable */ }
     if (btn) btn.classList.remove('wait');
+    if (listenWait !== tok) return;
+    listenWait = null;
     const buf = buffers.get(file);
     if (!buf) { toast('This sound cannot be read here.'); return; }
     const { ctx, master } = audio(true);
@@ -585,7 +594,10 @@
     if (btn) btn.innerHTML = ICON.pause;
     src.onended = () => { if (preview && preview.src === src) { preview = null; if (btn) btn.innerHTML = ICON.play; } };
   }
-  function stopPreview() { if (preview) listen(preview.file); }
+  function stopPreview() {
+    if (listenWait) { if (listenWait.btn) listenWait.btn.classList.remove('wait'); listenWait = null; }
+    if (preview) listen(preview.file);
+  }
 
   /* ================= A world ================= */
   const here = () => `#/${mode}/${rec.uid}/${pi}`;
@@ -1052,6 +1064,9 @@
       sel.shape.rotation = r;
       V.edited();
     } else if (k === 'front' || k === 'back') {
+      // The order shows in the layers: they take the place of the library.
+      if (!$('#mw-stamps').hidden) closeLibrary();
+      setLeftMin(false);
       const i = els.indexOf(sel), j = i + (k === 'front' ? 1 : -1);
       if (j < 0 || j >= els.length) return;
       V.snapshot();
@@ -1998,6 +2013,13 @@
   async function importSounds(list, kind, onto) {
     const files = audioOnly(list);
     if (!files.length) { toast('No audio file there: MP3, OGG, M4A or WAV.', 2600); return; }
+    return importRows(files.map((f) => ({ name: f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim(), getBlob: async () => f, size: f.size, ext: (f.name.split('.').pop() || 'mp3').toLowerCase() })), kind, onto);
+  }
+  /** Sounds of the computer, of this device or of the Recueil ({ name, blobKey | getBlob, size, duration, ext })
+   *  join the world as `kind` (and `onto`, a place, when given). */
+  async function importRows(rows, kind, onto) {
+    const files = rows;
+    if (!files.length) return;
     if (kind === 'soundbox') onto = null;
     try {
       const ch = M.ownChapter(rec.story);
@@ -2007,12 +2029,14 @@
       for (const f of files) {
         n += 1;
         busy('Keeping the sounds on this computer', `${n} of ${files.length}`, (n - 1) / files.length);
-        let duration = 0;
-        try { duration = Math.round((await decode(f)).duration * 10) / 10; } catch (e) { /* unreadable: no length */ }
-        const ext = (f.name.split('.').pop() || 'mp3').toLowerCase();
-        const name = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 80) || 'Sound';
+        const blob = f.blobKey ? null : await f.getBlob();
+        let duration = f.duration || 0;
+        if (!duration && blob) { try { duration = Math.round((await decode(blob)).duration * 10) / 10; } catch (e) { /* unreadable: no length */ } }
+        const ext = String(f.ext || 'mp3').toLowerCase();
+        const name = String(f.name || '').slice(0, 80) || 'Sound';
         const path = freePath(`sounds/map/${kind}/${window.Troubadour.slug(name, 'sound')}.${ext}`);
-        rec.files[path] = await DB.putBlob(f);
+        rec.files[path] = f.blobKey || await DB.putBlob(blob);
+        f.size = f.size || (blob && blob.size) || 0;
         const sound = { name, file: path, zone: kind, volume: 0.75 };
         if (music) music.push(Object.assign(M.card(sound, { play: 'loop' }), { size: f.size, duration }));
         else if (box) box.push(Object.assign(M.card(sound, { play: 'once' }), { size: f.size, duration }));
@@ -2043,13 +2067,18 @@
         b.dataset.kind = k;
         b.style.setProperty('--z', colour);
         b.innerHTML = `${ADD_ICON[k]}<span>${label}</span>`;
-        b.addEventListener('click', async () => { const files = await chooseFiles(AUDIO_ACCEPT, true); if (files.length) importSounds(files, k, addTarget()); });
+        // A click: the picker of Troubadour, the files of this computer, the sounds already here, or the Recueil.
+        b.addEventListener('click', () => {
+          const to = addTarget();
+          const KIND = { music: 'Music', ambience: 'Ambiances', events: 'Events', soundbox: 'Soundbox' }[k];
+          fxPicker(k === 'soundbox' ? 'the Soundbox of the world' : `${to ? elName(to) : 'this world'}: ${KIND}`, new Set(), (rows) => importRows(rows, k, k === 'soundbox' ? null : to), k);
+        });
         b.addEventListener('dragover', (e) => { if (!hasFiles(e)) return; e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = 'copy'; b.classList.add('hot'); dropSeen(); });
         b.addEventListener('dragleave', () => b.classList.remove('hot'));
         b.addEventListener('drop', (e) => { if (!hasFiles(e)) return; e.preventDefault(); e.stopPropagation(); b.classList.remove('hot'); endDrop(); importSounds(e.dataTransfer.files, k, addTarget()); });
         grid.append(b);
       });
-      tray.append(head, grid, el('p', 'ad-hint', 'Click, or drop audio files'));
+      tray.append(head, grid, el('p', 'ad-hint', 'Click to browse, or drop files'));
     }
     tray.querySelector('.ad-to').textContent = to ? `To ${elName(to)}` : 'To this world';
     tray.querySelectorAll('.ad-z').forEach((b) => { b.title = b.dataset.kind === 'soundbox' ? 'To the Soundbox of the world' : to ? `To ${elName(to)}` : 'To this world'; });
@@ -2640,12 +2669,37 @@
     shut.type = 'button'; shut.innerHTML = ICON.close; shut.title = 'Close the places'; shut.setAttribute('aria-label', 'Close the places');
     shut.addEventListener('click', closeLibrary);
     head.append(el('h3', '', 'Places'), el('span', 'grow'), shut);
+    // A search: the places whose name holds it, their groups with them.
+    const q = el('input', 'st-q');
+    q.type = 'search'; q.placeholder = 'Search a place'; q.setAttribute('aria-label', 'Search a place'); q.autocomplete = 'off';
+    q.value = stampQ;
+    q.addEventListener('input', () => { stampQ = q.value; filterStamps(); });
+    q.addEventListener('keydown', (e) => { if (e.key === 'Escape' && q.value) { e.stopPropagation(); q.value = stampQ = ''; filterStamps(); } });
+    size.after(q);
     box.prepend(head);
     S.LIST.forEach((s) => {
       if (s.group !== group) { group = s.group; box.append(el('h4', 'st-g', group)); }
       tile(s.id, s.label);
     });
     paintStamps(null);
+    filterStamps();
+  }
+  let stampQ = '';
+  function filterStamps() {
+    const box = $('#mw-stamps');
+    const words = fold(stampQ).split(/\s+/).filter(Boolean);
+    let heading = null, seen = 0;
+    const close = () => { if (heading) heading.hidden = !seen; };
+    [...box.children].forEach((c) => {
+      if (c.matches('h4.st-g')) { close(); heading = c; seen = 0; return; }
+      if (!c.dataset.stamp) return;
+      const ok = words.every((w) => fold(c.textContent).includes(w));
+      c.hidden = !ok;
+      if (ok) seen += 1;
+    });
+    close();
+    const nw = box.querySelector('.st-new');
+    if (nw) nw.hidden = words.length > 0;
   }
   /** A place of the library can also be dragged onto the map: a ghost of it, at the size it will have, follows the
    *  pointer, and it is laid where it is let go. A click still arms it, to lay it with taps. */
@@ -3279,6 +3333,8 @@
     document.documentElement.dataset.screen = id;
     if (id !== 'world') { if (hearing) hear(false); A.close(); releaseWake(); stopPreview(); closeMusic(); closeSoundbox(); stopPads(); }
     if (id !== 'sbx') stopFxWhere((k) => k.startsWith('shared:'));
+    // Leaving the editor: every sound heard there stops, those still on their way too.
+    if (id !== 'world') stopFxWhere((k) => !k.startsWith('shared:'));
   }
 
   /** Leaving a world asks first, whatever the way out (the back button of the top bar, of the browser or of the phone). */
@@ -3718,16 +3774,26 @@
     if (p.card) p.card.classList.remove('playing');
     if (p.btn) { p.btn.innerHTML = ICON.play; p.btn.classList.remove('on'); }
   }
-  const stopFxWhere = (f) => [...fxPreviews.keys()].filter(f).forEach(stopFx);
+  // Previews being fetched: stopped meanwhile (a second tap, the sheet closed, the editor left), they never start.
+  const fxWaiting = new Map(); // key -> { btn }
+  const stopFxWhere = (f) => {
+    [...fxWaiting.keys()].filter(f).forEach((k) => { const w = fxWaiting.get(k); fxWaiting.delete(k); if (w.btn) w.btn.classList.remove('wait'); });
+    [...fxPreviews.keys()].filter(f).forEach(stopFx);
+  };
   async function toggleFx(key, getBlob, vol, card, b) {
     if (fxPreviews.has(key)) { stopFx(key); return; }
+    if (fxWaiting.has(key)) { stopFxWhere((k) => k === key); return; }
     const { ctx, master } = audio(true);
     if (ctx.state !== 'running') ctx.resume().catch(() => {});
     let buf = buffers.get(key);
     if (!buf) {
+      const tok = { btn: b };
+      fxWaiting.set(key, tok);
       if (b) b.classList.add('wait');
       try { buf = await decode(await getBlob()); buffers.set(key, buf); } catch (e) { buf = null; }
       if (b) b.classList.remove('wait');
+      if (fxWaiting.get(key) !== tok) return;
+      fxWaiting.delete(key);
       if (!buf) { toast('This sound is missing.'); return; }
     }
     if (fxPreviews.has(key)) return;
@@ -3992,7 +4058,7 @@
       pb.setAttribute('aria-label', `Listen to ${r.name}`);
       pb.onclick = (e) => {
         e.preventDefault(); e.stopPropagation();
-        if (!fxPreviews.has(pk)) stopPick(); // one at a time in the picker
+        if (!fxPreviews.has(pk) && !fxWaiting.has(pk)) stopPick(); // one at a time in the picker
         toggleFx(pk, r.rx ? () => recueilBlob(r.rx) : r.getBlob, () => 0.75, null, pb);
       };
       lab.append(cb, el('i'), t);
