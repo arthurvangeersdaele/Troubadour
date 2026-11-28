@@ -91,46 +91,34 @@
     if (el.reach && el.shape && el.shape.type === 'stamp') { const s = reachSides(el); SIDES.forEach((k) => { s[k] = s[k] * f; }); setReach(el, s); }
     else el.radius = Math.round((el.radius || 0) * f);
   }
-  /** The reach of an element toward p (beyond its edge): along an axis, the distance of that side; between two,
-   *  a quarter of ellipse joins them. A drawn shape has one radius all round. */
+  /** The reach of an element toward p, beyond its edge. A drawing's reach is a shape of four quarters of ellipses
+   *  round its middle, along the map (Front: up the map, Back: down, Left, Right), whatever way the drawing turns:
+   *  its four apexes stand at its size plus each distance. A drawn shape has one radius all round. */
   function reachToward(el, p) {
     const sh = el.shape;
     if (!el.reach || sh.type !== 'stamp') return el.radius || 0;
-    const a = (-(sh.rotation || 0) * Math.PI) / 180, co = Math.cos(a), si = Math.sin(a);
-    const vx = p[0] - sh.x, vy = p[1] - sh.y;
-    const lx = vx * co - vy * si, ly = vx * si + vy * co, len = Math.hypot(lx, ly);
-    const R = el.reach;
+    const vx = p[0] - sh.x, vy = p[1] - sh.y, len = Math.hypot(vx, vy);
+    const R = el.reach, r0 = sh.size / 2;
     if (len < 1e-6) return Math.max(R.front, R.back, R.left, R.right);
-    const dx = lx / len, dy = ly / len;
-    const rx = Math.max(0.5, dx >= 0 ? R.right : R.left), ry = Math.max(0.5, dy >= 0 ? R.back : R.front);
-    return 1 / Math.sqrt((dx / rx) ** 2 + (dy / ry) ** 2);
+    const ux = vx / len, uy = vy / len;
+    const ax = r0 + (ux >= 0 ? R.right : R.left), ay = r0 + (uy >= 0 ? R.back : R.front);
+    return Math.max(0, 1 / Math.sqrt((ux / Math.max(0.5, ax)) ** 2 + (uy / Math.max(0.5, ay)) ** 2) - r0);
   }
   /** The outline of a drawing's reach, n points round it (in map units). */
-  function reachOutline(el, n = 96) {
-    const sh = el.shape, r0 = sh.size / 2, a = ((sh.rotation || 0) * Math.PI) / 180, co = Math.cos(a), si = Math.sin(a);
-    const R = reachSides(el), out = [];
+  function reachOutline(el, n = 120) {
+    const sh = el.shape, r0 = sh.size / 2, R = reachSides(el), out = [];
     for (let i = 0; i < n; i++) {
-      const t = (i / n) * Math.PI * 2, dx = Math.cos(t), dy = Math.sin(t);
-      const rx = Math.max(0.5, dx >= 0 ? R.right : R.left), ry = Math.max(0.5, dy >= 0 ? R.back : R.front);
-      const rr = r0 + 1 / Math.sqrt((dx / rx) ** 2 + (dy / ry) ** 2);
-      const lx = dx * rr, ly = dy * rr;
-      out.push([sh.x + lx * co - ly * si, sh.y + lx * si + ly * co]);
+      const t = (i / n) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t);
+      out.push([sh.x + c * (r0 + (c >= 0 ? R.right : R.left)), sh.y + s * (r0 + (s >= 0 ? R.back : R.front))]);
     }
     return out;
   }
-  /** Where the handle of a side stands (map units): on its axis, at the edge of the reach. */
+  /** The axis of a side on the map (a unit vector): up, down, left, right. */
+  function sideAxis(el, side) { return { front: [0, -1], back: [0, 1], left: [-1, 0], right: [1, 0] }[side]; }
+  /** Where the handle of a side stands (map units): the apex of the reach on that side. */
   function reachHandleAt(el, side) {
-    const sh = el.shape, R = reachSides(el), r0 = sh.size / 2;
-    const dir = { front: [0, -1], back: [0, 1], left: [-1, 0], right: [1, 0] }[side];
-    const d = r0 + R[side], a = ((sh.rotation || 0) * Math.PI) / 180, co = Math.cos(a), si = Math.sin(a);
-    const lx = dir[0] * d, ly = dir[1] * d;
-    return [sh.x + lx * co - ly * si, sh.y + lx * si + ly * co];
-  }
-  /** The axis of a side on the map (a unit vector). */
-  function sideAxis(el, side) {
-    const dir = { front: [0, -1], back: [0, 1], left: [-1, 0], right: [1, 0] }[side];
-    const a = (((el.shape.rotation || 0)) * Math.PI) / 180, co = Math.cos(a), si = Math.sin(a);
-    return [dir[0] * co - dir[1] * si, dir[0] * si + dir[1] * co];
+    const sh = el.shape, R = reachSides(el), d = sh.size / 2 + R[side], ax = sideAxis(el, side);
+    return [sh.x + ax[0] * d, sh.y + ax[1] * d];
   }
 
   function cleanElement(e, w, h) {
