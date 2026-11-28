@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '261128.15';
+  const VERSION = '261128.16';
   const { $, el, svg, ICON, settings, saveSettings, applyTheme, toast, busy, idle, ask, deliver, audio, decode, applyAudioSession } = window.MapUI;
   const M = window.TroubadourMap;
   const DB = window.MapDB;
@@ -1044,24 +1044,24 @@
     if (!sel.length) return null;
     const g = M.groupOf(place(), sel[0]);
     if (!g) return null;
-    const mates = place().elements.filter((e) => e.group === g.id);
+    const mates = M.membersOf(place(), g.id);
     return mates.length === sel.length && mates.every((m) => sel.includes(m)) ? g : null;
   }
   /** The places selected become a group: one name, and cards heard in the reach of each of them. The cards of
    *  the groups they leave come with them. */
-  function groupSelection() {
+  async function groupSelection() {
     const sel = V.selection(), p = place();
     if (sel.length < 2) { toast('Select two places or more (Shift and a click, or a band) to group them.', 2600); return; }
-    V.snapshot();
     p.groups = p.groups || [];
-    const cards = [];
-    sel.forEach((e) => { const old = M.groupOf(p, e); if (old) old.cards.forEach((c) => { if (!cards.some((o) => o.file === c.file)) cards.push(c); }); });
     let n = p.groups.length + 1;
     while (p.groups.some((g) => g.title === `Group ${n}`)) n += 1;
-    const g = { id: M.shortId(), title: `Group ${n}`, cards };
+    // Its name first: the village, the harbour, the camp...
+    const a = await ask('A new group', `${plural(sel.length, 'place')} become one larger place: its sounds are heard in the reach of each of them.`, [{ label: 'Cancel', value: null }, { label: 'Group them', value: 'ok', cls: 'primary' }], { label: 'Name', placeholder: `Group ${n}`, value: `Group ${n}`, max: 80 });
+    if (!a || a.value !== 'ok') return;
+    V.snapshot();
+    const g = { id: M.shortId(), title: (a.text || `Group ${n}`).slice(0, 80), cards: [] };
     p.groups.push(g);
-    sel.forEach((e) => { e.group = g.id; });
-    p.groups = p.groups.filter((x) => p.elements.some((e) => e.group === x.id));
+    sel.forEach((e) => M.joinGroup(e, g.id));
     V.edited();
     save(); syncAudio(); renderPanel(); renderLayers(); V.redraw();
     toast(`${g.title}: ${plural(sel.length, 'place')}. Its sounds are heard in the reach of each one.`, 3000);
@@ -1069,15 +1069,48 @@
   function ungroup(g) {
     const p = place();
     V.snapshot();
-    p.elements.forEach((e) => { if (e.group === g.id) delete e.group; });
+    p.elements.forEach((e) => M.leaveGroup(e, g.id));
     p.groups = (p.groups || []).filter((x) => x !== g);
     V.edited();
     save(); syncAudio(); renderPanel(); renderLayers(); V.redraw();
     toast(`${g.title} ungrouped.`, 1800);
   }
+  /** A place laid or moved within the reach of groups it is not in: "Add it to the group?", several possible. */
+  const declinedGroups = new Set(); // "place id:group id" answered no, for this session
+  let offering = false;
+  async function offerGroups(els) {
+    const p = place();
+    if (offering || els.length !== 1 || !(p.groups || []).length) return;
+    const e = els[0];
+    if (!p.elements.includes(e)) return;
+    const at = M.centre(e.shape);
+    const near = p.groups.filter((g) => !M.inGroup(e, g.id) && !declinedGroups.has(`${e.id}:${g.id}`) && M.membersOf(p, g.id).length && M.hearing(at, M.groupElement(p, g), [], 0).gain > 0);
+    if (!near.length) return;
+    offering = true;
+    const one = near.length === 1;
+    const wait = ask(one ? `Add ${elName(e)} to ${near[0].title}?` : `Add ${elName(e)} to a group?`, one ? `It stands in the reach of ${near[0].title}: it would share its sounds.` : 'It stands in the reach of these groups: tick the ones it joins, it would share their sounds.', [{ label: 'Not now', value: null }, { label: 'Add', value: 'ok', cls: 'primary' }]);
+    const box = el('div', 'ask-fields ask-groups');
+    near.forEach((g, i) => {
+      const l = el('label', 'ask-check');
+      const cb = el('input'); cb.type = 'checkbox'; cb.checked = i === 0; cb.value = g.id;
+      l.append(cb, el('span', '', g.title), el('small', '', plural(M.membersOf(p, g.id).length, 'place')));
+      box.append(l);
+    });
+    if (!one) $('#ask-acts').before(box);
+    const v = await wait;
+    offering = false;
+    const ids = one ? (v === 'ok' ? [near[0].id] : []) : [...box.querySelectorAll('input:checked')].map((c) => c.value);
+    if (v !== 'ok' || !ids.length) { near.forEach((g) => declinedGroups.add(`${e.id}:${g.id}`)); return; }
+    V.snapshot();
+    ids.forEach((id) => M.joinGroup(e, id));
+    near.filter((g) => !ids.includes(g.id)).forEach((g) => declinedGroups.add(`${e.id}:${g.id}`));
+    V.edited();
+    save(); syncAudio(); renderPanel(); renderLayers(); V.redraw();
+    toast(`${elName(e)} joins ${near.filter((g) => ids.includes(g.id)).map((g) => g.title).join(' and ')}.`, 2200);
+  }
   /** Selects every place of a group. */
   function selectGroup(g) {
-    const mates = place().elements.filter((e) => e.group === g.id);
+    const mates = M.membersOf(place(), g.id);
     if (!mates.length) return;
     edView = null;
     V.select(mates[0]);
@@ -1087,7 +1120,7 @@
   }
   /** The panel of a group: its name, its places, its sounds, Ungroup. */
   function editGroup(box, g) {
-    const p = place(), mates = p.elements.filter((e) => e.group === g.id);
+    const p = place(), mates = M.membersOf(p, g.id);
     const id = section('Group');
     const t = el('input'); t.type = 'text'; t.value = g.title; t.maxLength = 80; t.placeholder = 'Name of the group';
     t.addEventListener('input', () => { g.title = t.value.trim() || 'Group'; $('#mw-side-title').textContent = g.title; renderLayers(); save(); });
@@ -1120,7 +1153,7 @@
     const whole = selectedGroup();
     g.querySelector('[data-sel="group"]').hidden = !many || !!whole;
     g.querySelector('[data-sel="ungroup"]').hidden = !whole;
-    g.querySelector('[data-sel="turn"]').disabled = many;
+    g.querySelector('[data-sel="turn"]').disabled = many && !whole;
     g.querySelector('[data-sel="front"]').disabled = many || i === els.length - 1;
     g.querySelector('[data-sel="back"]').disabled = many || i <= 0;
   }
@@ -1132,7 +1165,20 @@
     if (k === 'ungroup') { const g = selectedGroup() || M.groupOf(place(), sel); if (g) ungroup(g); return; }
     if (k === 'dup') { if (V.selection().length > 1) { V.duplicate(); V.selection().forEach((x) => numbered(x)); } else duplicateElement(sel); }
     else if (k === 'del') { V.deleteSelected(); }
-    else if (k === 'turn') {
+    else if (k === 'turn' && selectedGroup()) {
+      // A group turns round its middle, each place with it.
+      const mates = M.membersOf(place(), selectedGroup().id);
+      const bs = mates.map((m) => M.bounds(m.shape));
+      const c = [(Math.min(...bs.map((b) => b[0])) + Math.max(...bs.map((b) => b[2]))) / 2, (Math.min(...bs.map((b) => b[1])) + Math.max(...bs.map((b) => b[3]))) / 2];
+      const a = Math.PI / 12, co = Math.cos(a), si = Math.sin(a);
+      const turn = (q) => [Math.round(c[0] + (q[0] - c[0]) * co - (q[1] - c[1]) * si), Math.round(c[1] + (q[0] - c[0]) * si + (q[1] - c[1]) * co)];
+      V.snapshot();
+      mates.forEach((m) => {
+        if (m.shape.type === 'stamp') { const q = turn([m.shape.x, m.shape.y]); m.shape.x = q[0]; m.shape.y = q[1]; } else m.shape.points = m.shape.points.map(turn);
+        let r = (m.shape.rotation || 0) + 15; if (r > 180) r -= 360; m.shape.rotation = r;
+      });
+      V.edited();
+    } else if (k === 'turn') {
       V.snapshot();
       const was = sel.shape.rotation || 0;
       let r = Math.round((was + 15) / 15) * 15;
@@ -2247,6 +2293,12 @@
     document.querySelectorAll('.ad-z.hot').forEach((b) => b.classList.remove('hot'));
   }
   const dropReady = () => screen === 'world' && mode === 'edit' && !!rec;
+  /** What a sound dropped on a place joins: its group, if it has one (Ctrl or Cmd: the place alone). */
+  function dropOnto(hit, e) {
+    if (!hit) return hit;
+    const g = M.groupOf(place(), hit);
+    return g && !e.ctrlKey && !e.metaKey ? M.groupElement(place(), g) : hit;
+  }
   document.addEventListener('dragover', (e) => {
     if (!hasFiles(e) || !dropReady()) return;
     e.preventDefault();
@@ -2254,7 +2306,7 @@
     dropSeen();
     const zone = e.target.closest && e.target.closest('.dr-z');
     $('#mw-drop').querySelectorAll('.dr-z').forEach((z) => z.classList.toggle('hot', z === zone));
-    const hit = zone ? undefined : V.elementAtClient(e.clientX, e.clientY);
+    const hit = zone ? undefined : dropOnto(V.elementAtClient(e.clientX, e.clientY), e);
     if (hit !== dropHit) {
       dropHit = hit;
       V.hover(hit || null);
@@ -2269,7 +2321,7 @@
     if (!hasFiles(e) || !dropReady()) return;
     e.preventDefault();
     const zone = e.target.closest && e.target.closest('.dr-z');
-    const hit = zone ? undefined : V.elementAtClient(e.clientX, e.clientY);
+    const hit = zone ? undefined : dropOnto(V.elementAtClient(e.clientX, e.clientY), e);
     const to = addTarget();
     const files = [...e.dataTransfer.files];
     endDrop();
@@ -2654,11 +2706,15 @@
       list.append(row);
     };
     p.elements.slice().reverse().forEach((e) => {
-      const g = M.groupOf(p, e);
-      if (!g) { rowOf(e, false); return; }
+      const gs = M.groupsOf(p, e);
+      if (!gs.length) { rowOf(e, false); return; }
+      // A place in several groups shows under each of them.
+      gs.forEach((g) => groupRows(g));
+    });
+    function groupRows(g) {
       if (done.has(g.id)) return;
       done.add(g.id);
-      const mates = p.elements.filter((x) => x.group === g.id).reverse();
+      const mates = M.membersOf(p, g.id).reverse();
       const allHid = mates.every((m) => L.hidden.has(m)), allLock = mates.every((m) => L.locked.has(m));
       const open = !foldedGroups.has(g.id);
       const head = el('div', `ly-group${whole === g ? ' sel' : ''}`);
@@ -2678,7 +2734,7 @@
       head.addEventListener('dblclick', () => { V.centreOn(M.centre(M.groupElement(p, g).shape)); setPanel(true); });
       list.append(head);
       if (open) mates.forEach((m) => rowOf(m, true));
-    });
+    }
     if (p.walls.length) {
       const row = el('div', `ly-row walls${L.wallsHidden ? ' hid' : ''}`);
       const ic = el('span', 'ly-th ly-wall'); ic.innerHTML = ICON.wall;
@@ -4694,7 +4750,9 @@
       edView = null;
       renderPanel();
       renderLayers();
+      offerGroups([e]);
     };
+    V.onMoved = (els) => { if (mode === 'edit') offerGroups(els); };
     // The tools stand beside the map, never over it: the whole map fits next to them.
     V.insets = () => {
       const t = $('#mw-tools'), cv = $('#mw-canvas');

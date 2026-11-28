@@ -30,7 +30,7 @@
   let dpr = 1, W = 0, H = 0, dirty = true;
   let pal = null;
   const undoStack = [], redoStack = [];
-  const api = { onTransformed: null, onLaid: null, onNoWay: null, onHold: null, onCreate: null, onSelect: null, onEdit: null, onTap: null, onOpen: null, onLink: null, onPlayer: null, onTool: null };
+  const api = { onMoved: null, onTransformed: null, onLaid: null, onNoWay: null, onHold: null, onCreate: null, onSelect: null, onEdit: null, onTap: null, onOpen: null, onLink: null, onPlayer: null, onTool: null };
 
   /* ---------- Colours of the map, from the theme ---------- */
   function hex(c) {
@@ -172,16 +172,32 @@
   /* The frame of the selected element, as Inkscape's: arrows at its corners. A first click shows the arrows that size it
    * (in proportion only); a click again on it turns them into the arrows that turn it, round its middle. */
   let handleMode = 'scale';
-  function frameCorners(el) {
-    const b = M.bounds(el.shape);
+  /** The places of the group selected, when the selection is exactly one group (else null). */
+  function fullGroup() {
+    if (!selected || !group.size || !place.elements.includes(selected)) return null;
+    for (const g of M.groupsOf(place, selected)) {
+      const mates = M.membersOf(place, g.id);
+      if (mates.length === group.size + 1 && mates.every((m) => m === selected || group.has(m))) return mates;
+    }
+    return null;
+  }
+  /** The box the arrows frame: the selected element, or the whole group selected. */
+  function frameBox() {
+    const g = fullGroup();
+    if (!g) return M.bounds(selected.shape);
+    const bs = g.map((m) => M.bounds(m.shape));
+    return [Math.min(...bs.map((b) => b[0])), Math.min(...bs.map((b) => b[1])), Math.max(...bs.map((b) => b[2])), Math.max(...bs.map((b) => b[3]))];
+  }
+  function frameCorners() {
+    const b = frameBox();
     const p = toScreen([b[0], b[1]]), q = toScreen([b[2], b[3]]);
     return [[p[0] - 8, p[1] - 8], [q[0] + 8, p[1] - 8], [q[0] + 8, q[1] + 8], [p[0] - 8, q[1] + 8]];
   }
-  function canHandle() { return !!selected && !group.size && mode === 'edit' && tool === 'select' && place.elements.includes(selected); }
+  function canHandle() { return !!selected && (!group.size || !!fullGroup()) && mode === 'edit' && tool === 'select' && place.elements.includes(selected); }
   /** The corner arrow under the pointer (0: top left, then clockwise), or -1. */
   function handleAt(sx, sy) {
     if (!canHandle()) return -1;
-    const cs = frameCorners(selected);
+    const cs = frameCorners();
     for (let i = 0; i < 4; i++) {
       // Each arrow sits a little outside its corner.
       const ox = i === 0 || i === 3 ? -7 : 7, oy = i < 2 ? -7 : 7;
@@ -190,7 +206,39 @@
     return -1;
   }
   const shapeCopy = (sh) => JSON.parse(JSON.stringify(sh));
+  /** A whole group sized or turned round its middle: each place moves, and is sized or turned with it. */
+  function transformGroup(g, w, snap) {
+    const c = g.c;
+    if (g.kind === 'scale') {
+      const d0 = Math.max(1e-6, Math.hypot(g.w0[0] - c[0], g.w0[1] - c[1]));
+      let f = Math.max(0.05, Math.min(20, Math.hypot(w[0] - c[0], w[1] - c[1]) / d0));
+      if (snap) f = Math.max(0.1, Math.round(f * 10) / 10);
+      g.f = f;
+      g.els.forEach((el, i) => {
+        const o = g.origs[i];
+        if (o.shape.type === 'stamp') { el.shape.x = c[0] + (o.shape.x - c[0]) * f; el.shape.y = c[1] + (o.shape.y - c[1]) * f; el.shape.size = Math.max(10, Math.round(o.shape.size * f)); }
+        else el.shape.points = o.shape.points.map((q) => [c[0] + (q[0] - c[0]) * f, c[1] + (q[1] - c[1]) * f]);
+        if (o.reach) M.setReach(el, Object.fromEntries(M.SIDES.map((k) => [k, o.reach[k] * f]))); else el.radius = Math.round(o.radius * f);
+      });
+    } else {
+      const a0 = Math.atan2(g.w0[1] - c[1], g.w0[0] - c[0]), a1 = Math.atan2(w[1] - c[1], w[0] - c[0]);
+      let deg = ((a1 - a0) * 180) / Math.PI;
+      if (snap) deg = Math.round(deg / 15) * 15;
+      deg = Math.round(deg);
+      g.deg = deg;
+      const a = (deg * Math.PI) / 180, co = Math.cos(a), si = Math.sin(a);
+      const turn = (q) => [c[0] + (q[0] - c[0]) * co - (q[1] - c[1]) * si, c[1] + (q[0] - c[0]) * si + (q[1] - c[1]) * co];
+      const norm = (r) => { r = Math.round(r); while (r > 180) r -= 360; while (r <= -180) r += 360; return r; };
+      g.els.forEach((el, i) => {
+        const o = g.origs[i];
+        if (o.shape.type === 'stamp') { const q = turn([o.shape.x, o.shape.y]); el.shape.x = q[0]; el.shape.y = q[1]; }
+        else el.shape.points = o.shape.points.map(turn);
+        el.shape.rotation = norm((o.shape.rotation || 0) + deg);
+      });
+    }
+  }
   function transformDrag(g, w, snap) {
+    if (g.els) { transformGroup(g, w, snap); return; }
     const el = g.el, o = g.orig, c = g.c;
     if (g.kind === 'scale') {
       const d0 = Math.max(1e-6, Math.hypot(g.w0[0] - c[0], g.w0[1] - c[1]));
@@ -222,7 +270,7 @@
   }
   /** The arrows: double arrows to size, curved ones to turn; a cross in the middle while turning. */
   function drawHandles() {
-    const cs = frameCorners(selected);
+    const cs = frameCorners();
     const busy = gesture && (gesture.kind === 'scale' || gesture.kind === 'rotate');
     ctx.save();
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -248,13 +296,13 @@
       ctx.restore();
     });
     if (handleMode === 'rotate') {
-      const m = toScreen(M.centre(selected.shape));
+      const fb = frameBox(), m = toScreen([(fb[0] + fb[2]) / 2, (fb[1] + fb[3]) / 2]);
       ctx.strokeStyle = pal.accent; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(m[0] - 7, m[1]); ctx.lineTo(m[0] + 7, m[1]); ctx.moveTo(m[0], m[1] - 7); ctx.lineTo(m[0], m[1] + 7); ctx.stroke();
       ctx.beginPath(); ctx.arc(m[0], m[1], 3.5, 0, Math.PI * 2); ctx.stroke();
     }
     if (busy && pointerS) {
-      const t = gesture.kind === 'scale' ? `${Math.round((gesture.f || 1) * 100)} %` : `${gesture.deg != null ? gesture.deg : selected.shape.rotation || 0}°`;
+      const t = gesture.kind === 'scale' ? `${Math.round((gesture.f || 1) * 100)} %` : `${gesture.deg != null ? (gesture.els && gesture.deg > 0 ? '+' : '') + gesture.deg : selected.shape.rotation || 0}°`;
       ctx.font = '600 13px system-ui, sans-serif'; ctx.textBaseline = 'middle';
       const tw = ctx.measureText(t).width;
       ctx.fillStyle = alpha(pal.bg, 0.88); ctx.fillRect(pointerS[0] + 14, pointerS[1] - 26, tw + 12, 22);
@@ -725,7 +773,11 @@
       const hc = handleAt(s[0], s[1]);
       if (hc >= 0) {
         snapshot();
-        gesture = { kind: handleMode, el: selected, orig: shapeCopy(selected.shape), r0: selected.radius, reach0: selected.reach ? Object.assign({}, selected.reach) : null, c: M.centre(selected.shape), w0: w, moved: false };
+        const mates = fullGroup();
+        if (mates) {
+          const fb = frameBox();
+          gesture = { kind: handleMode, el: selected, els: mates, origs: mates.map((m) => ({ shape: shapeCopy(m.shape), radius: m.radius, reach: m.reach ? Object.assign({}, m.reach) : null })), c: [(fb[0] + fb[2]) / 2, (fb[1] + fb[3]) / 2], w0: w, moved: false };
+        } else gesture = { kind: handleMode, el: selected, orig: shapeCopy(selected.shape), r0: selected.radius, reach0: selected.reach ? Object.assign({}, selected.reach) : null, c: M.centre(selected.shape), w0: w, moved: false };
         cv.classList.add('grabbing'); dirty = true; return;
       }
       // The reach handle: drag the ring of what is heard, the number follows.
@@ -738,7 +790,8 @@
       if (el && e.shiftKey) { toggleSelect(el); return; }
       if (el) {
         // A place of a group: the whole group is taken (Ctrl or Cmd: that place alone).
-        const mates = el.group ? place.elements.filter((x_) => x_.group === el.group) : [];
+        const wasGroup = fullGroup();
+        const g0 = M.groupOf(place, el), mates = g0 ? M.membersOf(place, g0.id) : [];
         if (mates.length > 1 && !e.ctrlKey && !e.metaKey && !e.altKey && !(selected === el && mates.every((m) => m === el || group.has(m)))) {
           group.clear(); mates.forEach((m) => { if (m !== el) group.add(m); });
           selected = el; handleMode = 'scale'; dirty = true;
@@ -749,7 +802,7 @@
         const many = !e.altKey && (el === selected || group.has(el)) && group.size > 0;
         const dragged = e.altKey ? lay(el, null, 0) : el;
         const others = many ? selection().filter((x_) => x_ !== dragged) : [];
-        const again = el === selected && !e.altKey && !many && !group.size;
+        const again = (el === selected && !e.altKey && !many && !group.size) || (!!wasGroup && wasGroup.includes(el) && !e.altKey && !e.ctrlKey && !e.metaKey);
         select(dragged, many); snapshot();
         const g = { kind: 'move', el: dragged, others, last: w, moved: false, s0: s, again };
         // A long press without moving: the menu of the element (duplicate, delete, size, turn).
@@ -897,7 +950,12 @@
       clearTimeout(g.hold);
       if (!g.moved) {
         const t = performance.now();
-        if (last.el === g.el && t - last.t < 350) { last = { t: 0, s: [0, 0], el: null }; if (api.onOpen) api.onOpen(g.el); }
+        if (last.el === g.el && t - last.t < 350) {
+          last = { t: 0, s: [0, 0], el: null };
+          // A double click on a place of a group: that place alone.
+          if (group.size && M.groupOf(place, g.el)) { if (g.again) handleMode = handleMode === 'scale' ? 'rotate' : 'scale'; group.clear(); selected = null; select(g.el); }
+          if (api.onOpen) api.onOpen(g.el);
+        }
         else {
           last = { t, s: [0, 0], el: g.el };
           // A click again on the selected element: its arrows size it, or turn it.
@@ -907,10 +965,10 @@
       [g.el, ...(g.others || [])].forEach((x_) => { const sh = x_.shape; if (sh.type === 'stamp') { sh.x = Math.round(sh.x); sh.y = Math.round(sh.y); } else sh.points.forEach((p) => { p[0] = Math.round(p[0]); p[1] = Math.round(p[1]); }); });
       if (g.moved || tool === 'stamp') edited();
       if (g.created && api.onCreate) api.onCreate(g.el);
+      else if (g.moved && api.onMoved) api.onMoved([g.el, ...(g.others || [])]);
     } else if (g.kind === 'scale' || g.kind === 'rotate') {
       if (g.moved) {
-        const sh = g.el.shape;
-        if (sh.type !== 'stamp') sh.points = sh.points.map((q) => [Math.round(q[0]), Math.round(q[1])]);
+        (g.els || [g.el]).forEach((x_) => { const sh = x_.shape; if (sh.type !== 'stamp') sh.points = sh.points.map((q) => [Math.round(q[0]), Math.round(q[1])]); else { sh.x = Math.round(sh.x); sh.y = Math.round(sh.y); } });
         edited();
         if (api.onTransformed) api.onTransformed(g.el);
       }
@@ -1651,7 +1709,7 @@
   function centreOn(p) { view.x = W / 2 - p[0] * view.k; view.y = H / 2 - p[1] * view.k; dirty = true; }
 
   Object.assign(api, {
-    mount, show, setMode, setUnplaced, unplaced: () => unplaced && mode === 'play', thumb, palette: () => { if (!pal) readPalette(); return pal; }, setTool, tool: () => tool, setStamp, setStampSizer, layers, zoomBy: (f) => { zoomAt(W / 2, H / 2, f); }, zoomShown: () => (place && W > 50 ? view.k / Math.min(W / place.width, H / place.height) : 1), select, selection, toggleSelect, selectAll, nudge, fit, fill, undo, redo, commit, commitSoon, copy, cut, paste, duplicate, hasClip: () => !!clip, elementAtClient, layStampAt, viewScale, nextSteps, stamp: () => stamp, handleMode: () => handleMode, __handles: () => (selected ? frameCorners(selected) : null), flash, hover: dropHover, snapshot, deleteSelected, centreOn,
+    mount, show, setMode, setUnplaced, unplaced: () => unplaced && mode === 'play', thumb, palette: () => { if (!pal) readPalette(); return pal; }, setTool, tool: () => tool, setStamp, setStampSizer, layers, zoomBy: (f) => { zoomAt(W / 2, H / 2, f); }, zoomShown: () => (place && W > 50 ? view.k / Math.min(W / place.width, H / place.height) : 1), select, selection, toggleSelect, selectAll, nudge, fit, fill, undo, redo, commit, commitSoon, copy, cut, paste, duplicate, hasClip: () => !!clip, elementAtClient, layStampAt, viewScale, nextSteps, stamp: () => stamp, handleMode: () => handleMode, __handles: () => (selected && canHandle() ? frameCorners() : null), fullGroup, flash, hover: dropHover, snapshot, deleteSelected, centreOn,
     storyThumb,
     __toScreen: (p) => toScreen(p), __place: () => place, __findPath: (a, b) => findPath(a, b), sendTo, __reachHandle: () => selected && reachHandle(selected), edited, __trail: () => trail && { phase: trail.phase, n: trail.pts.length, pts: trail.pts.map((q) => q.slice()) }, redraw: () => { dirty = true; }, touch: () => { light = true; }, zoom: (f) => zoomAt(W / 2, H / 2, f),
     tool: () => tool, mode: () => mode, selected: () => selected, canUndo: () => undoStack.length > 0, canRedo: () => redoStack.length > 0, history: () => ({ undo: undoStack.length, redo: redoStack.length }),

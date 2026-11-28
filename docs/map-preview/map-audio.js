@@ -83,7 +83,7 @@
     return out;
   }
   /** The cards of a place with those of its group. */
-  const cardsWith = (e) => { const g = place && M.groupOf(place, e); return g ? e.cards.concat(g.cards) : e.cards; };
+  const cardsWith = (e) => (place ? e.cards.concat(...M.groupsOf(place, e).map((g) => g.cards)) : e.cards);
   /** The music of the map: the first music laid on one of its places, or null. */
   function themeOf(p) {
     return p.elements.reduce((f, e) => f || e.cards.find(isMusic) || ((M.groupOf(p, e) || { cards: [] }).cards.find(isMusic)), null) || null;

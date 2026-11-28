@@ -168,10 +168,16 @@
     out.ins = (Array.isArray(p.ins) ? p.ins : []).filter((i) => i && i.from && i.el).map((i) => ({ from: String(i.from), el: String(i.el), at: pt(i.at, out.width, out.height) }));
     // Groups of places: one name, and sound cards heard in the reach of every place of the group.
     const groups = (Array.isArray(p.groups) ? p.groups : []).filter((g) => g && g.id).map((g) => ({ id: String(g.id), title: String(g.title || 'Group').slice(0, 80), cards: (g.cards || []).map(cleanCard).filter((c) => c.zone !== 'soundbox') }));
-    const used = new Set(out.elements.map((e) => e.group).filter(Boolean));
+    // A place may stand in several groups (e.groups); an older file kept one (e.group).
+    out.elements.forEach((e) => {
+      const ids = (Array.isArray(e.groups) ? e.groups : []).concat(e.group ? [e.group] : []).map(String);
+      delete e.group;
+      if (ids.length) e.groups = [...new Set(ids)]; else delete e.groups;
+    });
+    const used = new Set(out.elements.flatMap((e) => e.groups || []));
     out.groups = groups.filter((g) => used.has(g.id));
     const gids = new Set(out.groups.map((g) => g.id));
-    out.elements.forEach((e) => { if (e.group && !gids.has(e.group)) delete e.group; else if (e.group) e.group = String(e.group); });
+    out.elements.forEach((e) => { if (e.groups) { e.groups = e.groups.filter((id) => gids.has(id)); if (!e.groups.length) delete e.groups; } });
     return out;
   }
 
@@ -182,7 +188,7 @@
     let ge = groupEls.get(g);
     if (!ge) { ge = { id: `grp:${g.id}`, title: g.title, cards: g.cards, groupOf: g, radius: 0, shape: { type: 'group', members: [] } }; groupEls.set(g, ge); }
     ge.title = g.title; ge.cards = g.cards;
-    ge.shape.members = place.elements.filter((e) => e.group === g.id);
+    ge.shape.members = membersOf(place, g.id);
     ge.radius = Math.max(0, ...ge.shape.members.map((m) => m.radius || 0));
     return ge;
   }
@@ -191,7 +197,13 @@
     return (p.general || []).concat(...(p.elements || []).map((e) => e.cards || []), ...(p.groups || []).map((g) => g.cards || []));
   }
   /** The group of an element (or null). */
-  const groupOf = (place, e) => (e && e.group && (place.groups || []).find((g) => g.id === e.group)) || null;
+  const inGroup = (e, id) => !!(e && Array.isArray(e.groups) && e.groups.includes(id));
+  const membersOf = (place, id) => place.elements.filter((e) => inGroup(e, id));
+  /** The groups of an element (first: the one a click on it takes). */
+  const groupsOf = (place, e) => (e && Array.isArray(e.groups) ? e.groups.map((id) => (place.groups || []).find((g) => g.id === id)).filter(Boolean) : []);
+  const groupOf = (place, e) => groupsOf(place, e)[0] || null;
+  function joinGroup(e, id) { e.groups = [...new Set((e.groups || []).concat(id))]; }
+  function leaveGroup(e, id) { if (!e.groups) return; e.groups = e.groups.filter((x) => x !== id); if (!e.groups.length) delete e.groups; }
 
   /** Every way (an out portal: an element leading to another map) has its in portal on that map, where the party
    *  arrives. The ones missing are laid beside the way leading back, else in the middle; the ones whose way is gone
@@ -574,7 +586,7 @@
 
   global.TroubadourMap = {
     MAP_VERSION, ZONES, PLAYS, STAMPS, OWN, soundsOf, ownChapter, blankStory, blankWorld, cleanCard, cleanElement, cleanPlace, normalize, newPlace, syncPortals, portalColour, PORTAL_COLOURS, card, defaultWorld,
-    groupElement, placeCards, groupOf,
+    groupElement, placeCards, groupOf, groupsOf, inGroup, membersOf, joinGroup, leaveGroup,
     reach, crosses, wallsBetween, hearing, SIDES, reachSides, setReach, scaleReach, reachToward, reachOutline, reachHandleAt, sideAxis, placeState, bounds, centre, simplify, inside, nearestOnSegment, shortId,
     read, pack, packTroubadour, yymmdd,
   };

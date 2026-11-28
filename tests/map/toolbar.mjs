@@ -66,7 +66,9 @@ await page.keyboard.press('Escape'); await page.mouse.click(968,575); await page
 await page.keyboard.press('Escape'); await page.mouse.click(968,575); await page.waitForTimeout(200);
 await page.keyboard.down('Shift'); await page.mouse.click(795,535); await page.keyboard.up('Shift'); await page.waitForTimeout(200);
 await page.keyboard.press('Control+g'); await page.waitForTimeout(400);
-{ const g=await page.evaluate(()=>{const p=MapView.__place(); return {n:(p.groups||[]).length, members:p.elements.filter(e=>e.group).length, layer:!!document.querySelector('#mw-layers-list .ly-group')};});
+ok(await page.isVisible('#ask[open] .ask-field'), 'grouping asks the name of the group');
+await page.fill('#ask[open] .ask-field', 'The harbour'); await page.click('#ask[open] button:has-text("Group them")'); await page.waitForTimeout(400);
+{ const g=await page.evaluate(()=>{const p=MapView.__place(); return {n:(p.groups||[]).length, members:p.elements.filter(e=>e.groups).length, layer:!!document.querySelector('#mw-layers-list .ly-group')};});
   ok(g.n===1 && g.members===2 && g.layer, `Ctrl+G groups the places selected, a folder in the layers (${JSON.stringify(g)})`);
   await page.evaluate(()=>{const p=MapView.__place(); const t=p.elements.find(e=>e.title==='The tavern'); MapView.snapshot(); p.groups[0].cards.push(JSON.parse(JSON.stringify(t.cards.find(c=>c.zone!=='music')))); MapView.edited();});
   await page.mouse.click(700,760); await page.waitForTimeout(200); await page.mouse.click(795,535); await page.waitForTimeout(300);
@@ -75,5 +77,25 @@ await page.keyboard.press('Control+g'); await page.waitForTimeout(400);
   const heard=await page.evaluate(async()=>{const A=window.MapAudio, p=MapView.__place(), g=p.groups[0], ch=p.elements.find(e=>e.title==='Chapel'); A.hear(TroubadourMap.centre(ch.shape), true); await new Promise(r=>setTimeout(r,800)); return A.heardNow().filter(h=>h.heard>0.01).some(h=>h.card===g.cards[0]);});
   ok(heard, 'standing on one place of the group, the group\'s card is heard');
   await page.click('#mw-listen'); await page.waitForTimeout(200);
+  ok((await page.evaluate(()=>MapView.__place().groups[0].title))==='The harbour', 'the group takes the name given');
+  // The arrows size the whole group.
+  await page.mouse.click(700,760); await page.waitForTimeout(200); await page.mouse.click(795,535); await page.waitForTimeout(300);
+  const before=await page.evaluate(()=>MapView.__place().elements.filter(e=>e.groups).map(e=>e.shape.size));
+  const h=await page.evaluate(()=>{const c=MapView.__handles(); const r=document.getElementById('mw-canvas').getBoundingClientRect(); return c&&[r.left+c[2][0]+7, r.top+c[2][1]+7];});
+  if (h) { await page.mouse.move(h[0],h[1]); await page.mouse.down(); for(let k=1;k<=10;k++){await page.mouse.move(h[0]+k*5,h[1]+k*5); await page.waitForTimeout(15);} await page.mouse.up(); await page.waitForTimeout(300); }
+  const after=await page.evaluate(()=>MapView.__place().elements.filter(e=>e.groups).map(e=>e.shape.size));
+  ok(h && after.every((v,i)=>v>before[i]), `the arrows of a group size every place of it (${before} to ${after})`);
+  // A double click: one place alone.
+  const ch=await page.evaluate(()=>{const p=MapView.__place(), e=p.elements.find(x=>x.title==='Chapel'), q=MapView.__toScreen(TroubadourMap.centre(e.shape)), r=document.getElementById('mw-canvas').getBoundingClientRect(); return [r.left+q[0], r.top+q[1]];});
+  await page.mouse.dblclick(ch[0], ch[1]); await page.waitForTimeout(400);
+  ok((await page.evaluate(()=>MapView.selection().map(e=>e.title).join())) === 'Chapel', 'a double click takes one place of the group alone');
+  // A place moved into the reach of the group: "Add it to The harbour?"
+  await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+  const w=await page.evaluate(()=>{const p=MapView.__place(), out=p.elements.find(x=>!x.groups&&x.shape.type==='stamp'&&x.title==='The well'), ch=p.elements.find(x=>x.title==='Chapel'), r=document.getElementById('mw-canvas').getBoundingClientRect(); const a=MapView.__toScreen(TroubadourMap.centre(out.shape)), b=MapView.__toScreen(TroubadourMap.centre(ch.shape)); return out&&[[r.left+a[0], r.top+a[1]],[r.left+b[0]+12, r.top+b[1]+12]];});
+  if (w) { await page.mouse.move(w[0][0],w[0][1]); await page.mouse.down(); for(let k=1;k<=12;k++){await page.mouse.move(w[0][0]+(w[1][0]-w[0][0])*k/12, w[0][1]+(w[1][1]-w[0][1])*k/12); await page.waitForTimeout(15);} await page.mouse.up(); await page.waitForTimeout(500); }
+  const asked=await page.evaluate(()=>{const d=document.getElementById('ask'); return d.open && document.getElementById('ask-title').textContent;});
+  ok(w && /The harbour/.test(asked||''), `moved into its reach, a place is offered to join the group (${asked})`);
+  if (asked) { await page.click('#ask[open] button:has-text("Add")'); await page.waitForTimeout(300); }
+  ok((await page.evaluate(()=>TroubadourMap.membersOf(MapView.__place(), MapView.__place().groups[0].id).map(e=>e.title).join())).includes('The well'), 'Add: it joins the group');
 }
 ok(!errs.length, `no error (${errs.join(' | ')})`); if(!fails) console.log('\nAll good'); await b.close(); server.close(); process.exit(fails?1:0);
