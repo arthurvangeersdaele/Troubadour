@@ -15,9 +15,7 @@
 <link rel="manifest" href="261017_troubadour_ballade.webmanifest">
 <link rel="icon" type="image/svg+xml" href="icons/261017_troubadour_ballade_icon.svg">
 <link rel="apple-touch-icon" href="icons/261017_troubadour_ballade_180.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@600;700&family=Barlow+Semi+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/fonts.css">
 <link rel="stylesheet" href="../shared/tokens.css">
 <link rel="stylesheet" href="../shared/components.css">
 <link rel="stylesheet" href="../play/style.css">
@@ -189,7 +187,7 @@
     window.addEventListener('resize', fit);
     try {
       if (document.fonts && document.fonts.load) {
-        document.fonts.load('700 100px "Cormorant SC"').then(go, go);
+        document.fonts.load('700 100px ' + getComputedStyle(document.documentElement).getPropertyValue('--font-title')).then(go, go);
         setTimeout(go, 800);
       } else go();
     } catch (e) { go(); }
@@ -439,7 +437,7 @@
 <script src="../back.js"></script>
 <script src="app.js"></script>
 <script src="../install-now.js"></script>
-<button type="button" id="preview-badge" onclick="document.getElementById('preview-notes').showModal()" style="position:fixed;left:50%;top:calc(2px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9999;font:600 11px 'Barlow Semi Condensed',system-ui,sans-serif;letter-spacing:1px;text-transform:uppercase;padding:2px 10px;border-radius:8px;border:0;background:#F0C24F;color:#1A1206;cursor:pointer" title="What is new in this preview">Preview: what is new</button>
+<button type="button" id="preview-badge" onclick="document.getElementById('preview-notes').showModal()" style="position:fixed;left:50%;top:calc(2px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9999;font:600 11px var(--font-ui);letter-spacing:1px;text-transform:uppercase;padding:2px 10px;border-radius:8px;border:0;background:#F0C24F;color:#1A1206;cursor:pointer" title="What is new in this preview">Preview: what is new</button>
 <dialog id="preview-notes" class="settings" aria-labelledby="preview-notes-title" style="max-width:560px">
   <div class="set-head"><h2 id="preview-notes-title">Troubadour Ballade, preview of 19 November</h2><button class="ico small" type="button" aria-label="Close" onclick="this.closest('dialog').close()">✕</button></div>
   <p style="margin:0 0 8px;color:var(--muted)">This copy is for trying. Its stories are its own: the app you use at the table is untouched.</p>

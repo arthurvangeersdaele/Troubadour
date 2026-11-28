@@ -126,7 +126,7 @@ fun EditorScreen(m: AppModel) {
                             },
                             modifier = Modifier.weight(1f),
                             placeholder = "Chapter title",
-                            style = TextStyle(fontFamily = Barlow, fontWeight = FontWeight.SemiBold, fontSize = 17.sp),
+                            style = TextStyle(fontFamily = UiFont, fontWeight = FontWeight.SemiBold, fontSize = 17.sp),
                         )
                         Btn("Remove", icon = BIcons.trash, kind = BtnKind.DANGER, enabled = story.chapters.size > 1, height = 38.dp) {
                             m.removeChapter(e.chapter)

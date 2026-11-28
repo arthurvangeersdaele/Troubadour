@@ -69,7 +69,7 @@
   const CSS = `
 .bacc { display: grid; gap: 10px; }
 .bacc .bacc-name { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.bacc .bacc-name b { font-family: 'Cormorant SC', serif; font-size: 24px; font-weight: 700; color: var(--text); line-height: 1.1; }
+.bacc .bacc-name b { font-family: var(--font-title); font-size: 24px; font-weight: 700; color: var(--text); line-height: 1.1; }
 .bacc .bacc-name .tag { font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; }
 .bacc .bacc-name .tag.on { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
 .bacc p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
@@ -82,7 +82,7 @@
 .bacc button.quiet { background: none; }
 .bacc input { font: inherit; font-size: 16px; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; height: 38px; flex: 1 1 180px; min-width: 0; }
 .bacc input:focus { outline: none; border-color: var(--accent); }
-.bacc .code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 28px; letter-spacing: 4px; color: var(--text); background: var(--card); border: 1px dashed var(--line); border-radius: 12px; padding: 8px 16px; justify-self: start; user-select: all; }
+.bacc .code { font-family: var(--font-mono); font-size: 28px; letter-spacing: 4px; color: var(--text); background: var(--card); border: 1px dashed var(--line); border-radius: 12px; padding: 8px 16px; justify-self: start; user-select: all; }
 .bacc .err { color: var(--evt, #E06A63); }
 .bacc .fine { font-size: 13px; }
 .bacc .wait::after { content: ''; display: inline-block; width: 1em; text-align: left; animation: bacc-dots 1.4s steps(4) infinite; }

@@ -8,11 +8,10 @@
 <meta name="theme-color" content="#15151B">
 <link rel="icon" type="image/svg+xml" href="../map/icons/261031_troubadour_map_icon.svg">
 <link rel="apple-touch-icon" href="../map/icons/261031_troubadour_map_180.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@600;700&family=Barlow+Semi+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/tokens.css?v=261118.1">
-<link rel="stylesheet" href="../shared/components.css?v=261128.2">
+<link rel="stylesheet" href="../shared/fonts.css">
+<script>try { if (localStorage.getItem('troubadour.lettering') === 'runes') document.documentElement.dataset.letter = 'runes'; } catch (e) {}</script>
+<link rel="stylesheet" href="../shared/tokens.css?v=261128.3">
+<link rel="stylesheet" href="../shared/components.css?v=261128.3">
 <link rel="stylesheet" href="../play/style.css">
 <link rel="stylesheet" href="../troupe/troupe.css">
 <script>
@@ -36,7 +35,7 @@
   @media (prefers-reduced-motion: reduce) { .ring-art * { animation: none !important; } }
   .steps { display: grid; gap: 12px; max-width: 660px; margin: 26px auto 0; text-align: left; }
   .steps div { display: flex; gap: 14px; align-items: flex-start; padding: 14px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
-  .steps .n { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); font-family: 'Cormorant SC', serif; font-weight: 700; font-size: 18px; }
+  .steps .n { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); font-family: var(--font-label); font-weight: 700; font-size: 18px; }
   .steps p { margin: 3px 0 0; }
   .steps b { display: block; color: var(--text); font-size: 17px; }
   .steps span { color: var(--muted); font-size: 15px; }

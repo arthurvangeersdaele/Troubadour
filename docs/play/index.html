@@ -8,13 +8,11 @@
 <meta name="theme-color" content="#15151B">
 <link rel="icon" type="image/svg+xml" href="../icons/261013_troubadour_icon.svg">
 <link rel="apple-touch-icon" href="../icons/261013_troubadour_apple_touch_icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@600;700&family=Barlow+Semi+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/tokens.css?v=261118.1">
-<link rel="stylesheet" href="../shared/components.css?v=261128.2">
-<link rel="stylesheet" href="style.css?v=261118.1">
-<link rel="stylesheet" href="../troupe/troupe.css?v=261128.1">
+<link rel="stylesheet" href="../shared/fonts.css">
+<link rel="stylesheet" href="../shared/tokens.css?v=261128.3">
+<link rel="stylesheet" href="../shared/components.css?v=261128.3">
+<link rel="stylesheet" href="style.css?v=261128.3">
+<link rel="stylesheet" href="../troupe/troupe.css?v=261128.3">
 <script src="../themes.js"></script>
 <script>
   // Apply the saved theme before first paint (no flash).
@@ -46,7 +44,7 @@
 
 /* The word: white, raised in relief (a carved golden edge under each letter), keeping its own font. */
 .sp-word {
-  position: relative; display: block; font-family: 'Cormorant SC', serif; font-weight: 700; font-size: 100px;
+  position: relative; display: block; font-family: var(--font-title); font-weight: 700; font-size: 100px;
   line-height: 1; letter-spacing: .03em; white-space: nowrap; color: #F7F3EA;
   transform-origin: 50% 80%; opacity: 0; transform: rotateX(28deg) translateY(.12em);
   text-shadow:
@@ -125,7 +123,7 @@
     function fit() { word.style.fontSize = Math.max(28, Math.min(46, Math.min(innerWidth, innerHeight) * 0.08)) + 'px'; }
     function hide() { if (gone) return; gone = true; sp.classList.add('sp-out'); setTimeout(function () { sp.remove(); }, 520); }
     function go() { if (started) return; started = true; fit(); sp.classList.add('sp-go'); var quiet = matchMedia('(prefers-reduced-motion: reduce)').matches; setTimeout(hide, quiet ? 800 : 2800); }
-    try { if (document.fonts && document.fonts.load) { document.fonts.load('700 100px "Cormorant SC"').then(go, go); setTimeout(go, 800); } else go(); } catch (e) { go(); }
+    try { if (document.fonts && document.fonts.load) { document.fonts.load('700 100px ' + getComputedStyle(document.documentElement).getPropertyValue('--font-title')).then(go, go); setTimeout(go, 800); } else go(); } catch (e) { go(); }
     sp.addEventListener('click', hide);
     setTimeout(hide, 4500);
   })();
@@ -264,7 +262,7 @@
 </dialog>
 
 <div class="toast" id="toast" hidden role="status"></div>
-<script src="../shared/troubadour-settings.js?v=261128.1"></script>
+<script src="../shared/troubadour-settings.js?v=261128.3"></script>
 <script src="../troupe/troubadour-format.js"></script>
 <script src="../troupe/draft.js?v=261117.3"></script>
 <script src="../troupe/builder-menu.js?v=261117.3"></script>
@@ -272,7 +270,7 @@
 <script src="../shared/troubadour-ui.js?v=261118.4"></script>
 <script src="../shared/troubadour-engine.js?v=261118.8"></script>
 <script src="../shared/troubadour-voice.js?v=261118.9"></script>
-<script src="../shared/troubadour-intro.js?v=261128.1"></script>
+<script src="../shared/troubadour-intro.js?v=261128.3"></script>
 <script src="cover.js?v=261029.1"></script>
 <script src="app.js?v=261128.1"></script>
 <script src="../install-now.js"></script>

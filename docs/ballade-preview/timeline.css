@@ -26,7 +26,7 @@
 
 /* Sounds of the story. */
 .tl-media { border-right: 1px solid var(--line); background: var(--bar); overflow: auto; padding: 10px 10px 20px; display: flex; flex-direction: column; gap: 4px; }
-.tl-media h3 { margin: 2px 4px 6px; font-family: 'Cormorant SC', serif; font-size: 22px; }
+.tl-media h3 { margin: 2px 4px 6px; font-family: var(--font-title); font-size: 22px; }
 .tl-media h4 { margin: 10px 4px 2px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .tl-snd { --k: var(--evt); display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px; padding: 5px 4px 5px 10px; border-radius: 10px; border: 1px solid var(--line); border-left: 4px solid var(--k); background: var(--card); cursor: grab; }
 .tl-snd .n { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -91,7 +91,7 @@
 
 /* The inspector. */
 .tl-inspector { border-left: 1px solid var(--line); background: var(--bar); overflow: auto; padding: 12px 14px 24px; display: flex; flex-direction: column; gap: 10px; }
-.tl-inspector h3 { margin: 0; font-family: 'Cormorant SC', serif; font-size: 22px; line-height: 1.1; overflow-wrap: anywhere; }
+.tl-inspector h3 { margin: 0; font-family: var(--font-title); font-size: 22px; line-height: 1.1; overflow-wrap: anywhere; }
 .tl-kind { margin: -4px 0 0; color: var(--muted); font-size: 14px; }
 .tl-field { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
 .tl-field > span { letter-spacing: .02em; }

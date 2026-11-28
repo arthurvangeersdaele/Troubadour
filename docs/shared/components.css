@@ -59,7 +59,7 @@ dialog.ask { height: fit-content; }
 .t-oneshot .os-go:active .ic { transform: scale(.92); }
 .t-oneshot .os-txt { min-width: 0; display: grid; gap: 2px; }
 .t-oneshot .os-txt small { font-size: 12px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--music); }
-.t-oneshot .os-txt b { font-family: 'Cormorant SC', serif; font-size: 21px; font-weight: 600; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.t-oneshot .os-txt b { font-family: var(--font-title); font-size: 21px; font-weight: 600; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .t-oneshot .os-clock { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .t-oneshot .os-skip { grid-column: 1 / -1; min-height: 44px; border-radius: var(--r-button); border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
 .t-oneshot .os-skip:active { background: var(--line); }

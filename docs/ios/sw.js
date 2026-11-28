@@ -1,6 +1,6 @@
 /* Troubadour for iPhone: keeps the app itself on the phone so it opens without a connection.
  * Stories and sounds live in IndexedDB, not here. Bump VERSION to ship an update. */
-const VERSION = '261128.2';
+const VERSION = '261128.3';
 const SHELL = `troubadour-ios-${VERSION}`;
 const FONTS = 'troubadour-ios-fonts';
 const FILES = [
@@ -19,6 +19,15 @@ const FILES = [
   '../shared/tokens.css',
   '../shared/troubadour-settings.js',
   '../shared/components.css',
+  '../shared/fonts.css',
+  '../shared/fonts/pirata-one-400.woff2',
+  '../shared/fonts/tektur-500.woff2',
+  '../shared/fonts/tektur-700.woff2',
+  '../shared/fonts/atkinson-next-400.woff2',
+  '../shared/fonts/atkinson-next-500.woff2',
+  '../shared/fonts/atkinson-next-600.woff2',
+  '../shared/fonts/atkinson-next-700.woff2',
+  '../shared/fonts/fira-code-500.woff2',
   '../shared/troubadour-ui.js',
   '../shared/troubadour-engine.js',
   '../shared/troubadour-voice.js',

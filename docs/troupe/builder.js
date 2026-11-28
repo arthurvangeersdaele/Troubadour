@@ -907,10 +907,10 @@
     if (openUid) return;
     const n = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
     const cover = () => { const c = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); c.setAttribute('viewBox', '200 232 624 540');
-      c.innerHTML = '<rect x="224" y="416" width="128" height="320" rx="64" fill="#E0A84B"/><rect x="448" y="256" width="128" height="512" rx="64" fill="#4FB3A5"/><rect x="672" y="352" width="128" height="384" rx="64" fill="#E06A63"/>'; c.classList.add('bars'); return c; };
+      c.innerHTML = '<rect x="224" y="416" width="128" height="320" rx="64" fill="#F9AD0A"/><rect x="448" y="256" width="128" height="512" rx="64" fill="#4FB3A5"/><rect x="672" y="352" width="128" height="384" rx="64" fill="#E06A63"/>'; c.classList.add('bars'); return c; };
     window.TroupeBuilderMenu.render($('#bm-host'), {
       hero: { title: 'Story builder', lead: 'Summon your story and its chapters, drop your sounds or borrow them from the Recueil, then export a .troubadour for the table.',
-        mark: '<svg viewBox="200 232 624 540" class="bars"><rect x="224" y="416" width="128" height="320" rx="64" fill="#E0A84B"/><rect x="448" y="256" width="128" height="512" rx="64" fill="#4FB3A5"/><rect x="672" y="352" width="128" height="384" rx="64" fill="#E06A63"/></svg>' },
+        mark: '<svg viewBox="200 232 624 540" class="bars"><rect x="224" y="416" width="128" height="320" rx="64" fill="#F9AD0A"/><rect x="448" y="256" width="128" height="512" rx="64" fill="#4FB3A5"/><rect x="672" y="352" width="128" height="384" rx="64" fill="#E06A63"/></svg>' },
       create: { title: 'New story', sub: 'A blank story, then your chapters and sounds', onClick: newStory },
       moreTitle: 'Discovery stories',
       more: (disc.stories || []).filter((d) => !recs.some((r) => r.discovery === d.id))

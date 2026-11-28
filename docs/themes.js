@@ -50,6 +50,57 @@
   const NOTE_AFTER = 'Gold medal themes are the limited editions you collected in 2026.';
   function note() { return open() ? NOTE_OPEN : (list().some((t) => t.special) ? NOTE_AFTER : ''); }
 
+  /* ---------- Lettering: Taverne (the default) or Runes, the same in every app (shared/fonts.css) ---------- */
+  const LETTER_KEY = 'troubadour.lettering';
+  const LETTERINGS = [
+    { id: 'taverne', label: 'Taverne', font: "'Pirata One'", note: 'Gothic titles, as in a tavern' },
+    { id: 'runes', label: 'Runes', font: "'Tektur'", note: 'Carved titles, a game of runes' },
+  ];
+  function lettering() { try { const v = localStorage.getItem(LETTER_KEY); return LETTERINGS.some((l) => l.id === v) ? v : 'taverne'; } catch (e) { return 'taverne'; } }
+  function applyLettering(v) {
+    const root = document.documentElement;
+    if ((v || lettering()) === 'runes') root.dataset.letter = 'runes'; else delete root.dataset.letter;
+  }
+  function setLettering(v) {
+    try { localStorage.setItem(LETTER_KEY, v); } catch (e) { /* private mode */ }
+    applyLettering(v);
+    try { window.dispatchEvent(new CustomEvent('troubadour-lettering', { detail: v })); } catch (e) { /* old browser */ }
+  }
+  applyLettering();
+  // Changed in another tab or app of the site: followed here.
+  try { window.addEventListener('storage', (e) => { if (e.key === LETTER_KEY) { applyLettering(); try { window.dispatchEvent(new CustomEvent('troubadour-lettering', { detail: lettering() })); } catch (x) { /* */ } } }); } catch (e) { /* */ }
+  /** The Lettering choice, under the themes of a Settings page (made once, kept up to date). */
+  function renderLettering(after) {
+    if (!after || !after.parentNode) return;
+    let wrap = after.parentNode.querySelector('.lettering');
+    if (!wrap) {
+      const h = document.createElement('p');
+      h.className = 'lettering-h';
+      h.textContent = 'Lettering';
+      wrap = document.createElement('div');
+      wrap.className = 'lettering';
+      wrap.setAttribute('role', 'radiogroup');
+      wrap.setAttribute('aria-label', 'Lettering');
+      LETTERINGS.forEach((l) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.setAttribute('role', 'radio');
+        b.dataset.v = l.id;
+        const big = document.createElement('b');
+        big.textContent = 'Troubadour';
+        big.style.fontFamily = l.font;
+        const small = document.createElement('small');
+        small.textContent = `${l.label}: ${l.note}`;
+        b.append(big, small);
+        b.addEventListener('click', () => { setLettering(l.id); paint(); });
+        wrap.append(b);
+      });
+      after.after(h, wrap);
+    }
+    const paint = () => wrap.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v === lettering())));
+    paint();
+  }
+
   /** Paints the theme buttons into `box` (a .themes row), each with its swatch. `onPick(id)` saves the choice. */
   function render(box, current, onPick) {
     box.textContent = '';
@@ -90,6 +141,7 @@
       if (!n) { n = document.createElement('p'); n.className = 'theme-note'; box.after(n); }
       n.textContent = text;
     } else if (n) n.remove();
+    renderLettering(box.parentNode.querySelector('.theme-note') || box);
     const on = box.querySelector('[aria-checked="true"]');
     if (on && on.scrollIntoView && box.scrollWidth > box.clientWidth) {
       box.scrollLeft = Math.max(0, on.offsetLeft - box.clientWidth / 2 + on.clientWidth / 2);
@@ -99,5 +151,5 @@
   // Collect the theme already in use (chosen before this file existed).
   try { const s = JSON.parse(localStorage.getItem('troubadour.settings') || '{}'); if (s.theme) collect(s.theme); } catch (e) { /* none */ }
 
-  global.TroubadourThemes = { THEMES, END, list, resolve, collect, render, note, open };
+  global.TroubadourThemes = { THEMES, END, list, resolve, collect, render, note, open, lettering, setLettering, applyLettering, LETTERINGS };
 })(window);

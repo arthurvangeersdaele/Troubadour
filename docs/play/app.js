@@ -492,7 +492,7 @@
     v.querySelector('.bar i').style.width = `${Math.round((frac == null ? 0.5 : frac) * 100)}%`;
   }
   function idle() { $('#od-veil')?.remove(); }
-  const BARS = '<svg viewBox="200 232 624 540" class="bars"><rect x="224" y="416" width="128" height="320" rx="64" fill="#E0A84B"/><rect x="448" y="256" width="128" height="512" rx="64" fill="#4FB3A5"/><rect x="672" y="352" width="128" height="384" rx="64" fill="#E06A63"/></svg>';
+  const BARS = '<svg viewBox="200 232 624 540" class="bars"><rect x="224" y="416" width="128" height="320" rx="64" fill="#F9AD0A"/><rect x="448" y="256" width="128" height="512" rx="64" fill="#4FB3A5"/><rect x="672" y="352" width="128" height="384" rx="64" fill="#E06A63"/></svg>';
   async function renderOnline() {
     const host = $('#od-host');
     if (!host || !BM || !Draft) return;

@@ -7,6 +7,9 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -48,12 +51,38 @@ fun paletteOf(theme: ThemeName, dark: Boolean): TroubadourColors {
     )
 }
 
-val Cormorant = FontFamily(Font(R.font.cormorant_sc_bold, FontWeight.Bold))
-val Barlow = FontFamily(
-    Font(R.font.barlow_sc_regular, FontWeight.Normal),
-    Font(R.font.barlow_sc_medium, FontWeight.Medium),
-    Font(R.font.barlow_sc_semibold, FontWeight.SemiBold),
+/** The lettering chosen in Settings: Taverne (the default) or Runes, the same as the web apps (docs/shared/fonts.css). */
+object Lettering {
+    var id by mutableStateOf("taverne")
+    val runes: Boolean get() = id == "runes"
+}
+
+/** Taverne's titles. One weight only: it stands for every weight, never thickened by the renderer. */
+val TaverneFont = FontFamily(
+    Font(R.font.pirata_one, FontWeight.Normal),
+    Font(R.font.pirata_one, FontWeight.SemiBold),
+    Font(R.font.pirata_one, FontWeight.Bold),
 )
+/** Runes' titles. */
+val RunesFont = FontFamily(
+    Font(R.font.tektur_medium, FontWeight.Normal),
+    Font(R.font.tektur_medium, FontWeight.Medium),
+    Font(R.font.tektur_bold, FontWeight.SemiBold),
+    Font(R.font.tektur_bold, FontWeight.Bold),
+)
+/** The interface's letters, in both letterings. */
+val UiFont = FontFamily(
+    Font(R.font.atkinson_next_regular, FontWeight.Normal),
+    Font(R.font.atkinson_next_medium, FontWeight.Medium),
+    Font(R.font.atkinson_next_semibold, FontWeight.SemiBold),
+    Font(R.font.atkinson_next_bold, FontWeight.Bold),
+)
+/** Codes and numbers to copy. */
+val MonoFont = FontFamily(Font(R.font.fira_code_medium, FontWeight.Normal), Font(R.font.fira_code_medium, FontWeight.Medium), Font(R.font.fira_code_medium, FontWeight.SemiBold))
+/** Names and titles: Pirata One, or Tektur in Runes. */
+val TitleFont: FontFamily get() = if (Lettering.runes) RunesFont else TaverneFont
+/** Small titles and the numbers of chapters: Pirata One reads poorly small, so the interface's letters in Taverne. */
+val LabelFont: FontFamily get() = if (Lettering.runes) RunesFont else UiFont
 
 val LocalColors = staticCompositionLocalOf { paletteOf(ThemeName.OBSIDIAN, true) }
 
@@ -61,7 +90,8 @@ val LocalColors = staticCompositionLocalOf { paletteOf(ThemeName.OBSIDIAN, true)
 val C: TroubadourColors
     @Composable get() = LocalColors.current
 
-fun titleStyle(size: Int) = TextStyle(fontFamily = Cormorant, fontWeight = FontWeight.Bold, fontSize = size.sp)
+/** A title's style: below 19 sp, the letters of small titles (LabelFont). */
+fun titleStyle(size: Int) = TextStyle(fontFamily = if (size <= 18) LabelFont else TitleFont, fontWeight = FontWeight.Bold, fontSize = size.sp)
 
 @Composable
 fun TroubadourTheme(theme: ThemeName, appearance: Appearance, content: @Composable () -> Unit) {
@@ -80,13 +110,13 @@ fun TroubadourTheme(theme: ThemeName, appearance: Appearance, content: @Composab
     )
     val type = MaterialTheme.typography.let { t ->
         t.copy(
-            bodyLarge = t.bodyLarge.copy(fontFamily = Barlow),
-            bodyMedium = t.bodyMedium.copy(fontFamily = Barlow),
-            bodySmall = t.bodySmall.copy(fontFamily = Barlow),
-            labelLarge = t.labelLarge.copy(fontFamily = Barlow),
-            labelMedium = t.labelMedium.copy(fontFamily = Barlow),
-            labelSmall = t.labelSmall.copy(fontFamily = Barlow),
-            titleMedium = t.titleMedium.copy(fontFamily = Barlow),
+            bodyLarge = t.bodyLarge.copy(fontFamily = UiFont),
+            bodyMedium = t.bodyMedium.copy(fontFamily = UiFont),
+            bodySmall = t.bodySmall.copy(fontFamily = UiFont),
+            labelLarge = t.labelLarge.copy(fontFamily = UiFont),
+            labelMedium = t.labelMedium.copy(fontFamily = UiFont),
+            labelSmall = t.labelSmall.copy(fontFamily = UiFont),
+            titleMedium = t.titleMedium.copy(fontFamily = UiFont),
         )
     }
     CompositionLocalProvider(LocalColors provides p) {
@@ -102,7 +132,7 @@ object Obsidian {
     val Line = Color(0xFF2E2E39)
     val Text = Color(0xFFECE8DE)
     val Muted = Color(0xFFA29FAE)
-    val Music = Color(0xFFE0A84B)
+    val Music = Color(0xFFF9AD0A)
     val Ambience = Color(0xFF4FB3A5)
     val Events = Color(0xFFE06A63)
     val ElectricBlue = Color(0xFF2F8BFF)

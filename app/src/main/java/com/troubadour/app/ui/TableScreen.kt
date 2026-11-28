@@ -291,7 +291,7 @@ private fun PlayCard(m: AppModel, s: TableSession, c: Card, z: Color) {
             var warn = false
             Row(Modifier.height(24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    c.sound.name, color = C.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = Barlow,
+                    c.sound.name, color = C.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = UiFont,
                     maxLines = 1, overflow = TextOverflow.Clip,
                     modifier = Modifier.weight(1f).basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1500, repeatDelayMillis = 1500),
                 )

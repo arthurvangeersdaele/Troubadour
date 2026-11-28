@@ -15,6 +15,8 @@
  */
 (function (global) {
   'use strict';
+  /** The interface's letters (shared/fonts.css), for the text drawn on a canvas. */
+  const uiFont = () => { try { return getComputedStyle(document.documentElement).getPropertyValue('--font-ui').trim() || 'sans-serif'; } catch (e) { return 'sans-serif'; } };
 
   const M = global.TroubadourMap;
   const S = global.MapStamps;
@@ -303,7 +305,7 @@
     }
     if (busy && pointerS) {
       const t = gesture.kind === 'scale' ? `${Math.round((gesture.f || 1) * 100)} %` : `${gesture.deg != null ? (gesture.els && gesture.deg > 0 ? '+' : '') + gesture.deg : selected.shape.rotation || 0}°`;
-      ctx.font = '600 14px "Barlow Semi Condensed", sans-serif'; ctx.textBaseline = 'middle';
+      ctx.font = `600 14px ${uiFont()}`; ctx.textBaseline = 'middle';
       const tw = ctx.measureText(t).width;
       ctx.fillStyle = alpha(pal.bg, 0.88); ctx.fillRect(pointerS[0] + 14, pointerS[1] - 26, tw + 12, 22);
       ctx.fillStyle = pal.ink; ctx.fillText(t, pointerS[0] + 20, pointerS[1] - 15);
@@ -1239,7 +1241,7 @@
     shownWalls().forEach((w) => drawWall(w));
     ctx.restore();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.font = '600 14px "Barlow Semi Condensed", system-ui, sans-serif';
+    ctx.font = `600 14px ${uiFont()}`;
     ctx.textAlign = 'center';
     if (!global.MapUI || global.MapUI.settings.names !== false) drawLabels();
     shown().forEach((el) => {
@@ -1276,7 +1278,7 @@
           // Named after its way (the element leading here), else the map it comes from.
           const way = from.elements.find((x) => x.id === i.el);
           const t = `From ${(way && way.title) || from.title}`;
-          ctx.font = '600 12px "Barlow Semi Condensed", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+          ctx.font = `600 12px ${uiFont()}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
           ctx.lineWidth = 3; ctx.strokeStyle = pal.bg; ctx.strokeText(t, x, y + 17); ctx.fillStyle = pc; ctx.fillText(t, x, y + 17);
         }
       }
@@ -1405,7 +1407,7 @@
           ctx.beginPath(); ctx.arc(h[0], h[1], on ? 9 : 7, 0, Math.PI * 2);
           ctx.fillStyle = pal.bg; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = c; ctx.stroke();
           if (on) {
-            ctx.font = '600 14px "Barlow Semi Condensed", sans-serif'; ctx.textBaseline = 'middle';
+            ctx.font = `600 14px ${uiFont()}`; ctx.textBaseline = 'middle';
             const t = api.reachLabel ? api.reachLabel(selected, k) : `Reach ${selected.radius}`, tw = ctx.measureText(t).width;
             ctx.fillStyle = alpha(pal.bg, 0.85);
             ctx.fillRect(h[0] + 14, h[1] - 11, tw + 12, 22);

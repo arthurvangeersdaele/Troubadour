@@ -474,7 +474,7 @@
       }
       const cs = getComputedStyle(box);
       const muted = cs.getPropertyValue('--line').trim() || '#2E2E39';
-      const z = cs.getPropertyValue('--accent').trim() || '#E0A84B';
+      const z = cs.getPropertyValue('--accent').trim() || '#F9AD0A';
       const xa = (selA / buf.duration) * w, xb = (selB / buf.duration) * w;
       g.clearRect(0, 0, w, h);
       for (let x = 0; x < w; x++) {

@@ -14,9 +14,7 @@
 <link rel="manifest" href="261014_troubadour_ios.webmanifest">
 <link rel="icon" type="image/svg+xml" href="../icons/261013_troubadour_icon.svg">
 <link rel="apple-touch-icon" href="icons/261014_troubadour_ios_180.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@600;700&family=Barlow+Semi+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/fonts.css">
 <link rel="stylesheet" href="../shared/tokens.css">
 <link rel="stylesheet" href="../shared/components.css">
 <link rel="stylesheet" href="../play/style.css">
@@ -179,7 +177,7 @@
       window.addEventListener('resize', fit);
       try {
         if (document.fonts && document.fonts.load) {
-          document.fonts.load('700 100px "Cormorant SC"').then(go, go);
+          document.fonts.load('700 100px ' + getComputedStyle(document.documentElement).getPropertyValue('--font-title')).then(go, go);
           setTimeout(go, 800);
         } else go();
       } catch (e) { go(); }

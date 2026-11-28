@@ -32,7 +32,7 @@ html.mode-app input[type="text"], html.mode-app input[type="search"], html.mode-
     position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; flex-direction: column;
     align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 24px;
   }
-  .rotate b { font-family: 'Cormorant SC', serif; font-size: 30px; line-height: 1.1; }
+  .rotate b { font-family: var(--font-title); font-size: 30px; line-height: 1.1; }
   .rotate span { color: var(--muted); font-size: 17px; }
 }
 .phone-turn { width: 46px; height: 78px; border: 3px solid var(--text); border-radius: 10px; position: relative; margin-bottom: 18px; animation: turn 2.4s ease-in-out infinite; }
@@ -83,7 +83,7 @@ html.mode-app input[type="text"], html.mode-app input[type="search"], html.mode-
 .scard .by { margin: -4px 0 0; color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .scard ol { margin: 0; padding: 0; list-style: none; display: grid; grid-template-rows: repeat(3, 20px); gap: 2px; counter-reset: c; flex: 1; align-content: start; }
 .scard li { counter-increment: c; display: flex; gap: 9px; font-size: 14px; line-height: 20px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.scard li::before { content: counter(c); font-family: 'Cormorant SC', serif; font-weight: 700; color: var(--z); width: 10px; flex: none; text-align: right; }
+.scard li::before { content: counter(c); font-family: var(--font-label); font-weight: 700; color: var(--z); width: 10px; flex: none; text-align: right; }
 .scard li.more { color: var(--muted); }
 .scard li.more::before { content: ""; }
 .scard .meta { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -100,7 +100,7 @@ html.mode-app input[type="text"], html.mode-app input[type="search"], html.mode-
   background: var(--card); border: 1px solid var(--line); color: var(--muted); font-size: 13px; line-height: 1.3;
 }
 .ldoor .di { color: var(--accent); display: grid; place-items: center; height: 22px; }
-.ldoor b { font-family: 'Cormorant SC', serif; font-size: 20px; line-height: 1; color: var(--text); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ldoor b { font-family: var(--font-title); font-size: 20px; line-height: 1; color: var(--text); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ldoor > span:last-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .ldoor:active { transform: scale(.98); }
 .ldoor.d-new { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); background: color-mix(in srgb, var(--accent) 9%, var(--card)); }
@@ -113,7 +113,7 @@ html.mode-app input[type="text"], html.mode-app input[type="search"], html.mode-
 .ed { display: grid; grid-template-rows: auto minmax(0, 1fr); }
 .ed .tbar { gap: 6px; }
 .ed-title {
-  flex: 1; min-width: 0; font-family: 'Cormorant SC', serif !important; font-weight: 700; font-size: 22px !important; color: var(--text);
+  flex: 1; min-width: 0; font-family: var(--font-title) !important; font-weight: 700; font-size: 22px !important; color: var(--text);
   background: transparent; border: 1px solid transparent; border-radius: 9px; padding: 3px 8px; height: 40px;
 }
 .ed-title:focus { outline: none; border-color: var(--accent); background: var(--card); }
@@ -190,7 +190,7 @@ html.mode-app input[type="text"], html.mode-app input[type="search"], html.mode-
 .rlist { display: grid; gap: 8px; }
 .rrow { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); }
 .rt { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.rt b { font-family: 'Cormorant SC', serif; font-size: 22px; line-height: 1.05; }
+.rt b { font-family: var(--font-title); font-size: 22px; line-height: 1.05; }
 .rt small { color: var(--muted); font-size: 13px; }
 .rt p { margin: 2px 0 0; color: var(--muted); font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .rrow .btn { height: 40px; flex: none; }
@@ -248,7 +248,7 @@ html.arrow-top .gate-install { padding-top: max(64px, env(safe-area-inset-top));
 }
 .itxt { display: grid; gap: 3px; font-size: 14px; color: var(--muted); line-height: 1.35; }
 .itxt > b { font-size: 16px; color: var(--text); font-weight: 600; }
-.itxt > b::before { content: counter(s) ". "; font-family: 'Cormorant SC', serif; font-weight: 700; color: var(--accent); font-size: 19px; }
+.itxt > b::before { content: counter(s) ". "; font-family: var(--font-label); font-weight: 700; color: var(--accent); font-size: 19px; }
 .itxt span b { color: var(--text); font-weight: 600; }
 
 /* Little drawings of what the person will see. */
@@ -324,7 +324,7 @@ html.mode-app input[type="range"].dragging::-webkit-slider-thumb { transform: sc
 
 /* The word: white, raised in relief (a carved golden edge under each letter), keeping its own font. */
 .sp-word {
-  position: relative; display: block; font-family: 'Cormorant SC', serif; font-weight: 700; font-size: 100px;
+  position: relative; display: block; font-family: var(--font-title); font-weight: 700; font-size: 100px;
   line-height: 1; letter-spacing: .03em; white-space: nowrap; color: #F7F3EA;
   transform-origin: 50% 80%; opacity: 0; transform: rotateX(28deg) translateY(.12em);
   text-shadow:
@@ -475,7 +475,7 @@ html.mode-app input[type="range"].living { background: radial-gradient(circle at
 .menu-by { margin: 0 0 12px; color: var(--muted); }
 .menu-chs { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .chap-go { width: 100%; display: flex; gap: 10px; align-items: center; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-size: 15px; text-align: left; }
-.chap-go .n { font-family: 'Cormorant SC', serif; font-weight: 700; color: var(--accent); width: 16px; text-align: right; }
+.chap-go .n { font-family: var(--font-label); font-weight: 700; color: var(--accent); width: 16px; text-align: right; }
 .story-menu { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .story-menu .btn { justify-content: center; gap: 8px; }
 

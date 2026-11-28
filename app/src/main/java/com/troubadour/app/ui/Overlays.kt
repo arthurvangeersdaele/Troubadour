@@ -237,7 +237,7 @@ private fun StoryInfoBody(m: AppModel) {
     BasicTextField(
         value = text,
         onValueChange = { v -> text = v.take(400); m.edit { it.copy(description = text) } },
-        textStyle = TextStyle(fontFamily = Barlow, fontSize = 16.sp, color = C.text),
+        textStyle = TextStyle(fontFamily = UiFont, fontSize = 16.sp, color = C.text),
         cursorBrush = SolidColor(C.accent),
         minLines = 3,
         modifier = Modifier
@@ -386,6 +386,8 @@ private fun SettingsPanel(m: AppModel) {
             val i = st.themes.indexOf(st.shownTheme)
             if (i > 2) themeScroll.scrollTo(themeScroll.maxValue * i / (st.themes.size - 1).coerceAtLeast(1))
         }
+        SetSection("Lettering")
+        LetteringPick(st.lettering) { st.changeLettering(it) }
         SetSection("Appearance")
         Segmented(Appearance.values().map { it to it.label }, st.appearance) { st.changeAppearance(it) }
 
@@ -534,7 +536,7 @@ private fun TroubadourNameBlock(m: AppModel) {
                     .background(C.card)
                     .border(1.dp, C.line, RoundedCornerShape(12.dp))
                     .padding(horizontal = 16.dp, vertical = 8.dp),
-            ) { T(flow.code, size = 28.sp, weight = FontWeight.SemiBold, style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 28.sp, letterSpacing = 4.sp)) }
+            ) { T(flow.code, size = 28.sp, weight = FontWeight.SemiBold, style = TextStyle(fontFamily = MonoFont, fontSize = 28.sp, letterSpacing = 4.sp)) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Btn("Open GitHub", kind = BtnKind.PRIMARY) {
                     clipboard.setText(AnnotatedString(flow.code))
@@ -667,6 +669,29 @@ private fun BusyVeil(b: Busy) {
 // ---------------------------------------------------------------------- opening
 
 /** Opening: gold climbs the letters of Troubadour and a glint sweeps them, then the word settles in the theme's ink. */
+/** The two letterings, each shown in its own titles: Taverne (Pirata One) and Runes (Tektur). */
+@Composable
+private fun LetteringPick(current: String, onPick: (String) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+        listOf("taverne" to "Taverne: gothic titles, as in a tavern", "runes" to "Runes: carved titles, a game of runes").forEach { (id, note) ->
+            val on = current == id
+            val shape = RoundedCornerShape(12.dp)
+            Column(
+                Modifier
+                    .weight(1f)
+                    .clip(shape)
+                    .background(C.card)
+                    .border(if (on) 2.dp else 1.dp, if (on) C.accent else C.line, shape)
+                    .clickable(role = Role.RadioButton) { onPick(id) }
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+            ) {
+                T("Troubadour", size = 24.sp, weight = FontWeight.Bold, style = TextStyle(fontFamily = if (id == "runes") RunesFont else TaverneFont, fontWeight = FontWeight.Bold, fontSize = 24.sp))
+                T(note, color = C.muted, size = 13.sp)
+            }
+        }
+    }
+}
+
 @Composable
 fun Splash(onDone: () -> Unit) {
     val t = remember { Animatable(0f) }
@@ -676,7 +701,7 @@ fun Splash(onDone: () -> Unit) {
         out.animateTo(0f, tween(420))
         onDone()
     }
-    val gold = listOf(Color(0xFF8A5A12), Color(0xFFE0B062), Color(0xFFFFF1C8), Color(0xFFE0A84B), Color(0xFF8A5A12))
+    val gold = listOf(Color(0xFF8A5A12), Color(0xFFE0B062), Color(0xFFFFF1C8), Color(0xFFF9AD0A), Color(0xFF8A5A12))
     val ink = C.text
     BoxWithConstraints(
         Modifier
@@ -692,22 +717,23 @@ fun Splash(onDone: () -> Unit) {
         val p = t.value
         val settle = ((p - 0.6f) / 0.4f).coerceIn(0f, 1f)
         val sweep = p * 2.2f - 0.6f
-        val word = remember { PathParser().parsePathString(TroubadourWord.PATH).toPath() }
+        val outline = TroubadourWord.of(Lettering.id)
+        val word = remember(outline) { PathParser().parsePathString(outline.path).toPath() }
         // Brush in the coordinates of the outlines (font units).
         val brush = Brush.linearGradient(
             colors = gold.map { lerp(it, ink, settle) },
-            start = Offset(TroubadourWord.WIDTH * (sweep - 0.5f), 0f),
-            end = Offset(TroubadourWord.WIDTH * (sweep + 0.5f), TroubadourWord.HEIGHT),
+            start = Offset(outline.width * (sweep - 0.5f), 0f),
+            end = Offset(outline.width * (sweep + 0.5f), outline.height),
         )
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Canvas(
                 Modifier
                     .width(wordWidth)
-                    .aspectRatio(TroubadourWord.WIDTH / TroubadourWord.HEIGHT)
+                    .aspectRatio(outline.width / outline.height)
                     .alpha((p * 4f).coerceAtMost(1f))
                     .semantics { contentDescription = "Troubadour" }
             ) {
-                val k = size.width / TroubadourWord.WIDTH
+                val k = size.width / outline.width
                 withTransform({ scale(k, k, pivot = Offset.Zero) }) { drawPath(word, brush) }
             }
             Spacer(Modifier.height(10.dp))

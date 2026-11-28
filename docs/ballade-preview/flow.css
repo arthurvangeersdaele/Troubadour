@@ -23,7 +23,7 @@ html[data-screen="library"] .toast, html[data-screen="editor"] .toast { bottom: 
 
 /* Hold the phone upright */
 .rotate { display: none; position: fixed; inset: 0; z-index: 40; background: var(--bg); flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 24px; }
-.rotate b { font-family: 'Cormorant SC', serif; font-size: 28px; }
+.rotate b { font-family: var(--font-title); font-size: 28px; }
 .rotate span { color: var(--muted); }
 .phone-up { width: 44px; height: 72px; border: 3px solid var(--text); border-radius: 10px; position: relative; margin-bottom: 10px; animation: turn-up 2.4s ease-in-out infinite; }
 .phone-up i { position: absolute; left: 50%; top: 8px; bottom: 8px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--gold); box-shadow: 0 0 8px var(--gold-glow); }
@@ -56,7 +56,7 @@ html[data-screen="library"] .toast, html[data-screen="editor"] .toast { bottom: 
 .fl-welcome .btn { margin-top: 8px; height: 48px; padding: 0 22px; font-size: 17px; }
 .fl-discovery { display: grid; gap: 2px; width: 100%; text-align: left; margin-top: 6px; padding: 16px 18px; border-radius: 16px; border: 1px dashed color-mix(in srgb, var(--gold) 55%, var(--line)); background: linear-gradient(120deg, color-mix(in srgb, var(--gold) 9%, transparent), transparent 60%); }
 .fl-discovery span { font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); font-weight: 600; }
-.fl-discovery b { font-family: 'Cormorant SC', serif; font-size: 26px; line-height: 1.1; }
+.fl-discovery b { font-family: var(--font-title); font-size: 26px; line-height: 1.1; }
 .fl-discovery small { color: var(--muted); font-size: 14px; }
 .fl-discovery:hover { border-color: var(--gold); }
 /* The wire of the icon (branding/261017_troubadour_ballade_icon.svg), same path and dots. */
@@ -73,13 +73,13 @@ html.pc .fl-player { border-left: 1px solid var(--line); border-right: 1px solid
   padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 4px max(10px, env(safe-area-inset-left));
   background: var(--bar);
 }
-.fl-story { flex: 1; min-width: 0; font-family: 'Cormorant SC', serif; font-size: 20px; line-height: 1.1; letter-spacing: .4px; color: var(--text); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fl-story { flex: 1; min-width: 0; font-family: var(--font-title); font-size: 20px; line-height: 1.1; letter-spacing: .4px; color: var(--text); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fl-status { font-size: 12px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .fl-chapters { display: flex; gap: 6px; overflow-x: auto; padding: 4px 10px 8px; background: var(--bar); border-bottom: 1px solid var(--line); scrollbar-width: none; scroll-snap-type: x proximity; }
 .fl-chapters::-webkit-scrollbar { display: none; }
 .fl-chip { flex: none; display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--muted); font-weight: 600; font-size: 14px; scroll-snap-align: center; max-width: 72vw; }
 .fl-chip span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fl-chip b { font-family: 'Cormorant SC', serif; font-size: 18px; color: var(--accent); }
+.fl-chip b { font-family: var(--font-label); font-size: 18px; color: var(--accent); }
 .fl-chip[aria-current="true"] { color: var(--text); border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; }
 .fl-chip.live::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 8px var(--gold-glow); animation: pulse 1.6s ease-in-out infinite; }
 
@@ -153,7 +153,7 @@ html.pc .fl-player { border-left: 1px solid var(--line); border-right: 1px solid
   flex: 1; min-width: 0; height: 58px; border-radius: 12px; border: 2px solid var(--gold); background: var(--gold); color: var(--gold-ink);
   display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 12px; line-height: 1.1;
 }
-.fl-go b { font-family: 'Cormorant SC', serif; font-size: 24px; }
+.fl-go b { font-family: var(--font-title); font-size: 24px; }
 .fl-go span { font-size: 12px; font-weight: 600; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .85; }
 .fl-go.ready { animation: gate 1.4s ease-in-out infinite; }
 .fl-go.quiet { background: transparent; color: var(--gold); }
@@ -190,7 +190,7 @@ html.pc .fl-player { border-left: 1px solid var(--line); border-right: 1px solid
 .fe-gap.over { border-color: var(--gold); color: var(--gold); background: color-mix(in srgb, var(--gold) 8%, transparent); }
 .fe-step { position: relative; margin-left: 46px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); padding: 10px 12px 10px; }
 .fe-step-top { display: flex; align-items: center; gap: 10px; }
-.fe-num { font-family: 'Cormorant SC', serif; font-weight: 700; font-size: 22px; color: var(--accent); width: 18px; }
+.fe-num { font-family: var(--font-label); font-weight: 700; font-size: 22px; color: var(--accent); width: 18px; }
 .fe-stitle { flex: 1 1 160px; min-width: 120px; font: inherit; font-size: 16px; font-weight: 600; color: var(--text); background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 4px 8px; }
 .fe-stitle:hover { border-color: var(--line); }
 .fe-stitle:focus { outline: none; border-color: var(--gold); background: var(--bg); }
@@ -345,7 +345,7 @@ html.pc .fl-player { border-left: 1px solid var(--line); border-right: 1px solid
 .fl-nextch .fl-node { flex: none; position: relative; z-index: 2; }
 .fl-nextch .fl-meta { display: grid; gap: 1px; }
 .fl-nextch .k { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; font-weight: 600; color: var(--gold); }
-.fl-nextch b { font-family: 'Cormorant SC', serif; font-size: 22px; line-height: 1.1; color: var(--text); font-weight: 600; }
+.fl-nextch b { font-family: var(--font-title); font-size: 22px; line-height: 1.1; color: var(--text); font-weight: 600; }
 .fl-nextch.ready .fl-node, .fl-end.lit .fl-node { border-color: var(--gold); background: var(--gold); color: var(--gold-ink); animation: gate 1.4s ease-in-out infinite; }
 .fl-nextch:disabled { cursor: default; }
 .fl-nextch:disabled .fl-node { color: var(--muted); }
@@ -402,7 +402,7 @@ a.ico { color: var(--text); text-decoration: none; }
 .fl-choice .fl-node-row { flex-direction: row; align-items: center; gap: 12px; padding-left: calc(50% - 23px); text-align: left; }
 .fl-node.silver { position: relative; z-index: 2; flex: none; color: var(--silver); border-color: color-mix(in srgb, var(--silver) 70%, var(--wire)); background: var(--bg); }
 .fl-choice .fl-meta .k { display: block; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; font-weight: 600; color: var(--silver); }
-.fl-choice .fl-meta b { font-family: 'Cormorant SC', serif; font-size: 22px; line-height: 1.1; }
+.fl-choice .fl-meta b { font-family: var(--font-title); font-size: 22px; line-height: 1.1; }
 .fl-choice.waiting .fl-node.silver, .fl-choice.lit .fl-node.silver { background: var(--silver); color: var(--silver-ink); border-color: var(--silver); }
 .fl-choice.waiting .fl-node.silver { animation: silver-gate 1.6s ease-in-out infinite; }
 @keyframes silver-gate { 0%, 100% { box-shadow: 0 0 0 0 var(--silver-glow), 0 0 6px var(--silver-glow); } 50% { box-shadow: 0 0 0 4px transparent, 0 0 12px var(--silver-glow); } }
@@ -433,7 +433,7 @@ a.ico { color: var(--text); text-decoration: none; }
   background: linear-gradient(115deg, var(--card) 30%, color-mix(in srgb, var(--silver) 18%, var(--card)) 50%, var(--card) 70%); }
 .fe-qrow { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; border: 1.5px solid color-mix(in srgb, var(--silver) 55%, var(--line)); background: var(--card); }
 .fe-fork { color: var(--silver); display: grid; }
-.fe-question { flex: 1; min-width: 0; font: inherit; font-family: 'Cormorant SC', serif; font-weight: 700; font-size: 22px; color: var(--text); background: transparent; border: 0; outline: none; }
+.fe-question { flex: 1; min-width: 0; font: inherit; font-family: var(--font-title); font-weight: 700; font-size: 22px; color: var(--text); background: transparent; border: 0; outline: none; }
 .fe-ways { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .fe-answer { display: flex; align-items: center; gap: 6px; }
 .fe-way { display: grid; text-align: left; padding: 6px 14px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--card); color: var(--muted); font-weight: 600; }
@@ -450,7 +450,7 @@ a.ico { color: var(--text); text-decoration: none; }
 .fe-help:hover, .fe-help:focus-visible { color: var(--gold); background: color-mix(in srgb, var(--gold) 12%, transparent); outline: none; }
 .fe-pop { position: fixed; z-index: 60; width: min(380px, calc(100vw - 24px)); max-height: 70vh; overflow: auto; background: var(--card); color: var(--text); border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--line)); border-radius: 14px; box-shadow: 0 18px 50px rgba(0, 0, 0, .45); }
 .fe-pop-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px 4px; }
-.fe-pop-h b { font-family: 'Cormorant SC', serif; font-size: 20px; color: var(--text); }
+.fe-pop-h b { font-family: var(--font-title); font-size: 20px; color: var(--text); }
 .fe-pop-h .fe-x { position: static; }
 .fe-pop-b { padding: 0 16px 14px; font-size: 14px; line-height: 1.45; }
 .fe-pop-b p { margin: 8px 0; }
@@ -766,7 +766,7 @@ html:not(.mode-app) .splash { display: none; }
 @keyframes bl-glint { 50% { opacity: 1; filter: brightness(1.25); } }
 
 .sp-word {
-  position: relative; display: block; font-family: 'Cormorant SC', serif; font-weight: 700; font-size: 100px;
+  position: relative; display: block; font-family: var(--font-title); font-weight: 700; font-size: 100px;
   line-height: 1; letter-spacing: .03em; white-space: nowrap; color: #F7F3EA;
   transform-origin: 50% 80%; opacity: 0; transform: rotateX(28deg) translateY(.12em);
   text-shadow:
@@ -846,7 +846,7 @@ html.pc .fe-step:not(:hover):not(:focus-within) .fe-acts .ico { opacity: .35; }
 }
 .ldoor .di { color: var(--gold); display: grid; place-items: center; height: 22px; }
 .ldoor .di svg { width: 20px; height: 20px; }
-.ldoor b { font-family: 'Cormorant SC', serif; font-size: 20px; line-height: 1.05; color: var(--text); max-width: 100%; overflow-wrap: anywhere; }
+.ldoor b { font-family: var(--font-title); font-size: 20px; line-height: 1.05; color: var(--text); max-width: 100%; overflow-wrap: anywhere; }
 .ldoor > span:last-child { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .ldoor:active { transform: scale(.98); }
 .ldoor.d-new { border-color: color-mix(in srgb, var(--gold) 60%, var(--line)); background: color-mix(in srgb, var(--gold) 9%, var(--card)); }
@@ -897,7 +897,7 @@ html.pc .fe-step:not(:hover):not(:focus-within) .fe-acts .ico { opacity: .35; }
 /* A question with a field (rename) */
 
 /* ---------- Adding sounds (computer), as in the Story builder ---------- */
-.fe-name { width: 100%; box-sizing: border-box; margin: 2px 0 14px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-family: 'Cormorant SC', serif; font-weight: 700; font-size: 21px; }
+.fe-name { width: 100%; box-sizing: border-box; margin: 2px 0 14px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-family: var(--font-title); font-weight: 700; font-size: 21px; }
 .fe-name:focus { outline: none; border-color: var(--accent); }
 .fe-addch { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; padding: 9px 12px; border-radius: 12px; border: 1px dashed var(--line); background: none; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; text-align: left; }
 .fe-addch:hover { color: var(--text); border-color: var(--muted); }

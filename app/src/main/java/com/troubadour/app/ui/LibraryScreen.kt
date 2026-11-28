@@ -188,7 +188,7 @@ private fun Hero(m: AppModel, s: Story, r: Library.Recent?, modifier: Modifier, 
                 ) { T(sourceLabel(s).uppercase(), color = C.text, size = 10.sp, weight = FontWeight.Bold) }
                 Text(
                     (if (opened) "Last opened" else "Just added").uppercase(), color = lerp(C.text, c, 0.65f),
-                    fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = Barlow, letterSpacing = 2.sp,
+                    fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = UiFont, letterSpacing = 2.sp,
                 )
             }
             val half = Modifier.fillMaxWidth(0.54f)
@@ -267,7 +267,7 @@ internal fun StoryMenuBody(m: AppModel, uid: String) {
     val s = Library.stories.collectAsState().value.firstOrNull { it.uid == uid } ?: return
     val go = { f: () -> Unit -> { m.sheet = null; f() } }
     val by = listOfNotNull(sourceLabel(s), s.bard.takeIf { it.isNotBlank() }?.let { "by $it" }, s.revision.takeIf { it > 0 }?.let { "revision $it" })
-    Text(by.joinToString(", ").uppercase(), color = C.muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, fontFamily = Barlow)
+    Text(by.joinToString(", ").uppercase(), color = C.muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, fontFamily = UiFont)
     s.chapters.forEachIndexed { i, ch ->
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(C.card).border(1.dp, C.line, RoundedCornerShape(10.dp))
@@ -300,7 +300,7 @@ fun BrandMark() {
 @Composable
 fun SectionLabel(text: String) {
     Text(
-        text.uppercase(), color = C.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = Barlow,
+        text.uppercase(), color = C.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = UiFont,
         letterSpacing = 2.sp, modifier = Modifier.padding(top = 6.dp, start = 2.dp),
     )
 }
@@ -396,7 +396,7 @@ fun EditCard(m: AppModel, t: Target, s: Sound, index: Int, count: Int, z: Color,
                 modifier = Modifier.weight(1f),
                 max = 80,
                 border = false,
-                style = TextStyle(fontFamily = Barlow, fontWeight = FontWeight.SemiBold, fontSize = 15.sp),
+                style = TextStyle(fontFamily = UiFont, fontWeight = FontWeight.SemiBold, fontSize = 15.sp),
                 onFocusLost = {
                     if (name.isBlank()) {
                         name = cleanName(s.fileName)

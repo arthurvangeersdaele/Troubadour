@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '261128.18';
+  const VERSION = '261128.19';
   const { $, el, svg, ICON, settings, saveSettings, applyTheme, toast, busy, idle, ask, deliver, audio, decode, applyAudioSession } = window.MapUI;
   const M = window.TroubadourMap;
   const DB = window.MapDB;
@@ -124,7 +124,7 @@
   /* The colour of a world, as Troubadour picks the tint of a story cover (cover.js): the one its story carries,
    * else one drawn from its key. Its colours come from the theme. */
   const TINTS = ['amb', 'evt', 'blue', 'violet', 'ember'];
-  const TINT_HEX = { amb: '#4DB6A6', evt: '#E5655B', blue: '#5B9BF5', violet: '#B58AE8', ember: '#E39B54', gold: '#E0A84B' };
+  const TINT_HEX = { amb: '#4DB6A6', evt: '#E5655B', blue: '#5B9BF5', violet: '#B58AE8', ember: '#E39B54', gold: '#F9AD0A' };
   const TINT_CSS = { amb: 'var(--amb)', evt: 'var(--evt)', blue: 'var(--blue)', violet: 'color-mix(in srgb, var(--evt) 50%, var(--blue))', ember: 'color-mix(in srgb, var(--music) 55%, var(--evt))', gold: 'var(--music)' };
   function tintOf(r) {
     const carried = r.story.extra && r.story.extra.cover;

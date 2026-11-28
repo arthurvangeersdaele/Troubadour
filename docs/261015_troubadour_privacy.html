@@ -7,18 +7,17 @@
 <title>Troubadour privacy policy</title>
 <meta name="description" content="What Troubadour does with your data: almost nothing. No ads, no tracking, your stories stay on your phone.">
 <link rel="icon" href="icons/261013_troubadour_icon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@600;700&family=Barlow+Semi+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/fonts.css">
+<script>try { if (localStorage.getItem('troubadour.lettering') === 'runes') document.documentElement.dataset.letter = 'runes'; } catch (e) {}</script>
 <link rel="stylesheet" href="shared/tokens.css">
 <style>
 /* Colours: shared/tokens.css (Obsidian, dark). */
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:'Barlow Semi Condensed',system-ui,sans-serif;font-size:18px;line-height:1.55}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-ui);font-size:18px;line-height:1.55}
 a{color:var(--accent)}
-h1,h2{font-family:'Cormorant SC',serif;font-weight:700;line-height:1.05;margin:0}
+h1,h2{font-family:var(--font-title);font-weight:700;line-height:1.05;margin:0}
 header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 24px;border-bottom:1px solid var(--line);background:var(--bar);position:sticky;top:0;z-index:10}
-.logo{display:flex;align-items:center;gap:10px;font-family:'Cormorant SC',serif;font-weight:700;font-size:28px;letter-spacing:1px;color:var(--text);text-decoration:none}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--font-title);font-weight:700;font-size:28px;letter-spacing:1px;color:var(--text);text-decoration:none}
 .logo svg{width:30px;height:30px}
 header nav a{color:var(--muted);text-decoration:none;font-size:16px}
 header nav a:hover{color:var(--text)}
@@ -42,7 +41,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);text-align:center;pad
 <body>
 <header>
   <a class="logo" href="./">
-    <svg viewBox="0 0 1024 1024" aria-hidden="true"><rect x="224" y="416" width="128" height="320" rx="64" fill="#E0A84B"/><rect x="448" y="256" width="128" height="512" rx="64" fill="#4FB3A5"/><rect x="672" y="352" width="128" height="384" rx="64" fill="#E06A63"/></svg>
+    <svg viewBox="0 0 1024 1024" aria-hidden="true"><rect x="224" y="416" width="128" height="320" rx="64" fill="#F9AD0A"/><rect x="448" y="256" width="128" height="512" rx="64" fill="#4FB3A5"/><rect x="672" y="352" width="128" height="384" rx="64" fill="#E06A63"/></svg>
     Troubadour
   </a>
   <nav><a href="./">Back to Troubadour</a></nav>

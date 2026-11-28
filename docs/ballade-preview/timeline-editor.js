@@ -10,6 +10,8 @@
  */
 (function (global) {
   'use strict';
+  /** The interface's letters (shared/fonts.css), for the text drawn on a canvas. */
+  const uiFont = () => { try { return getComputedStyle(document.documentElement).getPropertyValue('--font-ui').trim() || 'sans-serif'; } catch (e) { return 'sans-serif'; } };
 
   const { $, el, ICON, toast, busy, idle, audio, decode, settings } = global.FlowUI;
   const F = global.TroubadourBallade;
@@ -439,7 +441,7 @@
     g.scale(dpr, dpr);
     const cs = getComputedStyle(document.documentElement);
     g.strokeStyle = cs.getPropertyValue('--line').trim(); g.fillStyle = cs.getPropertyValue('--muted').trim();
-    g.font = '500 11px "Barlow Semi Condensed", system-ui, sans-serif'; g.textBaseline = 'top';
+    g.font = `500 11px ${uiFont()}`; g.textBaseline = 'top';
     // A label every 1, 5, 10, 30 or 60 s, whichever leaves at least 70 px between two.
     const step = [1, 2, 5, 10, 15, 30, 60, 120, 300].find((s) => x(s) >= 70) || 600;
     const minor = step >= 10 ? step / 5 : step / 2;
