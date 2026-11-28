@@ -65,7 +65,7 @@ class AppSettings(context: Context) {
         prefs.edit().putStringSet("themesCollected", collected).apply()
     }
 
-    init { collect(theme); com.troubadour.app.ui.Lettering.id = lettering }
+    init { collect(theme) }
     var appearance by mutableStateOf(Appearance.from(prefs.getString("mode", null)))
         private set
     /** Fade-in of music and ambiances started with Play (0: off). Replays and events start at once. */
@@ -126,7 +126,7 @@ class AppSettings(context: Context) {
 
     fun changeTheme(v: ThemeName) { collect(v); theme = v; prefs.edit().putString("theme", v.id).apply() }
     /** Lettering: "taverne" (Pirata One titles, the default) or "runes" (Tektur), as on the web apps. */
-    var lettering by mutableStateOf(prefs.getString("lettering", "taverne").let { if (it == "runes") "runes" else "taverne" })
+    var lettering by mutableStateOf(prefs.getString("lettering", "taverne").let { if (it == "runes") "runes" else "taverne" }.also { com.troubadour.app.ui.Lettering.id = it })
         private set
     fun changeLettering(v: String) { lettering = v; com.troubadour.app.ui.Lettering.id = v; prefs.edit().putString("lettering", v).apply() }
     fun changeAppearance(v: Appearance) { appearance = v; prefs.edit().putString("mode", v.id).apply() }
