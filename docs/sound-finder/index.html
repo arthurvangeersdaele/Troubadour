@@ -7,29 +7,29 @@
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/svg+xml" href="../icons/261013_troubadour_icon.svg">
 <link rel="apple-touch-icon" href="../icons/261013_troubadour_apple_touch_icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600&family=Cormorant+SC:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/fonts.css">
+<script>try { if (localStorage.getItem('troubadour.lettering') === 'runes') document.documentElement.dataset.letter = 'runes'; } catch (e) {}</script>
 <style>
 /* VOICE: a tool for the table, calm and dark, Troubadour charter (v1, 14 Nov 2026)
    IDEA: a world map whose places are sound kits, threaded by the golden wire of Ballade
    PICTURE: the universe map at the top: places with their reach (Map), the wire and its gates (Ballade)
-   COLOUR and TYPE: Obsidian tokens; gold for time and the next step; yellow, teal, red for music, ambiance, event; Cormorant SC for names, Barlow Semi Condensed for the rest
+   COLOUR and TYPE: Obsidian tokens; gold for time and the next step; yellow, teal, red for music, ambiance, event; the shared lettering (shared/fonts.css) for names, its interface letters for the rest
    LAYOUT: bar, map, search, tabs (results, kit, story), player docked at the bottom */
 :root{color-scheme:light dark;
 --bg:light-dark(#F2F1F4,#0F0F13);--bar:light-dark(#FBFBFC,#15151B);--card:light-dark(#FFFFFF,#1C1C24);
 --line:light-dark(#DAD8E0,#2E2E39);--text:light-dark(#1A1A22,#ECE8DE);--muted:light-dark(#6B6878,#A29FAE);
---accent:light-dark(#B37714,#E0A84B);--music:light-dark(#B37714,#E0A84B);--amb:light-dark(#1F857A,#4FB3A5);--evt:light-dark(#C2443D,#E06A63);
+--accent:light-dark(#BA7904,#F9AD0A);--music:light-dark(#BA7904,#F9AD0A);--amb:light-dark(#1F857A,#4FB3A5);--evt:light-dark(#C2443D,#E06A63);
 --on-z:light-dark(#FFFFFF,#0F0F13);--shadow:light-dark(rgba(40,30,20,.16),rgba(0,0,0,.45));
 --danger:light-dark(#CF3B32,#E5534B);--gold:light-dark(#C48A0E,#F0C24F);--gold-hot:light-dark(#E0A62A,#FFE08A);--gold-glow:light-dark(rgba(196,138,14,.35),rgba(240,194,79,.55));--gold-ink:#1A1206;
 --wire:color-mix(in srgb,var(--muted) 38%,var(--line))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.35 "Barlow Semi Condensed",system-ui,sans-serif;overflow-x:clip;padding-bottom:130px}
-h1,h2,h3,.serif{font-family:"Cormorant SC",serif;font-weight:700;letter-spacing:.4px}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.35 var(--font-ui);overflow-x:clip;padding-bottom:130px}
+h1,h2,h3,.serif{font-family:var(--font-title);font-weight:700;letter-spacing:.4px}
 a{color:var(--accent)}
 .top{height:56px;display:flex;align-items:center;gap:10px;padding:0 max(12px,env(safe-area-inset-left));background:var(--bar);border-bottom:1px solid var(--line)}
-.top .logo{font:700 24px/1 "Cormorant SC",serif;letter-spacing:.4px}
+.top .logo{font:700 24px/1 var(--font-title);letter-spacing:.4px}
 .top .sub{color:var(--muted);font-size:13px}
 .hero{background:var(--bar);border-bottom:1px solid var(--line);padding:20px max(4vw,16px) 8px;position:relative;overflow:hidden}
 .hero h1{font-size:clamp(34px,5vw,52px);line-height:1.05;margin:0;text-wrap:balance}
@@ -40,7 +40,7 @@ a{color:var(--accent)}
 .place .node{fill:var(--card);stroke:var(--gold);stroke-width:2.4;transition:fill .2s}
 .place .glyph{fill:none;stroke:var(--text);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .place .reach{fill:color-mix(in srgb,var(--amb) 7%,transparent);stroke:var(--amb);stroke-width:1.5;stroke-dasharray:6 7;opacity:.55;transition:opacity .2s}
-.place text{font:700 22px "Cormorant SC",serif;fill:var(--text);text-anchor:middle;letter-spacing:.4px;paint-order:stroke;stroke:var(--bar);stroke-width:7px;stroke-linejoin:round}
+.place text{font:700 22px var(--font-title);fill:var(--text);text-anchor:middle;letter-spacing:.4px;paint-order:stroke;stroke:var(--bar);stroke-width:7px;stroke-linejoin:round}
 .place:hover .reach,.place:focus-visible .reach{opacity:1}
 .place:hover .node,.place:focus-visible .node{fill:color-mix(in srgb,var(--gold) 18%,var(--card))}
 .place.on .node{fill:var(--gold);filter:drop-shadow(0 0 10px var(--gold-glow))}
@@ -49,7 +49,7 @@ a{color:var(--accent)}
 @keyframes gate{50%{stroke-width:4}}
 .maphint{color:var(--muted);font-size:13px;text-align:center;margin:0 0 6px}
 .kitchips{display:none;gap:8px;flex-wrap:wrap;margin:10px 0 6px}
-.kitchips button{height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font:600 15px "Barlow Semi Condensed",sans-serif;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.kitchips button{height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font:600 15px var(--font-ui);display:inline-flex;align-items:center;gap:8px;cursor:pointer}
 .kitchips button[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
 .kitchips svg{color:var(--gold)}
 .band{padding:16px max(4vw,16px)}
@@ -59,7 +59,7 @@ input[type=search],input[type=text],input[type=password],input.t{height:48px;fon
 form.sf input{flex:1 1 260px}
 input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:0}
 textarea{font:inherit;font-size:16px;padding:10px 14px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:9px;resize:vertical;min-height:60px;width:100%}
-.btn{height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font:600 16px "Barlow Semi Condensed",sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap;transition:border-color .15s}
+.btn{height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font:600 16px var(--font-ui);cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap;transition:border-color .15s}
 .btn:hover{border-color:var(--muted)}.btn:disabled{opacity:.5;cursor:default}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-z);height:48px;border-radius:12px}
 .btn.primary:hover{filter:brightness(1.08)}
@@ -72,7 +72,7 @@ textarea{font:inherit;font-size:16px;padding:10px 14px;background:var(--card);co
 .hist{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .hist button{height:30px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:14px;cursor:pointer}
 .hist button:hover{color:var(--text);border-color:var(--muted)}
-.label{font:600 13px/1 "Barlow Semi Condensed",sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin:14px 0 8px}
+.label{font:600 13px/1 var(--font-ui);letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin:14px 0 8px}
 .srcs{display:flex;flex-wrap:wrap;gap:6px}
 .src{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;font-size:15px}
 .src:has(input:checked){border-color:var(--accent)}
@@ -88,7 +88,7 @@ details summary{cursor:pointer;min-height:34px;display:flex;align-items:center}
 .keys p{margin:3px 0 0;font-size:14px}
 main{padding:16px max(4vw,16px);max-width:1272px}
 .tabs{display:flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--card);width:max-content;max-width:100%;margin-bottom:12px;overflow-x:auto}
-.tab{height:36px;padding:0 14px;border:0;border-radius:7px;background:transparent;color:var(--muted);font:600 15px "Barlow Semi Condensed",sans-serif;cursor:pointer;white-space:nowrap}
+.tab{height:36px;padding:0 14px;border:0;border-radius:7px;background:transparent;color:var(--muted);font:600 15px var(--font-ui);cursor:pointer;white-space:nowrap}
 .tab[aria-selected=true]{background:var(--text);color:var(--bg)}
 .tools{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin:0 0 12px}
 #status{color:var(--muted);font-size:14px;margin:0;display:flex;flex-wrap:wrap;gap:4px 14px}
@@ -104,7 +104,7 @@ main{padding:16px max(4vw,16px);max-width:1272px}
 .card.z-events.on{border-color:var(--evt);box-shadow:0 0 0 1px var(--evt) inset}
 .pb{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bar);color:var(--accent);display:grid;place-items:center;cursor:pointer;padding:0}
 .card.on .pb{background:var(--accent);color:var(--on-z);border-color:var(--accent)}
-.meta h3{margin:0;font:600 15px/1.2 "Barlow Semi Condensed",sans-serif;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta h3{margin:0;font:600 15px/1.2 var(--font-ui);letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .meta p{margin:2px 0 0;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tags{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:5px}
 .badge{font-size:13px;line-height:18px;padding:0 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
@@ -127,7 +127,7 @@ main{padding:16px max(4vw,16px);max-width:1272px}
 #more{margin:16px 0;display:none}
 .group{margin:18px 0 8px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .group h3{margin:0;font-size:22px}
-.group .z{font:600 13px/1 "Barlow Semi Condensed",sans-serif;letter-spacing:2px;text-transform:uppercase}
+.group .z{font:600 13px/1 var(--font-ui);letter-spacing:2px;text-transform:uppercase}
 .z.music{color:var(--music)}.z.ambience{color:var(--amb)}.z.events{color:var(--evt)}.z.soundbox,.z.off{color:var(--muted)}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px;margin-bottom:14px}
 .panel h2{margin:0 0 4px;font-size:26px;line-height:1.1}
@@ -137,7 +137,7 @@ main{padding:16px max(4vw,16px);max-width:1272px}
 .field input{width:100%}
 .chaps{display:grid;gap:6px;margin-top:8px}
 .chap{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center}
-.chap .n{font:700 18px "Cormorant SC",serif;color:var(--accent);text-align:center}
+.chap .n{font:700 18px var(--font-title);color:var(--accent);text-align:center}
 .chap input{height:40px}
 .row-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center}
 .lic-box{border:1px dashed var(--line);border-radius:12px;padding:12px 14px;margin-top:14px;font-size:14px;color:var(--muted)}
@@ -182,7 +182,7 @@ em.ext{font-style:italic}
 </head>
 <body>
 <header class="top">
-  <svg width="32" height="32" viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" rx="256" fill="#15151B"/><rect x="224" y="416" width="128" height="320" rx="64" fill="#E0A84B"/><rect x="448" y="256" width="128" height="512" rx="64" fill="#4FB3A5"/><rect x="672" y="352" width="128" height="384" rx="64" fill="#E06A63"/></svg>
+  <svg width="32" height="32" viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" rx="256" fill="#15151B"/><rect x="224" y="416" width="128" height="320" rx="64" fill="#F9AD0A"/><rect x="448" y="256" width="128" height="512" rx="64" fill="#4FB3A5"/><rect x="672" y="352" width="128" height="384" rx="64" fill="#E06A63"/></svg>
   <span class="logo">Troubadour</span><span class="sub">Sound finder</span>
 </header>
 
