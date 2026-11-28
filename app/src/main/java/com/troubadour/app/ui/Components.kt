@@ -270,7 +270,7 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
                     .padding(horizontal = 14.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                T(label, color = if (on) C.bg else C.muted, weight = FontWeight.SemiBold, size = 14.sp)
+                T(label, color = if (on) C.bg else C.muted, weight = FontWeight.SemiBold, size = 14.sp, maxLines = 1)
             }
         }
     }

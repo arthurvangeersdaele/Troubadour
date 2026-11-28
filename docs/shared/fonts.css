@@ -32,8 +32,8 @@
 
 /* The choice in Settings (themes.js puts it under the themes). */
 .lettering { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
-.lettering button { display: grid; gap: 4px; justify-items: start; text-align: left; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; font: inherit; }
+.lettering button { min-width: 0; display: grid; gap: 4px; justify-items: start; text-align: left; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; font: inherit; }
 .lettering button[aria-checked="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
-.lettering button b { font-size: 24px; line-height: 1.1; font-weight: 700; }
-.lettering button small { font-size: 13px; color: var(--muted); }
+.lettering button b { max-width: 100%; font-size: clamp(18px, 5.6vw, 24px); line-height: 1.1; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lettering button small { max-width: 100%; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 .lettering-h { margin: 18px 0 0; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); font-weight: 600; }

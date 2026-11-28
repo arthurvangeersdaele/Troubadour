@@ -1,6 +1,7 @@
 package com.troubadour.app.ui
 
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -78,7 +79,7 @@ fun Tabs(m: AppModel, current: Int) {
                     .padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                T(label, color = if (on) C.text else C.muted, weight = FontWeight.SemiBold)
+                T(label, color = if (on) C.text else C.muted, weight = FontWeight.SemiBold, maxLines = 1)
             }
         }
     }
@@ -185,10 +186,10 @@ private fun Hero(m: AppModel, s: Story, r: Library.Recent?, modifier: Modifier, 
                 Box(
                     Modifier.clip(RoundedCornerShape(6.dp)).background(C.bg.copy(alpha = 0.5f)).border(1.dp, c, RoundedCornerShape(6.dp))
                         .padding(horizontal = 7.dp, vertical = 2.dp)
-                ) { T(sourceLabel(s).uppercase(), color = C.text, size = 10.sp, weight = FontWeight.Bold) }
+                ) { T(sourceLabel(s).uppercase(), color = C.text, size = 10.sp, weight = FontWeight.Bold, maxLines = 1) }
                 Text(
                     (if (opened) "Last opened" else "Just added").uppercase(), color = lerp(C.text, c, 0.65f),
-                    fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = UiFont, letterSpacing = 2.sp,
+                    fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = UiFont, letterSpacing = 2.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
                 )
             }
             val half = Modifier.fillMaxWidth(0.54f)
@@ -267,7 +268,7 @@ internal fun StoryMenuBody(m: AppModel, uid: String) {
     val s = Library.stories.collectAsState().value.firstOrNull { it.uid == uid } ?: return
     val go = { f: () -> Unit -> { m.sheet = null; f() } }
     val by = listOfNotNull(sourceLabel(s), s.bard.takeIf { it.isNotBlank() }?.let { "by $it" }, s.revision.takeIf { it > 0 }?.let { "revision $it" })
-    Text(by.joinToString(", ").uppercase(), color = C.muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, fontFamily = UiFont)
+    Text(by.joinToString(", ").uppercase(), color = C.muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, fontFamily = UiFont, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
     s.chapters.forEachIndexed { i, ch ->
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(C.card).border(1.dp, C.line, RoundedCornerShape(10.dp))
@@ -301,7 +302,7 @@ fun BrandMark() {
 fun SectionLabel(text: String) {
     Text(
         text.uppercase(), color = C.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = UiFont,
-        letterSpacing = 2.sp, modifier = Modifier.padding(top = 6.dp, start = 2.dp),
+        letterSpacing = 2.sp, modifier = Modifier.padding(top = 6.dp, start = 2.dp), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
     )
 }
 
@@ -430,12 +431,12 @@ fun EditCard(m: AppModel, t: Target, s: Sound, index: Int, count: Int, z: Color,
         }
         // Default volume: the level the sound starts at on the table.
         Row(Modifier.height(28.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            T("Volume", color = C.muted, size = 12.sp)
+            T("Volume", color = C.muted, size = 12.sp, maxLines = 1)
             TroubadourSlider(
                 s.volume, { v -> m.updateSound(t, s.uid) { x -> x.copy(volume = (v * 20f).roundToInt() / 20f) } }, z,
                 Modifier.weight(1f).height(28.dp), label = "Default volume of ${s.name}",
             )
-            T("${(s.volume * 100).roundToInt()}", color = C.muted, size = 12.sp, weight = FontWeight.SemiBold, align = TextAlign.End, modifier = Modifier.width(28.dp))
+            T("${(s.volume * 100).roundToInt()}", color = C.muted, size = 12.sp, weight = FontWeight.SemiBold, align = TextAlign.End, modifier = Modifier.width(28.dp), maxLines = 1)
         }
     }
 }
@@ -478,7 +479,7 @@ fun LoopChip(loop: LoopMode, height: androidx.compose.ui.unit.Dp = 26.dp, onClic
     ) {
         if (rnd) Icon(BIcons.random, "Random", tint = color, modifier = Modifier.size(15.dp))
         else if (aft) Icon(BIcons.after, "Plays after another music", tint = color, modifier = Modifier.size(16.dp))
-        else T(listOf("1×", "2×", "∞")[loop.ordinal], color = color, size = 13.sp, weight = FontWeight.SemiBold)
+        else T(listOf("1×", "2×", "∞")[loop.ordinal], color = color, size = 13.sp, weight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 

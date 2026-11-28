@@ -87,7 +87,7 @@ fun TableScreen(m: AppModel) {
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Icon(BIcons.starFill, null, tint = if (open) C.onZ else C.accent, modifier = Modifier.size(16.dp))
-                    if (!narrow()) T("Soundbox", color = if (open) C.onZ else C.accent, weight = FontWeight.SemiBold)
+                    if (!narrow()) T("Soundbox", color = if (open) C.onZ else C.accent, weight = FontWeight.SemiBold, maxLines = 1)
                 }
                 IconBtn(BIcons.gear, "Settings") { m.settingsOpen = true }
             }
@@ -181,7 +181,7 @@ private fun OneShotCard(s: TableSession, o: TableSession.OneShotOffer) {
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                T(if (o.kind == "intro") "INTRO" else "OUTRO", color = C.music, size = 12.sp, weight = FontWeight.SemiBold)
+                T(if (o.kind == "intro") "INTRO" else "OUTRO", color = C.music, size = 12.sp, weight = FontWeight.SemiBold, maxLines = 1)
                 Title(o.card.sound.name, 21)
                 val secs = ((left + 999) / 1000).toInt()
                 T(if (o.kind == "intro") "Plays in $secs s" else "Plays in $secs s, then the table closes", color = C.muted, size = 13.sp, maxLines = 2)
@@ -211,12 +211,12 @@ private fun MasterChip(m: AppModel, s: TableSession) {
         IconBtn(BIcons.stop, "Fade out everything", size = 32.dp, iconSize = 13.dp, background = Color.Transparent, border = Color.Transparent) {
             s.stopAll()
         }
-        if (!narrow()) T("Master", color = C.muted, size = 13.sp, modifier = Modifier.padding(start = 4.dp))
+        if (!narrow()) T("Master", color = C.muted, size = 13.sp, modifier = Modifier.padding(start = 4.dp), maxLines = 1)
         TroubadourSlider(
             m.settings.master, { v -> m.settings.changeMaster(v); s.applyMaster() }, C.text,
             Modifier.width(if (narrow()) 72.dp else 112.dp), label = "Master volume",
         )
-        T("${(m.settings.master * 100).toInt()}", weight = FontWeight.SemiBold, size = 14.sp, modifier = Modifier.width(28.dp))
+        T("${(m.settings.master * 100).toInt()}", weight = FontWeight.SemiBold, size = 14.sp, modifier = Modifier.width(28.dp), maxLines = 1)
     }
 }
 
@@ -227,7 +227,7 @@ private fun TableRail(s: TableSession) {
         contentPadding = PaddingValues(8.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        item { T("CHAPTERS", color = C.muted, size = 12.sp, weight = FontWeight.SemiBold, modifier = Modifier.padding(6.dp)) }
+        item { T("CHAPTERS", color = C.muted, size = 12.sp, weight = FontWeight.SemiBold, modifier = Modifier.padding(6.dp), maxLines = 1) }
         itemsIndexed(s.story.chapters, key = { _, c -> c.uid }) { i, c ->
             val on = i == s.chapterIndex
             val playing = s.chapterPlaying(i)
@@ -332,7 +332,7 @@ private fun PlayCard(m: AppModel, s: TableSession, c: Card, z: Color) {
                         IconBtn(BIcons.volDown, "Lower ${c.sound.name}", size = small, iconSize = 15.dp, background = Color.Transparent) { s.stepVolume(c, -1) }
                         val shown = if (c.shownVolume >= 0f) c.shownVolume else c.sound.volume
                         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                            T("${(shown * 100).toInt()}", color = if (c.shownVolume >= 0f) z else C.muted, size = 12.sp, weight = FontWeight.SemiBold, align = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                            T("${(shown * 100).toInt()}", color = if (c.shownVolume >= 0f) z else C.muted, size = 12.sp, weight = FontWeight.SemiBold, align = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth(), maxLines = 1)
                             // Living ambiances: a small dot under the number leans left or right with the volume heard.
                             if (c.heard >= 0f) Box(Modifier.align(Alignment.BottomCenter).offset(x = ((c.heard - c.sound.volume) * 90f).dp, y = 6.dp).size(4.dp).background(z, androidx.compose.foundation.shape.CircleShape))
                         }
@@ -376,7 +376,7 @@ private fun SoundboxDrawer(m: AppModel, s: TableSession) {
             IconBtn(BIcons.close, "Close soundbox", size = 34.dp, iconSize = 15.dp) { m.settings.changeSoundboxOpen(false) }
         }
         Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            T("Volume", color = C.muted, size = 13.sp)
+            T("Volume", color = C.muted, size = 13.sp, maxLines = 1)
             TroubadourSlider(
                 m.settings.soundboxVolume, { v -> m.settings.changeSoundboxVolume(v); s.applySoundboxVolume() }, C.accent,
                 Modifier.weight(1f), label = "Soundbox volume",
@@ -409,7 +409,7 @@ private fun SoundboxDrawer(m: AppModel, s: TableSession) {
                     if (group != last) {
                         last = group
                         item(key = "g-$group", span = { GridItemSpan(maxLineSpan) }) {
-                            T(group.uppercase(), color = C.muted, size = 11.sp, weight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
+                            T(group.uppercase(), color = C.muted, size = 11.sp, weight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp), maxLines = 1)
                         }
                     }
                     item(key = "p-${p.index}") { PadButton(m, s, p, p.sound.uid in pins) }

@@ -167,8 +167,8 @@ private fun ListRow(title: String, meta: String, blurb: String?, action: @Compos
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            T(title, weight = FontWeight.SemiBold, size = 17.sp)
-            T(meta, color = C.muted, size = 13.sp)
+            T(title, weight = FontWeight.SemiBold, size = 17.sp, maxLines = 1)
+            T(meta, color = C.muted, size = 13.sp, maxLines = 1)
             if (!blurb.isNullOrBlank()) T(blurb, color = C.muted, size = 14.sp, maxLines = 3)
         }
         action()
@@ -371,7 +371,7 @@ private fun SettingsPanel(m: AppModel) {
                         }
                         if (th.special) Medal(Modifier.align(Alignment.TopEnd).padding(5.dp))
                     }
-                    T(th.label, weight = FontWeight.SemiBold, size = 14.sp, modifier = Modifier.padding(start = 2.dp))
+                    T(th.label, weight = FontWeight.SemiBold, size = 14.sp, modifier = Modifier.padding(start = 2.dp), maxLines = 1)
                 }
             }
         }
@@ -431,7 +431,7 @@ private fun SettingsPanel(m: AppModel) {
         SetRow("Random sounds", "Events and ambiances set to random play again after a pause of 0.5 s to ${st.randomMax} s") {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 IconBtn(BIcons.left, "Shorter", size = 34.dp, iconSize = 13.dp, enabled = st.randomMax > 1) { st.changeRandomMax(st.randomMax - 1) }
-                T("${st.randomMax} s", weight = FontWeight.SemiBold, size = 16.sp, align = TextAlign.Center, modifier = Modifier.width(40.dp))
+                T("${st.randomMax} s", weight = FontWeight.SemiBold, size = 16.sp, align = TextAlign.Center, modifier = Modifier.width(40.dp), maxLines = 1)
                 IconBtn(BIcons.right, "Longer", size = 34.dp, iconSize = 13.dp, enabled = st.randomMax < com.troubadour.app.data.Sound.RANDOM_TOP) { st.changeRandomMax(st.randomMax + 1) }
             }
         }
@@ -441,7 +441,7 @@ private fun SettingsPanel(m: AppModel) {
         SetRow("Drift every", "A new volume about every ${st.lifeEvery} s") {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 IconBtn(BIcons.left, "Shorter", size = 34.dp, iconSize = 13.dp, enabled = st.lifeEvents && st.lifeEvery > 2) { st.changeLifeEvery(st.lifeEvery - if (st.lifeEvery > 10) 2 else 1) }
-                T("${st.lifeEvery} s", weight = FontWeight.SemiBold, size = 16.sp, align = TextAlign.Center, modifier = Modifier.width(40.dp))
+                T("${st.lifeEvery} s", weight = FontWeight.SemiBold, size = 16.sp, align = TextAlign.Center, modifier = Modifier.width(40.dp), maxLines = 1)
                 IconBtn(BIcons.right, "Longer", size = 34.dp, iconSize = 13.dp, enabled = st.lifeEvents && st.lifeEvery < 30) { st.changeLifeEvery(st.lifeEvery + if (st.lifeEvery >= 10) 2 else 1) }
             }
         }
@@ -505,7 +505,7 @@ private fun TroubadourNameBlock(m: AppModel) {
                 .clip(RoundedCornerShape(999.dp))
                 .border(1.dp, if (on) C.accent.copy(alpha = 0.6f) else C.line, RoundedCornerShape(999.dp))
                 .padding(horizontal = 9.dp, vertical = 2.dp),
-        ) { T(tag, color = if (on) C.accent else C.muted, size = 11.sp, weight = FontWeight.SemiBold) }
+        ) { T(tag, color = if (on) C.accent else C.muted, size = 11.sp, weight = FontWeight.SemiBold, maxLines = 1) }
     }
     when {
         m.ghOpen == false -> {
@@ -577,21 +577,21 @@ private fun Medal(modifier: Modifier = Modifier) {
                 .background(Brush.radialGradient(listOf(Color(0xFFFFF4C2), Color(0xFFF6C945), Color(0xFFB8860B))))
                 .border(1.dp, Color(0xFF8A6410), androidx.compose.foundation.shape.CircleShape),
             contentAlignment = Alignment.Center,
-        ) { T("★", color = Color(0xFF7A5408), size = 10.sp, weight = FontWeight.Bold) }
+        ) { T("★", color = Color(0xFF7A5408), size = 10.sp, weight = FontWeight.Bold, maxLines = 1) }
     }
 }
 
 @Composable
 private fun SetSection(title: String) {
     Box(Modifier.fillMaxWidth().padding(top = 8.dp).height(1.dp).background(C.line))
-    T(title.uppercase(), color = C.muted, size = 13.sp, weight = FontWeight.SemiBold)
+    T(title.uppercase(), color = C.muted, size = 13.sp, weight = FontWeight.SemiBold, maxLines = 1)
 }
 
 @Composable
 private fun SetRow(title: String, sub: String?, control: @Composable () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f)) {
-            T(title, size = 16.sp, weight = FontWeight.Medium)
+            T(title, size = 16.sp, weight = FontWeight.Medium, maxLines = 1)
             if (sub != null) T(sub, color = C.muted, size = 13.sp)
         }
         control()
@@ -685,7 +685,7 @@ private fun LetteringPick(current: String, onPick: (String) -> Unit) {
                     .clickable(role = Role.RadioButton) { onPick(id) }
                     .padding(horizontal = 14.dp, vertical = 10.dp),
             ) {
-                T("Troubadour", size = 24.sp, weight = FontWeight.Bold, style = TextStyle(fontFamily = if (id == "runes") RunesFont else TaverneFont, fontWeight = FontWeight.Bold, fontSize = 24.sp))
+                T("Troubadour", size = 24.sp, weight = FontWeight.Bold, style = TextStyle(fontFamily = if (id == "runes") RunesFont else TaverneFont, fontWeight = FontWeight.Bold, fontSize = 24.sp), maxLines = 1)
                 T(note, color = C.muted, size = 13.sp)
             }
         }

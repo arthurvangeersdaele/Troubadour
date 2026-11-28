@@ -84,3 +84,10 @@ input[type="search"]:not(.no-ico) {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%238C8899' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5 20 20'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: 11px center; background-size: 16px 16px; padding-left: 34px;
 }
+
+/* Labels never break onto two lines (tags, chips, badges, pills, keys). A tag too long for its place ends with an
+ * ellipsis rather than spilling out. Chips may hold a slider or a button, so they are never cut. Cards with a
+ * name and a line about it are not labels. */
+.tag, .badge, .chip, .pill, .kbd, kbd, .edition, .bm-tag, .hero-kick > span,
+[class$="-tag"], [class$="-badge"], [class$="-chip"], [class$="-pill"] { white-space: nowrap; }
+.tag, .badge, .pill, .edition, .bm-tag, .hero-kick > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }

@@ -88,7 +88,7 @@ fun EditorScreen(m: AppModel) {
                 style = titleStyle(22),
                 onFocusLost = { if (title.isBlank()) { title = "Untitled story"; m.edit { s -> s.copy(title = title) } } },
             )
-            T(e.saved, color = C.muted, size = 13.sp)
+            T(e.saved, color = C.muted, size = 13.sp, maxLines = 1)
             IconBtn(BIcons.info, "Story details") { m.sheet = Sheet.StoryInfo }
             IconBtn(BIcons.share, "Export as .troubadour") { m.exportStories(listOf(story)) }
             Btn("Play", icon = BIcons.play, kind = BtnKind.PRIMARY) { m.openTable(story.uid, e.chapter.coerceAtLeast(0)) }
@@ -194,7 +194,7 @@ private fun IntroOutroPage(m: AppModel, story: com.troubadour.app.data.Story) {
                             .border(1.dp, if (on) C.music else C.line, RoundedCornerShape(12.dp))
                             .clickable(role = Role.Checkbox, onClickLabel = "$label of the story") { m.setRole(s.uid, if (on) null else r) },
                         contentAlignment = Alignment.Center,
-                    ) { T(label, color = if (on) C.onZ else C.text, size = 14.sp, weight = FontWeight.SemiBold) }
+                    ) { T(label, color = if (on) C.onZ else C.text, size = 14.sp, weight = FontWeight.SemiBold, maxLines = 1) }
                 }
             }
         }
@@ -256,7 +256,7 @@ private fun EditorRail(m: AppModel, e: EditorState) {
         contentPadding = PaddingValues(8.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        item { T("CHAPTERS", color = C.muted, size = 12.sp, weight = FontWeight.SemiBold, modifier = Modifier.padding(6.dp)) }
+        item { T("CHAPTERS", color = C.muted, size = 12.sp, weight = FontWeight.SemiBold, modifier = Modifier.padding(6.dp), maxLines = 1) }
         itemsIndexed(e.story.chapters, key = { _, c -> c.uid }) { i, c ->
             val on = e.chapter == i
             Row(
@@ -273,7 +273,7 @@ private fun EditorRail(m: AppModel, e: EditorState) {
                 Title("${i + 1}", 18, color = C.accent)
                 Column(Modifier.weight(1f)) {
                     T(c.title.ifBlank { "Chapter ${i + 1}" }, color = if (on) C.text else C.muted, size = 14.sp, weight = FontWeight.SemiBold, maxLines = 2)
-                    T(plural(c.soundCount, "sound"), color = C.muted, size = 12.sp)
+                    T(plural(c.soundCount, "sound"), color = C.muted, size = 12.sp, maxLines = 1)
                 }
                 Column {
                     IconBtn(BIcons.up, "Move chapter up", size = 24.dp, iconSize = 12.dp, background = Color.Transparent, border = Color.Transparent, enabled = i > 0) { m.moveChapter(i, -1) }
@@ -300,8 +300,8 @@ private fun EditorRail(m: AppModel, e: EditorState) {
             ) {
                 Icon(BIcons.starFill, null, tint = C.accent, modifier = Modifier.size(18.dp))
                 Column {
-                    T("Soundbox", weight = FontWeight.SemiBold, size = 14.sp)
-                    T(plural(e.story.soundbox.size, "effect"), color = C.muted, size = 12.sp)
+                    T("Soundbox", weight = FontWeight.SemiBold, size = 14.sp, maxLines = 1)
+                    T(plural(e.story.soundbox.size, "effect"), color = C.muted, size = 12.sp, maxLines = 1)
                 }
             }
         }
@@ -326,8 +326,8 @@ private fun EditorRail(m: AppModel, e: EditorState) {
                     if (set && !m.settings.introOutro) Box(Modifier.align(Alignment.TopEnd).padding(start = 12.dp).size(7.dp).clip(androidx.compose.foundation.shape.CircleShape).background(C.evt))
                 }
                 Column {
-                    T("Intro and outro", weight = FontWeight.SemiBold, size = 14.sp)
-                    T(if (set) "Set" else "None", color = C.muted, size = 12.sp)
+                    T("Intro and outro", weight = FontWeight.SemiBold, size = 14.sp, maxLines = 1)
+                    T(if (set) "Set" else "None", color = C.muted, size = 12.sp, maxLines = 1)
                 }
             }
         }

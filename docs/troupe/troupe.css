@@ -513,9 +513,9 @@ html.pc #library[hidden]{display:none}
 .bm-txt>span{color:var(--muted);font-size:15px;line-height:1.35}
 .bm-txt u{color:var(--accent);text-decoration:none;font-weight:600}
 .bm-more{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
-.bm-tale{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);text-align:left;cursor:pointer;font:inherit}
+.bm-tale{min-width:0;display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);text-align:left;cursor:pointer;font:inherit}
 .bm-tale:hover{border-color:var(--muted)}
-.bm-tale b{font-family:var(--font-title);font-size:20px;line-height:1.1}
+.bm-tale b{max-width:100%;font-family:var(--font-title);font-size:20px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bm-tale>span:not(.bm-tag){color:var(--muted);font-size:13px;line-height:1.35}
 .bm-tag{font-size:11px;letter-spacing:2px;text-transform:uppercase;font-weight:600;color:var(--accent)}
 .bm-h{margin:16px 0 0;font-size:13px;letter-spacing:2px;text-transform:uppercase;font-weight:600;color:var(--muted)}
