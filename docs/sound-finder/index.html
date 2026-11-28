@@ -11,8 +11,8 @@
 <script>try { if (localStorage.getItem('troubadour.lettering') === 'runes') document.documentElement.dataset.letter = 'runes'; } catch (e) {}</script>
 <style>
 /* VOICE: a tool for the table, calm and dark, Troubadour charter (v1, 14 Nov 2026)
-   IDEA: a world map whose places are sound kits, threaded by the golden wire of Ballade
-   PICTURE: the universe map at the top: places with their reach (Map), the wire and its gates (Ballade)
+   IDEA: a nebula whose floating themes are sound kits, joined by curved golden filaments where time flows
+   PICTURE: the universe at the top: clouds and stars, golden filaments with light running along them, themes that drift and shine when chosen
    COLOUR and TYPE: Obsidian tokens; gold for time and the next step; yellow, teal, red for music, ambiance, event; the shared lettering (shared/fonts.css) for names, its interface letters for the rest
    LAYOUT: bar, map, search, tabs (results, kit, story), player docked at the bottom */
 :root{color-scheme:light dark;
@@ -36,21 +36,39 @@ a{color:var(--accent)}
 .hero .lead{color:var(--muted);margin:6px 0 0;max-width:68ch;font-size:16px}
 .map{position:relative;margin:6px auto 0;max-width:1240px}
 .map svg{display:block;width:100%;height:auto;overflow:visible}
+/* The universe: a nebula, curved golden filaments where time flows, themes that float and glow when chosen */
+:root{--neb:.42;--cloud:.55;--stars:1}
+@media(prefers-color-scheme:light){:root{--neb:.16;--cloud:.32;--stars:.45}}
+:root[data-theme=light]{--neb:.16;--cloud:.32;--stars:.45}:root[data-theme=dark]{--neb:.42;--cloud:.55;--stars:1}
+.nebula{opacity:var(--neb)}.clouds{opacity:var(--cloud)}
+.star{fill:var(--text)}.stars{opacity:var(--stars)}
+.fil{fill:none;stroke:var(--gold);stroke-linecap:round;transition:opacity .4s,stroke-width .4s}
+.fil.glow{stroke-width:9;opacity:.13}
+.fil.core{stroke-width:1.5;opacity:.6}
+.fil.flow{stroke:var(--gold-hot);stroke-width:2.4;stroke-dasharray:.5 26;opacity:.85;animation:flow 6s linear infinite}
+.fil.lit.glow{opacity:.5;stroke-width:12}.fil.lit.core{opacity:1;stroke-width:2.6}.fil.lit.flow{animation-duration:2.4s;stroke-width:3.2}
+.wisp{fill:none;stroke:var(--gold);stroke-width:.9;opacity:.2;stroke-linecap:round}
+@keyframes flow{to{stroke-dashoffset:-265}}
 .place{cursor:pointer;outline:none}
-.place .node{fill:var(--card);stroke:var(--gold);stroke-width:2.4;transition:fill .2s}
-.place .glyph{fill:none;stroke:var(--text);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.place .reach{fill:color-mix(in srgb,var(--amb) 7%,transparent);stroke:var(--amb);stroke-width:1.5;stroke-dasharray:6 7;opacity:.55;transition:opacity .2s}
-.place text{font:700 22px var(--font-title);fill:var(--text);text-anchor:middle;letter-spacing:.4px;paint-order:stroke;stroke:var(--bar);stroke-width:7px;stroke-linejoin:round}
-.place:hover .reach,.place:focus-visible .reach{opacity:1}
-.place:hover .node,.place:focus-visible .node{fill:color-mix(in srgb,var(--gold) 18%,var(--card))}
-.place.on .node{fill:var(--gold);filter:drop-shadow(0 0 10px var(--gold-glow))}
+.place .float{animation:drift 8s ease-in-out infinite}
+@keyframes drift{0%,100%{transform:translate(0,0)}30%{transform:translate(3px,-7px)}65%{transform:translate(-3px,-3px)}}
+.place .aura{opacity:.9;transition:opacity .3s}
+.place .halo{fill:none;stroke:var(--gold-hot);stroke-width:12;opacity:0;transition:opacity .35s}
+.place .node{fill:url(#orb);stroke:var(--gold);stroke-width:1.6;stroke-opacity:.85;transition:fill .3s,stroke-width .3s}
+.place .glyph{fill:none;stroke:var(--text);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:stroke .3s}
+.place text{font:700 22px var(--font-title);fill:var(--text);text-anchor:middle;letter-spacing:.4px;paint-order:stroke;stroke:var(--bar);stroke-width:7px;stroke-linejoin:round;transition:fill .3s}
+.place:hover .halo,.place:focus-visible .halo{opacity:.35}
+.place:hover .node,.place:focus-visible .node{stroke-width:2.4}
+.place.on .halo{opacity:1;animation:shine 2.4s ease-in-out infinite}
+.place.on .aura{fill:url(#auraOn);opacity:1}
+.place.on .node{fill:url(#orbOn);stroke:var(--gold-hot);stroke-width:2.6}
 .place.on .glyph{stroke:var(--gold-ink)}
-.place.on .reach{opacity:1;animation:gate 1.4s ease-in-out infinite}
-@keyframes gate{50%{stroke-width:4}}
+.place.on text{fill:var(--gold-hot)}
+@keyframes shine{50%{opacity:.5}}
 .maphint{color:var(--muted);font-size:13px;text-align:center;margin:0 0 6px}
 .kitchips{display:none;gap:8px;flex-wrap:wrap;margin:10px 0 6px}
 .kitchips button{height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font:600 15px var(--font-ui);display:inline-flex;align-items:center;gap:8px;cursor:pointer}
-.kitchips button[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.kitchips button[aria-pressed=true]{border-color:var(--gold-hot);box-shadow:0 0 0 1px var(--gold) inset,0 0 16px var(--gold-glow);color:var(--gold-hot)}
 .kitchips svg{color:var(--gold)}
 .band{padding:16px max(4vw,16px)}
 .search{border-bottom:1px solid var(--line)}
@@ -762,40 +780,55 @@ const KITS=[
 const ROWS={music:'Music',ambience:'Ambiances',events:'Events',soundbox:'Soundbox',off:'Left out'};
 const WANT={music:'mus',ambience:'amb',events:'sfx'};
 function drawMap(){
-  const pts=KITS.map(k=>[k.x,k.y]);
-  const wire='M'+pts.map(p=>p.join(' ')).join('L');
-  const contours=[
-    'M-20 360C140 320 220 380 380 350S620 300 760 340 1000 390 1220 330','M-20 60C120 100 200 30 360 70S600 150 740 90 980 20 1220 80',
-    'M60 380C120 280 60 200 150 150S320 60 300 0','M1180 400C1100 330 1180 250 1080 210S960 120 1000 0','M420 410C470 340 420 280 520 250S700 230 720 160 840 120 860 0'];
+  const rnd=(seed=>()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296})(11);
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  /* A label sits away from where the wire leaves its place. */
+  /* A label sits away from where the filaments leave its place. */
   const lab=k=>{const i=KITS.indexOf(k),nb=[KITS[i-1],KITS[i+1]].filter(Boolean);let dx=0,dy=0;
     for(const o of nb){const l=Math.hypot(o.x-k.x,o.y-k.y);dx+=(o.x-k.x)/l;dy+=(o.y-k.y)/l}
     const l=Math.hypot(dx,dy);if(l<.35){dx=0;dy=-1}else{dx/=l;dy/=l}
-    return [Math.round(k.x-dx*70),Math.round(k.y-dy*58+7)]};
+    return [Math.round(-dx*72),Math.round(-dy*60+7)]};
+  /* Curved filaments: a cubic curve that bows to one side, then the other, like a wire bent by time. */
+  const curve=(a,b,bow)=>{const dx=b.x-a.x,dy=b.y-a.y,l=Math.hypot(dx,dy),nx=-dy/l,ny=dx/l;
+    const c1=[a.x+dx*.3+nx*l*bow,a.y+dy*.3+ny*l*bow],c2=[a.x+dx*.7-nx*l*bow*.55,a.y+dy*.7-ny*l*bow*.55];
+    return `M${a.x} ${a.y}C${c1.map(Math.round).join(' ')} ${c2.map(Math.round).join(' ')} ${b.x} ${b.y}`};
+  const fils=KITS.slice(1).map((b,i)=>({a:KITS[i].id,b:b.id,d:curve(KITS[i],b,(i%2?.32:-.32))}));
+  const wisps=[];for(let i=0;i<KITS.length-2;i++)wisps.push(curve(KITS[i],KITS[i+2],(i%2?-.42:.42)));
+  wisps.push(curve({x:-40,y:200},KITS[0],.25),curve(KITS[KITS.length-1],{x:1240,y:110},-.3));
+  const clouds=[[150,260,170,'var(--amb)'],[330,120,150,'#8E6CF0'],[520,250,190,'var(--music)'],[700,150,160,'var(--amb)'],[860,280,180,'#8E6CF0'],[1000,120,170,'var(--evt)'],[1120,260,150,'var(--amb)'],[620,330,130,'#8E6CF0'],[260,340,110,'var(--music)']];
+  const stars=Array.from({length:110},()=>[rnd()*1200,rnd()*390,.5+rnd()*1.4,.25+rnd()*.6]);
   $('#map').innerHTML=`<svg viewBox="0 0 1200 390" role="group" aria-label="Universe map: each place is a kit">
-    <defs><pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="var(--line)"/></pattern>
-      <filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6"/></filter></defs>
-    <rect x="-40" y="-20" width="1280" height="430" fill="url(#dots)" opacity=".7"/>
-    ${contours.map(d=>`<path d="${d}" fill="none" stroke="var(--line)" stroke-width="1.5"/>`).join('')}
-    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-      <path d="${wire}" stroke="var(--wire)" stroke-width="3"/>
-      <path d="${wire}" stroke="var(--gold)" stroke-width="14" opacity=".16" filter="url(#glow)"/>
-      <path d="${wire}" stroke="var(--gold)" stroke-width="11" opacity=".16"/>
-      <path d="${wire}" stroke="var(--gold)" stroke-width="6" opacity=".32"/>
-      <path d="${wire}" stroke="var(--gold)" stroke-width="3.2"/>
-      <path d="${wire}" stroke="var(--gold-hot)" stroke-width="1.1" opacity=".75"/>
-    </g>
-    ${reduce?'':`<circle r="6" fill="var(--gold-hot)" filter="drop-shadow(0 0 6px var(--gold-glow))"><animateMotion dur="40s" repeatCount="indefinite" path="${wire}"/></circle>`}
-    ${KITS.map(k=>`<g class="place" data-kit="${k.id}" tabindex="0" role="button" aria-label="${esc(k.title)} kit">
-      <circle class="reach" cx="${k.x}" cy="${k.y}" r="58"/>
-      <circle class="node" cx="${k.x}" cy="${k.y}" r="27"/>
-      <path class="glyph" transform="translate(${k.x-12} ${k.y-12})" d="${G[k.id]}"/>
-      <text x="${lab(k)[0]}" y="${lab(k)[1]}">${esc(k.title.replace(/^The /,''))}</text></g>`).join('')}
+    <defs>
+      <filter id="blurC" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="42"/></filter>
+      <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+      <filter id="neb" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".0045 .011" numOctaves="4" seed="7"/>
+        <feColorMatrix type="matrix" values="0 0 0 0 .62  0 0 0 0 .5  0 0 0 0 .95  0 0 0 2.2 -1.05"/></filter>
+      ${clouds.map((c,i)=>`<radialGradient id="cg${i}"><stop offset="0" style="stop-color:${c[3]};stop-opacity:.9"/><stop offset="1" style="stop-color:${c[3]};stop-opacity:0"/></radialGradient>`).join('')}
+      <linearGradient id="fadeX"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".12" stop-color="#fff"/><stop offset=".88" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <linearGradient id="fadeY" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".16" stop-color="#fff"/><stop offset=".84" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <mask id="fadeYm" maskUnits="userSpaceOnUse" x="-200" y="-100" width="1600" height="590"><rect x="-200" y="0" width="1600" height="390" fill="url(#fadeY)"/></mask>
+      <mask id="edge" maskUnits="userSpaceOnUse" x="-200" y="-100" width="1600" height="590"><g mask="url(#fadeYm)"><rect x="0" y="0" width="1200" height="390" fill="url(#fadeX)"/></g></mask>
+      <radialGradient id="aura"><stop offset="0" style="stop-color:var(--amb);stop-opacity:.28"/><stop offset=".55" style="stop-color:var(--amb);stop-opacity:.08"/><stop offset="1" style="stop-color:var(--amb);stop-opacity:0"/></radialGradient>
+      <radialGradient id="auraOn"><stop offset="0" style="stop-color:var(--gold-hot);stop-opacity:.75"/><stop offset=".45" style="stop-color:var(--gold);stop-opacity:.28"/><stop offset="1" style="stop-color:var(--gold);stop-opacity:0"/></radialGradient>
+      <radialGradient id="orb" cx=".38" cy=".32"><stop offset="0" style="stop-color:var(--card)"/><stop offset="1" style="stop-color:var(--bar)"/></radialGradient>
+      <radialGradient id="orbOn" cx=".38" cy=".32"><stop offset="0" style="stop-color:var(--gold-hot)"/><stop offset="1" style="stop-color:var(--gold)"/></radialGradient>
+    </defs>
+    <g mask="url(#edge)"><g class="clouds" filter="url(#blurC)">${clouds.map((c,i)=>`<ellipse cx="${c[0]}" cy="${c[1]}" rx="${c[2]*1.25}" ry="${c[2]*.75}" fill="url(#cg${i})"/>`).join('')}</g>
+    <rect class="nebula" x="0" y="0" width="1200" height="390" filter="url(#neb)"/>
+    <g class="stars">${stars.map(([x,y,r,o],i)=>`<circle class="star" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" opacity="${o.toFixed(2)}">${!reduce&&i%9===0?`<animate attributeName="opacity" values="${o.toFixed(2)};.05;${o.toFixed(2)}" dur="${(3+i%5).toFixed(0)}s" repeatCount="indefinite"/>`:''}</circle>`).join('')}</g></g>
+    <g>${wisps.map(d=>`<path class="wisp" d="${d}"/>`).join('')}</g>
+    <g>${fils.map(f=>`<path class="fil glow" data-a="${f.a}" data-b="${f.b}" d="${f.d}" filter="url(#soft)"/><path class="fil core" data-a="${f.a}" data-b="${f.b}" d="${f.d}"/>${reduce?'':`<path class="fil flow" data-a="${f.a}" data-b="${f.b}" d="${f.d}"/>`}`).join('')}</g>
+    ${KITS.map((k,i)=>{const [lx,ly]=lab(k);return `<g class="place" data-kit="${k.id}" tabindex="0" role="button" aria-label="${esc(k.title)} kit" transform="translate(${k.x} ${k.y})">
+      <g class="float" style="animation-delay:-${(i*1.3).toFixed(1)}s;animation-duration:${7+i%4}s">
+        <circle class="aura" r="66" fill="url(#aura)"/>
+        <circle class="halo" r="34" filter="url(#soft)"/>
+        <circle class="node" r="27"/>
+        <path class="glyph" transform="translate(-12 -12)" d="${G[k.id]}"/>
+        <text x="${lx}" y="${ly}">${esc(k.title.replace(/^The /,''))}</text>
+      </g></g>`}).join('')}
   </svg>`;
   $('#kitchips').innerHTML=KITS.map(k=>`<button type="button" data-kit="${k.id}" aria-pressed="false">${sv(G[k.id])}${esc(k.title)}</button>`).join('');
 }
-function markKit(id){document.querySelectorAll('.place').forEach(p=>p.classList.toggle('on',p.dataset.kit===id));document.querySelectorAll('#kitchips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.kit===id))}
+function markKit(id){document.querySelectorAll('.place').forEach(p=>p.classList.toggle('on',p.dataset.kit===id));document.querySelectorAll('#map .fil').forEach(f=>f.classList.toggle('lit',!!id&&(f.dataset.a===id||f.dataset.b===id)));document.querySelectorAll('#kitchips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.kit===id))}
 
 /* ---------- State ---------- */
 const keys=store.get('keys',{});
