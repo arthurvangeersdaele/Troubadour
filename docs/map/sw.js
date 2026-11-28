@@ -1,6 +1,6 @@
 /* Troubadour Map: keeps the app itself on the device so it opens without a connection.
  * Worlds and sounds live in IndexedDB, not here. Bump VERSION (and VERSION in app.js) to ship an update. */
-const VERSION = '261128.19';
+const VERSION = '261128.20';
 const SHELL = `troubadour-map-${VERSION}`;
 const FONTS = 'troubadour-map-fonts';
 const FILES = [
@@ -25,7 +25,7 @@ const FILES = [
   '../shared/troubadour-ui.js',
   '../shared/components.css',
   '../shared/fonts.css',
-  '../shared/fonts/pirata-one-400.woff2',
+  '../shared/fonts/grenze-troubadour-600.woff2',
   '../shared/fonts/tektur-500.woff2',
   '../shared/fonts/tektur-700.woff2',
   '../shared/fonts/atkinson-next-400.woff2',

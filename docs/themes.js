@@ -53,7 +53,7 @@
   /* ---------- Lettering: Taverne (the default) or Runes, the same in every app (shared/fonts.css) ---------- */
   const LETTER_KEY = 'troubadour.lettering';
   const LETTERINGS = [
-    { id: 'taverne', label: 'Taverne', font: "'Pirata One'", note: 'Gothic titles, as in a tavern' },
+    { id: 'taverne', label: 'Taverne', font: "'Grenze Troubadour'", note: 'Medieval titles, easy to read' },
     { id: 'runes', label: 'Runes', font: "'Tektur'", note: 'Carved titles, a game of runes' },
   ];
   function lettering() { try { const v = localStorage.getItem(LETTER_KEY); return LETTERINGS.some((l) => l.id === v) ? v : 'taverne'; } catch (e) { return 'taverne'; } }

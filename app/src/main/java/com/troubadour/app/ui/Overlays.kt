@@ -669,11 +669,11 @@ private fun BusyVeil(b: Busy) {
 // ---------------------------------------------------------------------- opening
 
 /** Opening: gold climbs the letters of Troubadour and a glint sweeps them, then the word settles in the theme's ink. */
-/** The two letterings, each shown in its own titles: Taverne (Pirata One) and Runes (Tektur). */
+/** The two letterings, each shown in its own titles: Taverne (Grenze Troubadour) and Runes (Tektur). */
 @Composable
 private fun LetteringPick(current: String, onPick: (String) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-        listOf("taverne" to "Taverne: gothic titles, as in a tavern", "runes" to "Runes: carved titles, a game of runes").forEach { (id, note) ->
+        listOf("taverne" to "Taverne: medieval titles, easy to read", "runes" to "Runes: carved titles, a game of runes").forEach { (id, note) ->
             val on = current == id
             val shape = RoundedCornerShape(12.dp)
             Column(

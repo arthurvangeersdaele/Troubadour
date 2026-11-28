@@ -125,7 +125,7 @@ class AppSettings(context: Context) {
     val troubadourName: String get() = ghName.ifBlank { TroubadourNameSettings.FORGOTTEN }
 
     fun changeTheme(v: ThemeName) { collect(v); theme = v; prefs.edit().putString("theme", v.id).apply() }
-    /** Lettering: "taverne" (Pirata One titles, the default) or "runes" (Tektur), as on the web apps. */
+    /** Lettering: "taverne" (Grenze Troubadour titles, the default) or "runes" (Tektur), as on the web apps. */
     var lettering by mutableStateOf(prefs.getString("lettering", "taverne").let { if (it == "runes") "runes" else "taverne" }.also { com.troubadour.app.ui.Lettering.id = it })
         private set
     fun changeLettering(v: String) { lettering = v; com.troubadour.app.ui.Lettering.id = v; prefs.edit().putString("lettering", v).apply() }

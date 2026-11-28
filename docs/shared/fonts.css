@@ -1,14 +1,16 @@
 /* Troubadour's lettering (28 Nov 2026), the same in every app, kept here and offline (OFL.txt).
  *
- *   Taverne (the default): titles in Pirata One, the interface in Atkinson Hyperlegible Next, codes in Fira Code.
+ *   Taverne (the default): titles in Grenze Troubadour, the interface in Atkinson Hyperlegible Next, codes in Fira Code.
+ *   Grenze Troubadour is Grenze SemiBold made easier to read (28 Nov 2026): 8 % larger letters, a little more room
+ *   between them and figures standing on the line (made from Grenze by a script, see the charter).
  *   Runes (Settings, Lettering): titles in Tektur instead.
  *
  * Use the variables, never the names: --font-title for names and titles, --font-label for the small titles, the
- * numbers of chapters and the letters on their side (Pirata One reads poorly small: they take the interface's
- * letters in Taverne, Tektur's in Runes), --font-ui for everything else, --font-mono for codes.
+ * numbers of chapters and the letters on their side (the interface's letters in Taverne, the clearest when
+ * small; Tektur's in Runes), --font-ui for everything else, --font-mono for codes.
  * The setting lives in localStorage 'troubadour.lettering' and is put on <html data-letter> by themes.js.
  */
-@font-face { font-family: 'Pirata One'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(fonts/pirata-one-400.woff2) format('woff2'); }
+@font-face { font-family: 'Grenze Troubadour'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(fonts/grenze-troubadour-600.woff2) format('woff2'); }
 @font-face { font-family: 'Tektur'; font-style: normal; font-weight: 100 599; font-display: swap; src: url(fonts/tektur-500.woff2) format('woff2'); }
 @font-face { font-family: 'Tektur'; font-style: normal; font-weight: 600 900; font-display: swap; src: url(fonts/tektur-700.woff2) format('woff2'); }
 @font-face { font-family: 'Atkinson Hyperlegible Next'; font-style: normal; font-weight: 100 449; font-display: swap; src: url(fonts/atkinson-next-400.woff2) format('woff2'); }
@@ -19,7 +21,7 @@
 
 :root {
   --font-ui: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
-  --font-title: 'Pirata One', 'Atkinson Hyperlegible Next', serif;
+  --font-title: 'Grenze Troubadour', 'Atkinson Hyperlegible Next', serif;
   --font-label: var(--font-ui);
   --font-mono: 'Fira Code', ui-monospace, Menlo, Consolas, monospace;
 }

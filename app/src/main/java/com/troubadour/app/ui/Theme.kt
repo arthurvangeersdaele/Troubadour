@@ -57,11 +57,12 @@ object Lettering {
     val runes: Boolean get() = id == "runes"
 }
 
-/** Taverne's titles. One weight only: it stands for every weight, never thickened by the renderer. */
+/** Taverne's titles: Grenze Troubadour, Grenze SemiBold made easier to read (larger letters, more room, figures on the
+ *  line). One weight only: it stands for every weight, never thickened by the renderer. */
 val TaverneFont = FontFamily(
-    Font(R.font.pirata_one, FontWeight.Normal),
-    Font(R.font.pirata_one, FontWeight.SemiBold),
-    Font(R.font.pirata_one, FontWeight.Bold),
+    Font(R.font.grenze_troubadour, FontWeight.Normal),
+    Font(R.font.grenze_troubadour, FontWeight.SemiBold),
+    Font(R.font.grenze_troubadour, FontWeight.Bold),
 )
 /** Runes' titles. */
 val RunesFont = FontFamily(
@@ -79,9 +80,9 @@ val UiFont = FontFamily(
 )
 /** Codes and numbers to copy. */
 val MonoFont = FontFamily(Font(R.font.fira_code_medium, FontWeight.Normal), Font(R.font.fira_code_medium, FontWeight.Medium), Font(R.font.fira_code_medium, FontWeight.SemiBold))
-/** Names and titles: Pirata One, or Tektur in Runes. */
+/** Names and titles: Grenze Troubadour, or Tektur in Runes. */
 val TitleFont: FontFamily get() = if (Lettering.runes) RunesFont else TaverneFont
-/** Small titles and the numbers of chapters: Pirata One reads poorly small, so the interface's letters in Taverne. */
+/** Small titles and the numbers of chapters: the interface's letters in Taverne, the clearest when small. */
 val LabelFont: FontFamily get() = if (Lettering.runes) RunesFont else UiFont
 
 val LocalColors = staticCompositionLocalOf { paletteOf(ThemeName.OBSIDIAN, true) }

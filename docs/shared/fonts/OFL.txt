@@ -1,7 +1,7 @@
 Troubadour's fonts, all under the SIL Open Font License 1.1 (https://openfontlicense.org):
-Pirata One (Rodrigo Fuenzalida, Nicolas Massi), Tektur (Adam Jagosz), Atkinson Hyperlegible Next (Braille Institute of America, Applied Design Works), Fira Code (Nikita Prokopov, The Mozilla Foundation).
+Grenze Troubadour, modified from Grenze (The Grenze Project Authors), Tektur (Adam Jagosz), Atkinson Hyperlegible Next (Braille Institute of America, Applied Design Works), Fira Code (Nikita Prokopov, The Mozilla Foundation).
 
-Copyright (c) 2012, Rodrigo Fuenzalida (hello@rfuenzalida.com), Nicolas Massi (www.taip.com.ar / abc.taip.com.ar / nmassi@gmail.com), with Reserved Font Name 'Pirata'
+Copyright 2019, The Grenze Project Authors (https://github.com/Omnibus-Type/Grenze)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
