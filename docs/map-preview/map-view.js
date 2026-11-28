@@ -282,7 +282,7 @@
   // What the app learns of a sound by itself (its length and weight, written once read) is no step of the history.
   const LEARNT = ['duration', 'size'];
   function skipLearnt(k, v) { return LEARNT.includes(k) && this && typeof this.file === 'string' ? undefined : v; }
-  const stateOf = () => JSON.stringify({ walls: place.walls, elements: place.elements, player: place.player, general: place.general, ins: place.ins || [] }, skipLearnt);
+  const stateOf = () => JSON.stringify({ walls: place.walls, elements: place.elements, player: place.player, general: place.general, ins: place.ins || [], groups: place.groups || [] }, skipLearnt);
   /** Gives the cards of a state brought back what is known of their sounds now. */
   function relearn(o) {
     const known = new Map();
@@ -309,7 +309,7 @@
   function applyState(st) {
     const o = JSON.parse(st);
     relearn(o);
-    place.walls = o.walls; place.elements = o.elements; place.player = o.player; if (o.ins) place.ins = o.ins;
+    place.walls = o.walls; place.elements = o.elements; place.player = o.player; if (o.ins) place.ins = o.ins; if (o.groups) place.groups = o.groups;
     if (o.general) place.general = o.general;
     base = st;
     const ids = [...group].map((e) => e.id);
@@ -737,6 +737,14 @@
       const el = elementAt(w);
       if (el && e.shiftKey) { toggleSelect(el); return; }
       if (el) {
+        // A place of a group: the whole group is taken (Ctrl or Cmd: that place alone).
+        const mates = el.group ? place.elements.filter((x_) => x_.group === el.group) : [];
+        if (mates.length > 1 && !e.ctrlKey && !e.metaKey && !e.altKey && !(selected === el && mates.every((m) => m === el || group.has(m)))) {
+          group.clear(); mates.forEach((m) => { if (m !== el) group.add(m); });
+          selected = el; handleMode = 'scale'; dirty = true;
+          if (api.onSelect) api.onSelect(el);
+        }
+        else if (mates.length > 1 && (e.ctrlKey || e.metaKey)) group.clear();
         // Alt-drag: a copy is moved, the element stays. A place of a selection of many moves them all.
         const many = !e.altKey && (el === selected || group.has(el)) && group.size > 0;
         const dragged = e.altKey ? lay(el, null, 0) : el;
@@ -1005,7 +1013,7 @@
     pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
     if (closed) ctx.closePath();
   }
-  const zoneColour = (el) => (el.cards[0] ? pal[el.cards[0].zone] || pal.accent : pal.ink);
+  const zoneColour = (el) => { const c = el.cards[0] || ((place && M.groupOf(place, el)) || { cards: [] }).cards[0]; return c ? pal[c.zone] || pal.accent : pal.ink; };
 
   /** The ground an element's sounds reach: the shape grown by its radius. */
   function drawReach(el, strength) {
@@ -1097,6 +1105,7 @@
   }
   /** The ring around an element that is heard, wider as it is louder. */
   function drawHeard(el, heard) {
+    if (el.shape.type === 'group') { el.shape.members.forEach((m) => drawHeard(m, heard)); return; }
     const sh = el.shape, c = zoneColour(el);
     ctx.save();
     ctx.strokeStyle = alpha(c, 0.25 + 0.55 * heard);

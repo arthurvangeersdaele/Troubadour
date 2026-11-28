@@ -78,11 +78,15 @@
   function cardsOf(p) {
     const out = p.general.filter((c) => !isMusic(c)).map((c) => ({ card: c, el: null }));
     p.elements.forEach((e) => e.cards.forEach((c) => { if (!isMusic(c)) out.push({ card: c, el: e }); }));
+    // A group's cards: heard in the reach of each of its places, as one sound (the place heard most leads).
+    (p.groups || []).forEach((g) => { const ge = M.groupElement(p, g); g.cards.forEach((c) => { if (!isMusic(c)) out.push({ card: c, el: ge }); }); });
     return out;
   }
+  /** The cards of a place with those of its group. */
+  const cardsWith = (e) => { const g = place && M.groupOf(place, e); return g ? e.cards.concat(g.cards) : e.cards; };
   /** The music of the map: the first music laid on one of its places, or null. */
   function themeOf(p) {
-    return p.elements.reduce((f, e) => f || e.cards.find(isMusic), null) || null;
+    return p.elements.reduce((f, e) => f || e.cards.find(isMusic) || ((M.groupOf(p, e) || { cards: [] }).cards.find(isMusic)), null) || null;
   }
 
   /* ---------- Intro and outro: the map's ambiances and events wait for the intro, and leave as the outro starts ---------- */
@@ -761,12 +765,12 @@
     let best = null, bd = Infinity;
     for (let i = place.elements.length - 1; i >= 0; i--) {
       const e = place.elements[i];
-      if (!e.cards.some(isMusic)) continue;
+      if (!cardsWith(e).some(isMusic)) continue;
       const h = M.hearing(point, e, [], 0);
       if (h.d === 0) { best = e; break; }
       if (area === 'circle' && h.gain > 0 && h.d < bd) { best = e; bd = h.d; }
     }
-    if (best) { zoneEl = best; lastZoneEl = best; return best.cards.find(isMusic); }
+    if (best) { zoneEl = best; lastZoneEl = best; return cardsWith(best).find(isMusic); }
     zoneEl = null;
     return null;
   }
@@ -790,7 +794,7 @@
     const on = [], near = [];
     for (let i = place.elements.length - 1; i >= 0; i--) {
       const e = place.elements[i];
-      if (!e.cards.some(isMusic)) continue;
+      if (!cardsWith(e).some(isMusic)) continue;
       const h = M.hearing(point, e, [], 0);
       if (h.d === 0) on.push(e);
       else if (area === 'circle' && h.gain > 0) near.push([e, h.d]);
@@ -813,12 +817,12 @@
     const cur = currentMusic(), cv = cur && voices.get(cur);
     const heard = cur && cv && cv.state !== 'ending' ? cur : null;
     // The place whose music is heard, and whether the party is now out of where that music stops.
-    const owner = heard ? lastEls.find((e) => e.cards.some((c) => isMusic(c) && c.file === heard.file)) : null;
+    const owner = heard ? lastEls.find((e) => cardsWith(e).some((c) => isMusic(c) && c.file === heard.file)) : null;
     const ownerOut = owner && !els.includes(owner) && !within(owner, outArea);
     if (els.length) {
       zoneEl = els[0]; lastZoneEl = els[0];
       const cards = [];
-      els.forEach((e) => e.cards.forEach((c) => { if (isMusic(c) && !cards.some((o) => o.file === c.file)) cards.push(c); }));
+      els.forEach((e) => cardsWith(e).forEach((c) => { if (isMusic(c) && !cards.some((o) => o.file === c.file)) cards.push(c); }));
       const key = cards.map((c) => c.file).join('|');
       if (key === zoneKey) { lastEls = owner && !els.includes(owner) ? els.concat(owner) : els; return; }
       zoneKey = key;
@@ -826,7 +830,7 @@
       // What could play here, but the music already heard.
       const offer = cards.filter((c) => !heard || c.file !== heard.file);
       if (!offer.length) { if (api.onPlace) api.onPlace(null); return; }
-      const first = els.find((e) => e.cards.some((c) => c.file === offer[0].file)) || els[0];
+      const first = els.find((e) => cardsWith(e).some((c) => c.file === offer[0].file)) || els[0];
       const auto = settings.musicAuto !== false;
       if (ownerOut && !auto) giveWay(heard);
       // The card lists every music of the area: the one already heard last, marked as playing.
@@ -956,7 +960,7 @@
     if (card.zone !== 'music' || !world) return [card];
     const all = new Set([card]);
     (world.music || []).forEach((c) => all.add(c));
-    world.places.forEach((p) => p.elements.forEach((e) => e.cards.forEach((c) => { if (c.zone === 'music') all.add(c); })));
+    world.places.forEach((p) => M.placeCards(p).forEach((c) => { if (c.zone === 'music') all.add(c); }));
     return [...all];
   }
   /** The simple buttons: a 25 % step, glided over 2 s. */

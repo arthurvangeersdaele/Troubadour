@@ -1136,3 +1136,18 @@ html .mp-world[data-mode="play"] .mp-body .mp-sbx.full { position: absolute; ins
 .mp-stamps .st-q { grid-column: 1 / -1; height: 36px; border-radius: 10px; border: 1px solid var(--line); background-color: var(--card); color: var(--text); font: inherit; font-size: 15px; padding-right: 10px; min-width: 0; }
 .mp-stamps .st-q:focus { outline: none; border-color: var(--accent); }
 .mp-stamps [hidden] { display: none !important; }
+
+/* Groups of places in the layers: a folder row, its places under it. */
+.ly-group { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 2px 4px 2px 0; border-radius: 10px; border: 1px dashed color-mix(in srgb, var(--accent) 55%, var(--line)); background: color-mix(in srgb, var(--accent) 7%, var(--card)); cursor: pointer; min-width: 0; }
+.ly-group:hover { border-color: var(--accent); }
+.ly-group.sel { border-style: solid; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.ly-group .ly-gic { display: grid; place-items: center; color: var(--accent); }
+.ly-fold { flex: none; width: 22px; height: 28px; border: 0; background: none; color: var(--muted); display: grid; place-items: center; cursor: pointer; padding: 0; }
+.ly-fold svg { width: 12px; height: 12px; transition: transform .15s; }
+.ly-fold.open svg { transform: rotate(90deg); }
+.ly-row.in-group { margin-left: 16px; }
+.ly-row.gsel { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); }
+.grp-note { display: flex; align-items: center; gap: 8px; padding: 8px 10px; margin: 4px 0 8px; border-radius: 12px; border: 1px dashed color-mix(in srgb, var(--accent) 55%, var(--line)); font-size: 13px; color: var(--muted); }
+.grp-note span { flex: 1; min-width: 0; }
+.grp-m { display: flex; align-items: center; gap: 8px; width: 100%; justify-content: flex-start; margin-top: 4px; }
+.grp-m .ly-th { width: 24px; height: 24px; }

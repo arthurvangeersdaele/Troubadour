@@ -166,8 +166,32 @@
     out.elements = (p.elements || []).map((e) => cleanElement(e, out.width, out.height)).filter(Boolean);
     // The in portals: where the party arrives by a way of another map ({ from: that map, el: its way, at }).
     out.ins = (Array.isArray(p.ins) ? p.ins : []).filter((i) => i && i.from && i.el).map((i) => ({ from: String(i.from), el: String(i.el), at: pt(i.at, out.width, out.height) }));
+    // Groups of places: one name, and sound cards heard in the reach of every place of the group.
+    const groups = (Array.isArray(p.groups) ? p.groups : []).filter((g) => g && g.id).map((g) => ({ id: String(g.id), title: String(g.title || 'Group').slice(0, 80), cards: (g.cards || []).map(cleanCard).filter((c) => c.zone !== 'soundbox') }));
+    const used = new Set(out.elements.map((e) => e.group).filter(Boolean));
+    out.groups = groups.filter((g) => used.has(g.id));
+    const gids = new Set(out.groups.map((g) => g.id));
+    out.elements.forEach((e) => { if (e.group && !gids.has(e.group)) delete e.group; else if (e.group) e.group = String(e.group); });
     return out;
   }
+
+  /* ---------- Groups: a larger place made of several, its cards heard in the reach of each of them ---------- */
+  const groupEls = new WeakMap();
+  /** The element standing for a group (its cards, its members), for hearing and playing: the same object each time. */
+  function groupElement(place, g) {
+    let ge = groupEls.get(g);
+    if (!ge) { ge = { id: `grp:${g.id}`, title: g.title, cards: g.cards, groupOf: g, radius: 0, shape: { type: 'group', members: [] } }; groupEls.set(g, ge); }
+    ge.title = g.title; ge.cards = g.cards;
+    ge.shape.members = place.elements.filter((e) => e.group === g.id);
+    ge.radius = Math.max(0, ...ge.shape.members.map((m) => m.radius || 0));
+    return ge;
+  }
+  /** Every card of a map: its own (the whole map), its places', its groups'. */
+  function placeCards(p) {
+    return (p.general || []).concat(...(p.elements || []).map((e) => e.cards || []), ...(p.groups || []).map((g) => g.cards || []));
+  }
+  /** The group of an element (or null). */
+  const groupOf = (place, e) => (e && e.group && (place.groups || []).find((g) => g.id === e.group)) || null;
 
   /** Every way (an out portal: an element leading to another map) has its in portal on that map, where the party
    *  arrives. The ones missing are laid beside the way leading back, else in the middle; the ones whose way is gone
@@ -268,6 +292,7 @@
         e.cards = e.cards.filter(keep);
         if (e.link && !ids.has(e.link)) e.link = null;
       });
+      (p.groups || []).forEach((g) => { g.cards = g.cards.filter(keep); });
     });
     syncPortals(out);
     return out;
@@ -413,6 +438,12 @@
    *  straight line to 0 % at the edge of its reach (its outline grown by its radius). Then each wall on the way
    *  from p to the element takes its share. */
   function hearing(p, el, walls, wallLoss) {
+    // A group: heard as its member heard most.
+    if (el.shape.type === 'group') {
+      let best = { gain: 0, d: Infinity, walls: 0 };
+      el.shape.members.forEach((m) => { const h = hearing(p, m, walls, wallLoss); if (h.gain > best.gain || (h.gain === best.gain && h.d < best.d)) best = h; });
+      return best;
+    }
     const { d, q } = reach(p, el.shape);
     const rad = reachToward(el, p);
     if (d > 0 && d >= rad) return { gain: 0, d, walls: 0 };
@@ -430,6 +461,7 @@
   function placeState(p, el, walls, wallLoss) {
     const h = hearing(p, el, walls, wallLoss);
     if (h.gain > 0) return { state: 'heard', gain: h.gain };
+    if (el.shape.type === 'group') return { state: el.shape.members.some((m) => placeState(p, m, walls, wallLoss).state === 'preroll') ? 'preroll' : 'asleep', gain: 0 };
     const wideEl = Object.assign({}, el, { radius: el.radius * PREROLL + PREROLL_PAD });
     if (el.reach) { wideEl.reach = {}; SIDES.forEach((k) => { wideEl.reach[k] = el.reach[k] * PREROLL + PREROLL_PAD; }); }
     const wide = hearing(p, wideEl, [], 0).gain > 0;
@@ -438,6 +470,11 @@
 
   /** Bounding box of a shape: [x0, y0, x1, y1]. */
   function bounds(shape) {
+    if (shape.type === 'group') {
+      const bs = shape.members.map((m) => bounds(m.shape));
+      if (!bs.length) return [0, 0, 0, 0];
+      return [Math.min(...bs.map((b) => b[0])), Math.min(...bs.map((b) => b[1])), Math.max(...bs.map((b) => b[2])), Math.max(...bs.map((b) => b[3]))];
+    }
     if (shape.type === 'stamp') { const r = shape.size / 2; return [shape.x - r, shape.y - r, shape.x + r, shape.y + r]; }
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     shape.points.forEach(([x, y]) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); });
@@ -483,7 +520,7 @@
       if (world.format !== 'troubadour-map') throw new Error('map.json is not a Troubadour Map.');
       if (world.version !== MAP_VERSION) throw new Error(`This world uses version ${world.version}, which this Troubadour Map does not know yet. Update the app.`);
     }
-    const fromMap = world ? (world.places || []).flatMap((p) => (p.general || []).concat(...(p.elements || []).map((e) => e.cards || [])).map((c) => c.file)).concat((world.soundbox || []).map((c) => c.file), (world.music || []).map((c) => c.file)) : [];
+    const fromMap = world ? (world.places || []).flatMap((p) => placeCards(p).map((c) => c.file)).concat((world.soundbox || []).map((c) => c.file), (world.music || []).map((c) => c.file)) : [];
     const paths = [...new Set(soundsOf(story).map((s) => s.file).concat(fromMap))].filter((p) => p && zip.has(p));
     const files = new Map();
     let n = 0;
@@ -537,6 +574,7 @@
 
   global.TroubadourMap = {
     MAP_VERSION, ZONES, PLAYS, STAMPS, OWN, soundsOf, ownChapter, blankStory, blankWorld, cleanCard, cleanElement, cleanPlace, normalize, newPlace, syncPortals, portalColour, PORTAL_COLOURS, card, defaultWorld,
+    groupElement, placeCards, groupOf,
     reach, crosses, wallsBetween, hearing, SIDES, reachSides, setReach, scaleReach, reachToward, reachOutline, reachHandleAt, sideAxis, placeState, bounds, centre, simplify, inside, nearestOnSegment, shortId,
     read, pack, packTroubadour, yymmdd,
   };

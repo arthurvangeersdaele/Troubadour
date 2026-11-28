@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '261128.14';
+  const VERSION = '261128.15';
   const { $, el, svg, ICON, settings, saveSettings, applyTheme, toast, busy, idle, ask, deliver, audio, decode, applyAudioSession } = window.MapUI;
   const M = window.TroubadourMap;
   const DB = window.MapDB;
@@ -560,7 +560,7 @@
     if (show) idle();
   }
   const worldFiles = (r) => (r.world.music || []).map((c) => c.file).concat(...r.world.places.map(placeFiles));
-  const placeFiles = (p) => p.general.map((c) => c.file).concat(...p.elements.map((e) => e.cards.map((c) => c.file)));
+  const placeFiles = (p) => M.placeCards(p).map((c) => c.file);
 
   /** One sound previewed in the editor or the sound picker, on its own. */
   let preview = null;
@@ -1037,6 +1037,78 @@
     tools.addEventListener('focusout', hide);
   }
 
+  /* ================= Groups: several places as one larger place, sharing sound cards ================= */
+  /** The group whose places are all, and only, the ones selected (or null). */
+  function selectedGroup() {
+    const sel = V.selection();
+    if (!sel.length) return null;
+    const g = M.groupOf(place(), sel[0]);
+    if (!g) return null;
+    const mates = place().elements.filter((e) => e.group === g.id);
+    return mates.length === sel.length && mates.every((m) => sel.includes(m)) ? g : null;
+  }
+  /** The places selected become a group: one name, and cards heard in the reach of each of them. The cards of
+   *  the groups they leave come with them. */
+  function groupSelection() {
+    const sel = V.selection(), p = place();
+    if (sel.length < 2) { toast('Select two places or more (Shift and a click, or a band) to group them.', 2600); return; }
+    V.snapshot();
+    p.groups = p.groups || [];
+    const cards = [];
+    sel.forEach((e) => { const old = M.groupOf(p, e); if (old) old.cards.forEach((c) => { if (!cards.some((o) => o.file === c.file)) cards.push(c); }); });
+    let n = p.groups.length + 1;
+    while (p.groups.some((g) => g.title === `Group ${n}`)) n += 1;
+    const g = { id: M.shortId(), title: `Group ${n}`, cards };
+    p.groups.push(g);
+    sel.forEach((e) => { e.group = g.id; });
+    p.groups = p.groups.filter((x) => p.elements.some((e) => e.group === x.id));
+    V.edited();
+    save(); syncAudio(); renderPanel(); renderLayers(); V.redraw();
+    toast(`${g.title}: ${plural(sel.length, 'place')}. Its sounds are heard in the reach of each one.`, 3000);
+  }
+  function ungroup(g) {
+    const p = place();
+    V.snapshot();
+    p.elements.forEach((e) => { if (e.group === g.id) delete e.group; });
+    p.groups = (p.groups || []).filter((x) => x !== g);
+    V.edited();
+    save(); syncAudio(); renderPanel(); renderLayers(); V.redraw();
+    toast(`${g.title} ungrouped.`, 1800);
+  }
+  /** Selects every place of a group. */
+  function selectGroup(g) {
+    const mates = place().elements.filter((e) => e.group === g.id);
+    if (!mates.length) return;
+    edView = null;
+    V.select(mates[0]);
+    mates.slice(1).forEach((m) => V.toggleSelect(m));
+    if (!narrowEditor()) setPanel(true);
+    renderPanel(); renderLayers();
+  }
+  /** The panel of a group: its name, its places, its sounds, Ungroup. */
+  function editGroup(box, g) {
+    const p = place(), mates = p.elements.filter((e) => e.group === g.id);
+    const id = section('Group');
+    const t = el('input'); t.type = 'text'; t.value = g.title; t.maxLength = 80; t.placeholder = 'Name of the group';
+    t.addEventListener('input', () => { g.title = t.value.trim() || 'Group'; $('#mw-side-title').textContent = g.title; renderLayers(); save(); });
+    id.append(t, el('p', 'pn-note', 'One larger place made of several: its sounds are heard in the reach of each of its places, as one sound. Each place keeps its own sounds too. A click on one of them takes the group; Ctrl and a click, that place alone.'));
+    const acts = el('div', 'row');
+    const un = el('button', 'btn slim', 'Ungroup'); un.type = 'button'; un.title = 'Ungroup (Ctrl+Shift+G)';
+    un.addEventListener('click', () => ungroup(g));
+    acts.append(un);
+    id.append(acts);
+    box.append(id);
+    box.append(cardsBlock('Sounds of the group', g.cards, null, 'No sound yet: add the ones every place of the group shares.', g.title));
+    const ms = section(`Its places (${mates.length})`);
+    mates.forEach((m) => {
+      const b = el('button', 'btn slim grp-m'); b.type = 'button';
+      b.append(layerThumb(m), el('span', '', elName(m)));
+      b.addEventListener('click', () => { V.select(m); renderPanel(); renderLayers(); });
+      ms.append(b);
+    });
+    box.append(ms);
+  }
+
   /** The actions on what is selected, in the toolbar while something is: duplicate, turn, forward, backward, delete. */
   function paintSelTools() {
     const g = $('#mw-tl-sel');
@@ -1045,6 +1117,9 @@
     if (g.hidden !== !sel) { g.hidden = !sel; const t = $('#mw-tools'); placeTools(t.offsetLeft, t.offsetTop); }
     if (!sel) return;
     const els = place().elements, many = V.selection().length > 1, i = els.indexOf(sel);
+    const whole = selectedGroup();
+    g.querySelector('[data-sel="group"]').hidden = !many || !!whole;
+    g.querySelector('[data-sel="ungroup"]').hidden = !whole;
     g.querySelector('[data-sel="turn"]').disabled = many;
     g.querySelector('[data-sel="front"]').disabled = many || i === els.length - 1;
     g.querySelector('[data-sel="back"]').disabled = many || i <= 0;
@@ -1053,6 +1128,8 @@
     const sel = V.selected();
     if (!sel || mode !== 'edit') return;
     const els = place().elements;
+    if (k === 'group') { groupSelection(); return; }
+    if (k === 'ungroup') { const g = selectedGroup() || M.groupOf(place(), sel); if (g) ungroup(g); return; }
     if (k === 'dup') { if (V.selection().length > 1) { V.duplicate(); V.selection().forEach((x) => numbered(x)); } else duplicateElement(sel); }
     else if (k === 'del') { V.deleteSelected(); }
     else if (k === 'turn') {
@@ -1108,7 +1185,7 @@
     const C = mac ? 'Cmd' : 'Ctrl';
     const groups = [
       ['Tools', [['V', 'Select and move'], ['H, or hold Space', 'Move the map'], ['W', 'Wall (Shift: a straight one)'], ['P', 'Path'], ['L', 'Places: the library'], ['E', 'Eraser']]],
-      ['Editing', [[`${C}+Z`, 'Undo'], [`${C}+Shift+Z, ${C}+Y`, 'Redo'], [`${C}+C`, 'Copy the place'], [`${C}+X`, 'Cut the place'], [`${C}+V`, 'Paste at the pointer (on any map of the world)'], [`${C}+D`, 'Duplicate the place'], [`${C}+A`, 'Select every place'], ['Shift + click', 'Add a place to the selection, or take it away'], ['Shift + drag on the map', 'Select every place in a band'], ['Arrows', 'Move the selection (Shift: further)'], ['Alt + drag', 'Move a copy'], ['Drag the round handle', 'The reach of the selected place'], ['Delete', 'Delete the place'], ['Escape', 'Select nothing']]],
+      ['Editing', [[`${C}+Z`, 'Undo'], [`${C}+Shift+Z, ${C}+Y`, 'Redo'], [`${C}+C`, 'Copy the place'], [`${C}+X`, 'Cut the place'], [`${C}+V`, 'Paste at the pointer (on any map of the world)'], [`${C}+D`, 'Duplicate the place'], [`${C}+A`, 'Select every place'], [`${C}+G`, 'Group the places selected'], [`${C}+Shift+G`, 'Ungroup'], [`${C}+click`, 'One place of a group alone'], ['Shift + click', 'Add a place to the selection, or take it away'], ['Shift + drag on the map', 'Select every place in a band'], ['Arrows', 'Move the selection (Shift: further)'], ['Alt + drag', 'Move a copy'], ['Drag the round handle', 'The reach of the selected place'], ['Delete', 'Delete the place'], ['Escape', 'Select nothing']]],
       ['Sound', [['S', 'Hear what the party hears, from the golden point']]],
       ['View', [['+ and -', 'Zoom'], ['F', 'The whole map'], ['?', 'This page']]],
     ];
@@ -1524,11 +1601,16 @@
         dup.addEventListener('click', () => { V.duplicate(); V.selection().forEach((x) => numbered(x)); save(); renderPanel(); renderPlaces(); renderLayers(); });
         const del = el('button', 'btn slim danger', 'Delete them'); del.type = 'button';
         del.addEventListener('click', () => { V.deleteSelected(); renderPanel(); renderPlaces(); renderLayers(); });
+        const grp = el('button', 'btn slim', 'Group them'); grp.type = 'button'; grp.title = 'Group (Ctrl+G)';
+        grp.addEventListener('click', groupSelection);
+        if (!selectedGroup()) row.append(grp);
         row.append(dup, del);
         s.append(row);
-        box.append(s);
+        if (!selectedGroup()) box.append(s);
       }
-      if (sel) editElement(box, sel); else editPlace(box, p);
+      const whole = selectedGroup();
+      if (whole) { head.textContent = whole.title; editGroup(box, whole); }
+      else if (sel) editElement(box, sel); else editPlace(box, p);
     }
     else if (sel) playElement(box, sel); else playPlace(box, p);
     paintEdView();
@@ -1763,6 +1845,14 @@
     }
     box.append(id);
 
+    const grpOf = M.groupOf(place(), e);
+    if (grpOf) {
+      const note = el('div', 'grp-note');
+      const go = el('button', 'btn slim', `Open ${grpOf.title}`); go.type = 'button';
+      go.addEventListener('click', () => selectGroup(grpOf));
+      note.append(el('span', '', `In ${grpOf.title}: its ${plural(grpOf.cards.length, 'sound')} also play here.`), go);
+      box.append(inTab(note, 'sounds'));
+    }
     box.append(inTab(cardsBlock('Sounds', e.cards, e, 'No sound yet: this place is a drawing only. Add sounds of the story to hear it from the map.'), 'sounds'));
 
     const reach = inTab(section('Reach'), 'place');
@@ -1856,8 +1946,8 @@
   function playPlace(box, p) {
     musicSlot(box);
     const gen = notMusic(p.general);
-    if (gen.length || !p.elements.some((e) => notMusic(e.cards).length)) box.append(cardsBlock('Heard everywhere', gen, null, 'No sound for the whole map. Add some in the editor.'));
-    const els = p.elements.filter((e) => notMusic(e.cards).length);
+    if (gen.length || !p.elements.some((e) => notMusic(e.cards).length) && !(p.groups || []).some((g) => notMusic(g.cards).length)) box.append(cardsBlock('Heard everywhere', gen, null, 'No sound for the whole map. Add some in the editor.'));
+    const els = p.elements.filter((e) => notMusic(e.cards).length).concat((p.groups || []).filter((g) => notMusic(g.cards).length).map((g) => M.groupElement(p, g)));
     const secs = new Map();
     els.forEach((e) => {
       const sub = el('span', 'heard-pct');
@@ -1914,6 +2004,16 @@
       if (!own.length) s.append(el('div', 'pn-empty', 'No sound on this element.'));
       own.forEach((c) => s.append(cardRow(c, e.cards, e)));
       if (own.length) heardLine(e, place(), sub, s);
+      box.append(s);
+    }
+    // Its group's sounds, heard here too.
+    const grp = M.groupOf(place(), e);
+    if (grp && notMusic(grp.cards).length) {
+      const ge = M.groupElement(place(), grp);
+      const sub = el('span', 'heard-pct');
+      const s = section(grp.title, sub);
+      notMusic(grp.cards).forEach((c) => s.append(cardRow(c, grp.cards, ge)));
+      heardLine(ge, place(), sub, s);
       box.append(s);
     }
     if (own.length) {
@@ -2026,7 +2126,7 @@
   const AUDIO_ACCEPT = 'audio/*,.mp3,.ogg,.m4a,.wav';
   const audioOnly = (files) => [...files].filter((f) => window.Troubadour.isAudio(f) || /^audio\//.test(f.type));
   /** Where a sound of the computer goes: the element selected, or the world. */
-  const addTarget = () => (mode === 'edit' && !edView ? V.selected() : null) || null;
+  const addTarget = () => { if (mode !== 'edit' || edView) return null; const g = selectedGroup(); return g ? M.groupElement(place(), g) : V.selected() || null; };
 
   /** Audio files of the computer join the world as `kind`; music, ambiances and events also join `onto` when given.
    *  Musics go to the Music of the world, the soundbox to its Soundbox, ambiances and events to its sounds. */
@@ -2531,10 +2631,13 @@
       return b;
     };
     if (!p.elements.length) list.append(el('div', 'pn-empty', 'Nothing on this map yet. Lay a place from the library, or draw a wall.'));
-    // The one on top of the map first, as in every layers list.
-    p.elements.slice().reverse().forEach((e) => {
+    // The one on top of the map first, as in every layers list. A group shows as a folder, at the place of its
+    // topmost place, its places under it.
+    const whole = selectedGroup(), done = new Set(), selAll = V.selection();
+    const rowOf = (e, inGroup) => {
       const hid = L.hidden.has(e), lock = L.locked.has(e);
-      const row = el('div', `ly-row${e === sel ? ' sel' : ''}${hid ? ' hid' : ''}`);
+      const row = el('div', `ly-row${(e === sel && !whole) ? ' sel' : ''}${hid ? ' hid' : ''}${inGroup ? ' in-group' : ''}${whole && selAll.includes(e) ? ' gsel' : ''}`);
+      row.el = e;
       row.setAttribute('role', 'button'); row.tabIndex = 0;
       const grip = el('span', 'ly-grip'); grip.innerHTML = ICON.grip; grip.title = 'Drag to bring it over or under the others';
       const nm = el('span', 'ly-nm', elName(e));
@@ -2549,6 +2652,32 @@
       row.addEventListener('dblclick', () => { V.centreOn(M.centre(e.shape)); setPanel(true); });
       dragLayer(grip, row, e);
       list.append(row);
+    };
+    p.elements.slice().reverse().forEach((e) => {
+      const g = M.groupOf(p, e);
+      if (!g) { rowOf(e, false); return; }
+      if (done.has(g.id)) return;
+      done.add(g.id);
+      const mates = p.elements.filter((x) => x.group === g.id).reverse();
+      const allHid = mates.every((m) => L.hidden.has(m)), allLock = mates.every((m) => L.locked.has(m));
+      const open = !foldedGroups.has(g.id);
+      const head = el('div', `ly-group${whole === g ? ' sel' : ''}`);
+      head.setAttribute('role', 'button'); head.tabIndex = 0;
+      const fold = el('button', `ly-fold${open ? ' open' : ''}`); fold.type = 'button'; fold.innerHTML = ICON.chevron;
+      fold.setAttribute('aria-label', open ? `Fold ${g.title}` : `Unfold ${g.title}`);
+      fold.addEventListener('click', (ev) => { ev.stopPropagation(); if (open) foldedGroups.add(g.id); else foldedGroups.delete(g.id); renderLayers(); });
+      const ic = el('span', 'ly-th ly-gic');
+      ic.innerHTML = SEL_ICON.group;
+      const txt = el('span', 'ly-t');
+      txt.append(el('span', 'ly-nm', g.title), el('small', 'ly-meta', [plural(mates.length, 'place'), g.cards.length ? plural(g.cards.length, 'sound') : ''].filter(Boolean).join(', ')));
+      head.append(fold, ic, txt,
+        flag(allHid, ICON.eyeOff, ICON.eye, allHid ? `Show ${g.title}` : `Hide ${g.title} while drawing`, () => { mates.forEach((m) => { if (allHid) L.hidden.delete(m); else L.hidden.add(m); }); if (!allHid && mates.includes(V.selected())) V.select(null); }),
+        flag(allLock, ICON.lock, ICON.unlock, allLock ? `Unlock ${g.title}` : `Lock ${g.title}`, () => { mates.forEach((m) => { if (allLock) L.locked.delete(m); else L.locked.add(m); }); }));
+      head.addEventListener('click', () => selectGroup(g));
+      head.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); selectGroup(g); } });
+      head.addEventListener('dblclick', () => { V.centreOn(M.centre(M.groupElement(p, g).shape)); setPanel(true); });
+      list.append(head);
+      if (open) mates.forEach((m) => rowOf(m, true));
     });
     if (p.walls.length) {
       const row = el('div', `ly-row walls${L.wallsHidden ? ' hid' : ''}`);
@@ -2561,6 +2690,7 @@
     }
     list.scrollTop = keep;
   }
+  const foldedGroups = new Set();
   /** Dragging a row by its grip changes what is over what on the map. */
   function dragLayer(grip, row, e) {
     grip.addEventListener('pointerdown', (ev) => {
@@ -2581,10 +2711,11 @@
         grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', up);
         if (to !== from) {
           V.snapshot();
-          const els = place().elements, n = els.length;
-          // The list shows the top of the map first: row i is element n - 1 - i.
-          els.splice(n - 1 - from, 1);
-          els.splice(n - 1 - to, 0, e);
+          const els = place().elements, target = rows[to].el;
+          // The list shows the top of the map first: dropped lower, it goes under the row it lands on; higher, over it.
+          els.splice(els.indexOf(e), 1);
+          const at = els.indexOf(target);
+          els.splice(to > from ? at : at + 1, 0, e);
           save(); V.redraw();
         }
         renderLayers();
@@ -2634,6 +2765,8 @@
   const TOOL_ICON = { select: ICON.select, hand: ICON.hand, wall: ICON.wall, pen: ICON.pen, trail: TRAIL_ICON, stamp: ICON.stamp, eraser: ICON.eraser };
   const SEL_ICON = {
     dup: ICON.copy,
+    group: svg('<rect x="3" y="3" width="18" height="18" rx="3" stroke-dasharray="3 3"/><rect x="6.5" y="6.5" width="6" height="6" rx="1.2"/><rect x="11.5" y="11.5" width="6" height="6" rx="1.2"/>', 18),
+    ungroup: svg('<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/><path d="M14 6.5h4M6.5 14v4" opacity=".6"/>', 18),
     turn: ICON.turn,
     front: svg('<path d="M12 4l-6 6h4v6h4v-6h4z" fill="currentColor" stroke="none" opacity=".9"/><path d="M5 20h14"/>', 18),
     back: svg('<path d="M12 20l-6-6h4V8h4v6h4z" fill="currentColor" stroke="none" opacity=".9"/><path d="M5 4h14"/>', 18),
@@ -4649,6 +4782,7 @@
         const k = e.key.toLowerCase();
         if (k === 'z') { e.preventDefault(); undoRedo(!e.shiftKey); return; }
         if (k === 'y') { e.preventDefault(); undoRedo(false); return; }
+        if (k === 'g' && mode === 'edit') { e.preventDefault(); if (e.shiftKey) { const g = selectedGroup(); if (g) ungroup(g); } else groupSelection(); return; }
         if ('cxvda'.includes(k) && k.length === 1 && mode === 'edit' && !(window.getSelection && String(window.getSelection()))) { if (clipboard(k)) e.preventDefault(); return; }
       }
       if (e.key === '?' && mode === 'edit') { shortcuts(); return; }

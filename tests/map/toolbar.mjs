@@ -8,7 +8,7 @@ let fails=0; const ok=(c,w)=>{console.log(`${c?'ok  ':'FAIL'} ${w}`); if(!c) fai
 const T={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml'};
 const server=http.createServer((req,res)=>{const p=path.join(ROOT,decodeURIComponent(req.url.split('?')[0]));if(!fs.existsSync(p)||fs.statSync(p).isDirectory()){res.writeHead(404);res.end();return;}res.writeHead(200,{'content-type':T[path.extname(p)]||'application/octet-stream'});fs.createReadStream(p).pipe(res);}).listen(0);
 const base=`http://localhost:${server.address().port}`;
-const b=await chromium.launch(); const ctx=await b.newContext({viewport:{width:1440,height:860}});
+const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']}); const ctx=await b.newContext({viewport:{width:1440,height:860}});
 await ctx.route(/fonts\.(googleapis|gstatic)\.com/,r=>r.fulfill({status:200,contentType:'text/css',body:''}));
 const page=await ctx.newPage(); const errs=[]; page.on('pageerror',e=>errs.push(e.message));
 await page.goto(`${base}/docs/${APP}/index.html`); await page.waitForTimeout(600);
@@ -61,5 +61,19 @@ await page.keyboard.press('Escape'); await page.mouse.click(968,575); await page
     const r=await page.evaluate(()=>{const e=MapView.selected(); return {reach:e.reach, rows:document.querySelectorAll('.reach-four .reach-row').length};});
     ok(r.reach && r.reach.right > r.reach.left && r.rows===4, `the right handle stretches the reach to the right only (${JSON.stringify(r.reach)}), four sliders in the panel`);
   } else ok(false, 'a drawing selected for its reach');
+}
+// Groups: two places, one larger place; its cards heard in the reach of each.
+await page.keyboard.press('Escape'); await page.mouse.click(968,575); await page.waitForTimeout(200);
+await page.keyboard.down('Shift'); await page.mouse.click(795,535); await page.keyboard.up('Shift'); await page.waitForTimeout(200);
+await page.keyboard.press('Control+g'); await page.waitForTimeout(400);
+{ const g=await page.evaluate(()=>{const p=MapView.__place(); return {n:(p.groups||[]).length, members:p.elements.filter(e=>e.group).length, layer:!!document.querySelector('#mw-layers-list .ly-group')};});
+  ok(g.n===1 && g.members===2 && g.layer, `Ctrl+G groups the places selected, a folder in the layers (${JSON.stringify(g)})`);
+  await page.evaluate(()=>{const p=MapView.__place(); const t=p.elements.find(e=>e.title==='The tavern'); MapView.snapshot(); p.groups[0].cards.push(JSON.parse(JSON.stringify(t.cards.find(c=>c.zone!=='music')))); MapView.edited();});
+  await page.mouse.click(700,760); await page.waitForTimeout(200); await page.mouse.click(795,535); await page.waitForTimeout(300);
+  ok((await page.evaluate(()=>MapView.selection().length))===2, 'a click on one of its places takes the group');
+  await page.click('#mw-listen'); await page.waitForFunction(()=>window.MapAudio.isOpen(),null,{timeout:60000}); await page.waitForTimeout(400);
+  const heard=await page.evaluate(async()=>{const A=window.MapAudio, p=MapView.__place(), g=p.groups[0], ch=p.elements.find(e=>e.title==='Chapel'); A.hear(TroubadourMap.centre(ch.shape), true); await new Promise(r=>setTimeout(r,800)); return A.heardNow().filter(h=>h.heard>0.01).some(h=>h.card===g.cards[0]);});
+  ok(heard, 'standing on one place of the group, the group\'s card is heard');
+  await page.click('#mw-listen'); await page.waitForTimeout(200);
 }
 ok(!errs.length, `no error (${errs.join(' | ')})`); if(!fails) console.log('\nAll good'); await b.close(); server.close(); process.exit(fails?1:0);
