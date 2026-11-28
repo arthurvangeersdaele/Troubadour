@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '261128.11';
+  const VERSION = '261128.12';
   const { $, el, svg, ICON, settings, saveSettings, applyTheme, toast, busy, idle, ask, deliver, audio, decode, applyAudioSession } = window.MapUI;
   const M = window.TroubadourMap;
   const DB = window.MapDB;
@@ -2754,6 +2754,7 @@
 
   /* ================= A place of your own: lines in the theme's ink, colour poured into its shapes or brushed under its lines ================= */
   const LINE_W = [0.01, 0.022, 0.036];   // fine, normal, bold
+  const PE_CURSOR = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><path d="M12 3v6M12 15v6M3 12h6M15 12h6" stroke="#000" stroke-opacity=".6" stroke-width="3.5" stroke-linecap="round"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="12" r="1.6" fill="#fff" stroke="#000" stroke-opacity=".6"/></svg>')}") 12 12, crosshair`;
   const BRUSH_W = [0.03, 0.06, 0.11];
   const ERASE_R = [0.02, 0.04, 0.075];
   function placeEditor(existing) {
@@ -2949,10 +2950,13 @@
       sizes.querySelectorAll('[data-s]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.s) === size)));
       sizes.dataset.tool = tool;
       colours.querySelectorAll('.pe-c[data-c]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.c === colour && tool !== 'line' && tool !== 'erase')));
-      cv.style.cursor = tool === 'pour' ? 'cell' : tool === 'erase' ? 'none' : 'crosshair';
+      // The pointer: a fine cross, white edged with ink so it shows on any colour; the eraser and the brush also
+      // show their size as a ring under the pointer (drawn on the canvas).
+      cv.style.cursor = tool === 'pour' ? 'cell' : PE_CURSOR;
+      requestAnimationFrame(() => draw());
       hint.textContent = HINTS[tool];
     }
-    let live = null, eraser = null, rubbed = false;
+    let live = null, eraser = null, rubbed = false, hoverAt = null;
     const widthNow = () => (tool === 'brush' ? BRUSH_W[size] : LINE_W[size]);
     function draw() {
       const r = cv.getBoundingClientRect();
@@ -2977,9 +2981,15 @@
         if (live.p.length === 1) { c.arc(live.p[0][0] * w, live.p[0][1] * w, c.lineWidth / 2, 0, Math.PI * 2); c.fill(); } else c.stroke();
         c.globalAlpha = 1;
       }
-      if (eraser) {
-        c.strokeStyle = p.ink; c.lineWidth = 1.5; c.setLineDash([3, 3]);
-        c.beginPath(); c.arc(eraser[0] * w, eraser[1] * w, ERASE_R[size] * w, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
+      // The ring of the tool, under the pointer or the finger: its size, as it will rub out or paint.
+      const at = eraser || (!live && hoverAt);
+      if (at && tool !== 'pour') {
+        const rr = tool === 'erase' ? ERASE_R[size] * w : Math.max(2, (widthNow() * w) / 2);
+        const cx = at[0] * w, cy = at[1] * w;
+        c.beginPath(); c.arc(cx, cy, rr, 0, Math.PI * 2);
+        if (tool === 'erase') { c.fillStyle = 'rgba(255,255,255,.18)'; c.fill(); }
+        c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.55)'; c.stroke();
+        c.lineWidth = 1.5; c.strokeStyle = '#fff'; if (tool === 'erase') c.setLineDash([4, 3]); c.stroke(); c.setLineDash([]);
       }
     }
     const toUnit = (cx, cy) => { const r = cv.getBoundingClientRect(); return [Math.max(0, Math.min(1, (cx - r.left) / r.width)), Math.max(0, Math.min(1, (cy - r.top) / r.height))]; };
@@ -3030,6 +3040,7 @@
       live = { kind: tool, c: colour, w: widthNow(), p: [[r3(x), r3(y)]] };
       draw();
     });
+    cv.addEventListener('pointerleave', () => { if (hoverAt) { hoverAt = null; draw(); } });
     cv.addEventListener('pointermove', (e) => {
       const [x, y] = toUnit(e.clientX, e.clientY);
       if (eraser) {
@@ -3038,7 +3049,7 @@
         eraser = Object.assign([x, y], keep);
         rub(x, y); draw(); return;
       }
-      if (!live) return;
+      if (!live) { if (e.pointerType !== 'touch') { hoverAt = [x, y]; draw(); } return; }
       const last = live.p[live.p.length - 1];
       if (Math.hypot(x - last[0], y - last[1]) < 0.005) return;
       live.p.push([r3(x), r3(y)]);
