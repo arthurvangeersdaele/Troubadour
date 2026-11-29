@@ -1015,18 +1015,23 @@ function quality(ab,x16,F,dur,r){
   const health=wavg([[H.clip,3],[H.head,1],[H.band,3],[H.noise,2],[H.hum,1],[H.clicks,2],[H.dc,.5],[H.phase,1]]);
   const healthAmb=wavg([[H.clip,3],[H.head,1],[H.band,3],[H.hum,1],[H.clicks,2],[H.dc,.5],[H.phase,1]]);
   const M={len:kp(dur,120,30),lyrics:h==='voi'?(r.sure?0:30):100,steady:lra==null?null:lra<4?kp(lra,4,0):kp(lra,12,18),plr:kp(plr,9,5),seam:kp(seam,3,12)};
-  const A={len:kp(dur,180,30),steady:kp(sd3,2,6),stick:kp(trMin,1,6),words:h==='voi'?0:100,music:h==='mus'?(r.sure?0:40):100,seam:kp(seam,1.5,6)};
+  const A={len:kp(dur,180,30),steady:kp(sd3,2,6),stick:kp(trMin,1,6),words:h==='voi'?0:100,music:h==='mus'?(r.sure?0:40):100,seam:kp(seam,1.5,6),act:kp(F.actF,.97,.6),gentle:kp(F.lvl,-30,-12)};
   const E={fires:kp(lead,.05,.4),one:ons<=3?100:kp(ons,3,6),len:dur==null?null:dur<.3?kp(dur,.3,.05):kp(dur,8,30),clean:kp(clean,30,12),ending:endLvl==null?null:kp(-endLvl,40,12),punch:kp(plr,10,5),tail:kp(tail,.5,3)};
   const cap=v=>v==null?null:gateFail?Math.min(40,v):v;
   const fit={
     music:cap(wavg([[M.len,3],[M.lyrics,3],[M.steady,2],[M.plr,1],[M.seam,1]])),
-    ambience:cap(wavg([[A.len,2],[A.steady,3],[A.stick,3],[A.words,2],[A.music,2],[A.seam,2]])),
+    ambience:cap(ambFit(A)),
     events:cap(wavg([[E.fires,3],[E.one,3],[E.len,2],[E.clean,2],[E.ending,1],[E.punch,1],[E.tail,.5]]))
   };
   return {health,healthAmb,gateFail,fit,H,M,A,E,facts:{cutoff:cutoff&&Math.round(cutoff),peakDb:+peakDb.toFixed(1),lra:lra&&+lra.toFixed(1),sd3:sd3&&+sd3.toFixed(1),trMin:+trMin.toFixed(1),lead,onsets:ons,fake,sr,ch:ab.numberOfChannels,part:!whole}};
 }
+/* Ambiance weights tuned on the troubadour's first 64 marks (29 Nov 2026): agreement 0.29 with the doc's first
+   weights, 0.39 with these. Never silent (act) and not loud (gentle) follow the ear best; what sticks out and music
+   heard in it hardly at all. */
+const AMB_W={len:2,steady:2,stick:1,words:2,music:.5,seam:1,act:3,gentle:1};
+function ambFit(A){return wavg(Object.entries(AMB_W).map(([k,w])=>[A[k],w]))}
 const ROW_OF={mus:'music',amb:'ambience',sfx:'events'};
-const QL={clip:'clipping',head:'headroom',band:'bandwidth',noise:'noise',hum:'hum',clicks:'clicks',dc:'DC offset',phase:'phase',len:'length',lyrics:'voices',steady:'steady level',plr:'dynamics',seam:'loop seam',stick:'sounds that stick out',words:'words',music:'music in it',fires:'starts at once',one:'one event',clean:'clean ground',ending:'clean ending',punch:'punch',tail:'dead tail'};
+const QL={clip:'clipping',head:'headroom',band:'bandwidth',noise:'noise',hum:'hum',clicks:'clicks',dc:'DC offset',phase:'phase',len:'length',lyrics:'voices',steady:'steady level',plr:'dynamics',seam:'loop seam',act:'never silent',gentle:'not loud',stick:'sounds that stick out',words:'words',music:'music in it',fires:'starts at once',one:'one event',clean:'clean ground',ending:'clean ending',punch:'punch',tail:'dead tail'};
 function weakest(o){return Object.entries(o).filter(([,v])=>v!=null&&v<60).sort((a,b)=>a[1]-b[1]).slice(0,3).map(([k,v])=>`${QL[k]} ${v}`).join(', ')}
 function qBadges(it,row){
   const q=it.an&&it.an.state==='ok'&&it.an.q;if(!q)return '';
@@ -1927,13 +1932,14 @@ function calMark(m){
   const x=calSt.pool[calSt.i];if(!x)return;const it=x.it;
   if(m&&fitOf(it,calSt.row)==null)return;
   if(m){const a=it.an&&it.an.state==='ok'?it.an:null;
-    CAL[it.url]={row:calSt.row,mark:m,title:it.title,src:it.src,q:x.q,dur:it.dur,type:it.type||'',heard:a?a.type:'',fit:a&&a.q?a.q.fit[calSt.row]:null,health:a&&a.q?(calSt.row==='ambience'?a.q.healthAmb:a.q.health):null,kpi:a&&a.q?{...a.q.H,...(calSt.row==='music'?a.q.M:calSt.row==='ambience'?a.q.A:a.q.E)}:null,facts:a&&a.q?a.q.facts:null,F:a?a.F:null,at:Date.now()};
+    CAL[it.url]={row:calSt.row,mark:m,title:it.title,src:it.src,q:x.q,dur:it.dur,type:it.type||'',heard:a?a.type:'',fit:a&&a.q?a.q.fit[calSt.row]:null,health:a&&a.q?(calSt.row==='ambience'?a.q.healthAmb:a.q.health):null,kpi:a&&a.q?{...a.q.H,...(calSt.row==='music'?a.q.M:calSt.row==='ambience'?a.q.A:a.q.E)}:null,facts:a&&a.q?a.q.facts:null,capped:!!(a&&a.q&&a.q.gateFail),F:a?a.F:null,at:Date.now()};
     store.set('calib',CAL)}
   audio.pause();calSt.i++;calKinds();calShow();
 }
 function calResults(){
   const row=calSt.row;if(!row){$('#calRes').innerHTML='';return}
-  const ms=calMarks(row).filter(c=>c.fit!=null);const rho=spearman(ms.map(c=>c.mark),ms.map(c=>c.fit));
+  const ms=calMarks(row).filter(c=>c.fit!=null).map(c=>{if(row!=='ambience'||!c.kpi||!c.F)return c;
+    const A={...c.kpi,act:kp(c.F.actF,.97,.6),gentle:kp(c.F.lvl,-30,-12)},f=ambFit(A);return {...c,kpi:A,fit:c.health!=null&&c.fit<=40&&f>40&&c.capped?40:f}});const rho=spearman(ms.map(c=>c.mark),ms.map(c=>c.fit));
   const keys=[...new Set(ms.flatMap(c=>c.kpi?Object.keys(c.kpi):[]))];
   const rows=keys.map(k=>{const l=ms.filter(c=>c.kpi&&c.kpi[k]!=null);return [k,spearman(l.map(c=>c.mark),l.map(c=>c.kpi[k])),l.length]}).filter(r=>r[1]!=null).sort((a,b)=>b[1]-a[1]);
   const f=v=>v==null?'–':v.toFixed(2);
