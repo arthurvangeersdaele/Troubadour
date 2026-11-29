@@ -1,5 +1,6 @@
 package com.troubadour.app.troubadour
 
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.InputStream
@@ -17,6 +18,8 @@ class UnpackedStory(val story: TroubadourStory, val dir: File) {
 /** Reads and writes .troubadour archives (a ZIP with story.json and the audio, stored entries). */
 object TroubadourArchive {
     private const val STORY_JSON = "story.json"
+    private const val PACK_JSON = "pack.json"
+    private val PACK_KINDS = setOf("music", "ambience", "events", "soundbox")
 
     /** Unpacks a .troubadour stream into [dir], which is emptied first. Call off the main thread. */
     fun unpack(input: InputStream, dir: File): UnpackedStory {
@@ -24,6 +27,7 @@ object TroubadourArchive {
         dir.mkdirs()
         val root = dir.canonicalPath + File.separator
         var storyJson: String? = null
+        var packJson: String? = null
         ZipInputStream(input.buffered()).use { zip ->
             while (true) {
                 val entry = zip.nextEntry ?: break
@@ -32,18 +36,53 @@ object TroubadourArchive {
                     storyJson = zip.readBytes().toString(Charsets.UTF_8)
                     continue
                 }
+                if (entry.name == PACK_JSON) {
+                    packJson = zip.readBytes().toString(Charsets.UTF_8)
+                    continue
+                }
                 val target = File(dir, entry.name).canonicalFile
                 if (!target.path.startsWith(root)) throw TroubadourFormatException("Unsafe path in the archive: ${entry.name}")
                 target.parentFile?.mkdirs()
                 target.outputStream().use { zip.copyTo(it) }
             }
         }
-        val json = storyJson ?: throw TroubadourFormatException("This .troubadour file has no story.json.")
-        val story = TroubadourStory.fromJson(JSONObject(json))
+        val storyObject = storyJson?.let { JSONObject(it) }
+            ?: packJson?.let { packToStory(JSONObject(it)) }
+            ?: throw TroubadourFormatException("This file is neither a .troubadour nor a sound pack: it has no story.json or pack.json.")
+        val story = TroubadourStory.fromJson(storyObject)
         story.allSounds().forEach {
             if (!File(dir, it.file).isFile) throw TroubadourFormatException("Missing sound in the archive: ${it.file}")
         }
         return UnpackedStory(story, dir)
+    }
+
+    /** A sound pack (pack.json, TROUBADOUR_FORMAT.md "Sound packs") opens as a tale of one chapter named after the
+     *  pack, each sound in its row; sounds of the soundbox kind go to the tale's soundbox. */
+    fun packToStory(pack: JSONObject): JSONObject {
+        if (pack.optString("format") != "troubadour-pack") throw TroubadourFormatException("pack.json is not a Troubadour sound pack.")
+        val version = pack.optInt("version", -1)
+        if (version != 1) throw TroubadourFormatException("This sound pack uses version $version, which this app does not know yet.")
+        val title = pack.optString("title").trim().ifBlank { "Sound pack" }
+        val rows = mapOf("music" to JSONArray(), "ambience" to JSONArray(), "events" to JSONArray())
+        val soundbox = JSONArray()
+        val sounds = pack.optJSONArray("sounds") ?: JSONArray()
+        for (i in 0 until sounds.length()) {
+            val s = sounds.optJSONObject(i) ?: continue
+            if (s.optString("file").isBlank()) continue
+            val kind = s.optString("kind").takeIf { it in PACK_KINDS } ?: "events"
+            val sound = JSONObject(s.toString()).apply { remove("kind") }
+            if (kind == "soundbox") soundbox.put(sound) else rows.getValue(kind).put(sound)
+        }
+        val chapter = JSONObject().put("title", title)
+        rows.forEach { (k, v) -> chapter.put(k, v) }
+        return JSONObject()
+            .put("format", "troubadour").put("version", 2)
+            .put("id", pack.optString("id")).put("revision", 1)
+            .put("bard", pack.optString("bard")).put("title", title)
+            .put("description", pack.optString("description"))
+            .put("created", pack.optString("created"))
+            .put("chapters", JSONArray().put(chapter))
+            .put("soundbox", soundbox)
     }
 
     /** Writes [story] and its sounds as a .troubadour archive. Call off the main thread. */

@@ -131,6 +131,48 @@ The story's own `extra` may carry `"cover": { "kind": "book", "tint": "amb", "co
 
 The Recueil's sound library relies on stored entries: a sound's bytes are one contiguous range of the `.troubadour` file, which the Story builder downloads on its own. Deflated entries still work, they are inflated after download.
 
+## Sound packs
+
+A **sound pack** is a plain `.zip` of sounds for Troubadour, without chapters: the Sound finder (`docs/sound-finder/`) writes one, and every reader of `.troubadour` files also opens it. It is the same container as above (stored entries, UTF-8 names), with `pack.json` first instead of `story.json`:
+
+```
+261129_the-tavern.zip
+├── pack.json
+├── music/01-the-drunken-lute.mp3
+├── ambiances/01-busy-inn-evening.mp3
+├── events/01-tankards-clink.mp3
+└── soundbox/01-gold-pouch.mp3
+```
+
+```json
+{
+  "format": "troubadour-pack",
+  "version": 1,
+  "id": "0d6f3a8e-3b0a-4c47-9d7e-2b1f0f8b6a51",
+  "title": "The tavern",
+  "bard": "Forgotten Troubadour",
+  "created": "2026-11-29T10:12:00Z",
+  "generator": "Troubadour sound finder (web)",
+  "sounds": [
+    {
+      "name": "The Drunken Lute",
+      "file": "music/01-the-drunken-lute.mp3",
+      "kind": "music",
+      "loop": "infinite",
+      "volume": 0.75,
+      "duration": 184.2,
+      "sound": { "id": "9f2c41d07a3be511", "origin": [{ "title": "The Drunken Lute", "url": "https://…", "author": "…", "licence": "CC BY 4.0" }], "brought": { "troubadour": "Forgotten Troubadour", "tale": "The tavern", "date": "2026-11-29" } }
+    }
+  ]
+}
+```
+
+- `kind` is `music`, `ambience`, `events` or `soundbox`; a missing or unknown kind reads as `events`.
+- Every other key of a sound is the same as in `story.json`, `sound` block included: a pack never loses where a sound comes from.
+- `id` is a UUID of the pack; `bard`, `created`, `generator` and `description` are optional.
+
+**Reading.** A reader opens a pack as a tale of one chapter titled after the pack, each sound in the row of its kind, the `soundbox` kind in the tale's soundbox, `revision` 1. From then on it is an ordinary tale: the troubadour renames, splits into chapters and exports it as a `.troubadour`. Readers: `docs/troupe/troubadour-format.js` (`Troubadour.packToStory`, used by the web player, the Story builder, Troubadour for iPhone, Ballade and Map) and `TroubadourArchive.packToStory` on Android.
+
 ## Versioning a story
 
 Every tool that writes a `.troubadour` file (web Story builder, Android app, Troubadour for iPhone) does the same thing when it rhythms:

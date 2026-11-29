@@ -236,11 +236,30 @@
     return { blob, story, fileName: `${slug(story.title, 'story')}.troubadour` };
   }
 
-  /** Reads a .troubadour file (format 1 or 2). onProgress(done, total) is called as sounds are read. */
+  /** A sound pack (pack.json, TROUBADOUR_FORMAT.md "Sound packs") opens as a tale of one chapter named after the
+   *  pack, each sound in its row; sounds of the soundbox kind go to the tale's soundbox. */
+  const PACK_KINDS = ['music', 'ambience', 'events', 'soundbox'];
+  function packToStory(pack) {
+    if (!pack || pack.format !== 'troubadour-pack') throw new Error('pack.json is not a Troubadour sound pack.');
+    if (pack.version !== 1) throw new Error(`This sound pack uses version ${pack.version}, which this app does not know yet.`);
+    const title = String(pack.title || '').trim() || 'Sound pack';
+    const ch = { title, music: [], ambience: [], events: [] }, soundbox = [];
+    for (const s of pack.sounds || []) {
+      if (!s || !s.file) continue;
+      const kind = PACK_KINDS.includes(s.kind) ? s.kind : 'events';
+      const { kind: _k, ...sound } = s;
+      (kind === 'soundbox' ? soundbox : ch[kind]).push(sound);
+    }
+    return { format: 'troubadour', version: 2, id: pack.id, revision: 1, bard: pack.bard || '', title, description: pack.description || '', created: pack.created, chapters: [ch], soundbox };
+  }
+
+  /** Reads a .troubadour file (format 1 or 2), or a sound pack. onProgress(done, total) is called as sounds are read. */
   async function unpack(file, onProgress) {
     const files = await readZip(file);
-    if (!files.has('story.json')) throw new Error('This .troubadour file has no story.json.');
-    const story = JSON.parse(await (await files.get('story.json')()).text());
+    let story;
+    if (files.has('story.json')) story = JSON.parse(await (await files.get('story.json')()).text());
+    else if (files.has('pack.json')) story = packToStory(JSON.parse(await (await files.get('pack.json')()).text()));
+    else throw new Error('This file is neither a .troubadour nor a sound pack: it has no story.json or pack.json.');
     // Files forged before the rename say "bardic": they read the same.
     if (story.format !== 'troubadour' && story.format !== 'bardic') throw new Error('story.json is not a Troubadour story.');
     if (story.version !== 1 && story.version !== 2) throw new Error(`This file uses format version ${story.version}, which this builder does not know yet.`);
@@ -310,5 +329,5 @@
     return `${mb < 10 ? mb.toFixed(1) : Math.round(mb)} MB`;
   }
 
-  global.Troubadour = { soundId, ZONES, LOOPS, SHARE_LIMIT, FORMAT_VERSION, pack, unpack, validate, isAudio, formatSize, slug, bardName, FORGOTTEN, writeZip, readZip, uuid };
+  global.Troubadour = { packToStory, soundId, ZONES, LOOPS, SHARE_LIMIT, FORMAT_VERSION, pack, unpack, validate, isAudio, formatSize, slug, bardName, FORGOTTEN, writeZip, readZip, uuid };
 })(window);
