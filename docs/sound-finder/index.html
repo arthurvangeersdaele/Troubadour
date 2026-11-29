@@ -302,12 +302,31 @@ body.cart-open .cartbtn{visibility:hidden}
 .cartlinks .danger{color:var(--danger)}
 .citem{grid-template-columns:40px minmax(0,1fr) auto;padding:8px 10px}
 .citem .pb{width:40px;height:40px}
-.citem.z-music{box-shadow:inset 3px 0 0 var(--music)}.citem.z-ambience{box-shadow:inset 3px 0 0 var(--amb)}.citem.z-events{box-shadow:inset 3px 0 0 var(--evt)}.citem.z-soundbox{box-shadow:inset 3px 0 0 var(--accent)}
+.citem.z-music{box-shadow:inset 3px 0 0 var(--music)}.citem.z-ambience{box-shadow:inset 3px 0 0 var(--amb)}.citem.z-events{box-shadow:inset 3px 0 0 var(--evt)}.citem.z-soundbox{box-shadow:inset 3px 0 0 var(--blue,#2F8BFF)}
 .cctl{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .cctl select{height:32px;font-size:16px}
 .citem .warn{grid-column:1/-1;color:var(--evt);font-size:13px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .cdetails{margin-top:18px}
 .cdetails .fields{grid-template-columns:minmax(0,1fr)}
+/* Your own sounds: the four tiles of the Map builder, to click or to drop files on. Files dragged over the page
+   open the pack and turn it into four big zones (computer only). */
+.own{margin-top:18px}
+.own .ad-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ad-z{height:58px;display:grid;justify-items:center;align-content:center;gap:4px;border-radius:12px;border:1.5px dashed var(--z);background:color-mix(in srgb,var(--z) 10%,transparent);color:var(--z);font:600 13px var(--font-ui);cursor:pointer}
+.ad-z svg{width:20px;height:20px}
+.ad-z:hover,.ad-z.hot{background:color-mix(in srgb,var(--z) 24%,transparent);border-style:solid}
+.ad-z:focus-visible{outline:2px solid var(--z);outline-offset:2px}
+.own .ad-hint{margin:8px 2px 0;text-align:center;font-size:12px;color:var(--muted)}
+.cdrop{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;gap:10px;padding:max(14px,env(safe-area-inset-top)) 20px 20px;background:var(--bar)}
+.cdrop[hidden]{display:none}
+.cdrop h3{margin:2px 2px 4px;font:600 22px/1.2 var(--font-title)}
+.dr-z{flex:1;min-height:64px;display:flex;align-items:center;gap:14px;padding:0 18px;border-radius:12px;border:1.5px dashed var(--z);background:color-mix(in srgb,var(--z) 10%,transparent);color:var(--z);transition:background .12s,box-shadow .12s}
+.dr-z svg{width:30px;height:30px;flex:none;pointer-events:none}
+.dr-z .dr-t{display:grid;gap:2px;pointer-events:none}
+.dr-z b{font:600 18px var(--font-ui)}
+.dr-z small{font-size:13px;color:var(--muted)}
+.dr-z.hot{background:color-mix(in srgb,var(--z) 28%,transparent);border-style:solid;box-shadow:0 0 0 3px color-mix(in srgb,var(--z) 30%,transparent)}
+.cdrop .dr-hint{margin:2px;text-align:center;font-size:13px;color:var(--muted)}
 .cempty{text-align:center;padding:40px 10px;color:var(--muted)}
 .cempty svg{width:44px;height:44px;color:var(--line);margin-bottom:8px}
 .cempty .row-btns{justify-content:center}
@@ -418,6 +437,7 @@ body.cart-open .cartbtn{visibility:hidden}
   <div class="dhead"><div><h2 id="cartTitle">Your pack</h2><p id="cartSub"></p></div><button class="ico" id="cartClose" type="button" aria-label="Close the pack"></button></div>
   <div class="kscroll">
     <div id="stoList"></div>
+    <div class="own" id="own"><div class="label">Add your own sounds</div><div class="ad-grid" id="adGrid"></div><p class="ad-hint" id="adHint">Click to browse, or drop files</p><input type="file" id="ownFiles" multiple accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac,.opus" hidden></div>
     <div class="cdetails" id="cartDetails">
       <div class="label">Details</div>
       <div class="fields">
@@ -428,11 +448,12 @@ body.cart-open .cartbtn{visibility:hidden}
       <p class="note" style="margin-top:12px">The pack is one <em class="ext">.zip</em> that every Troubadour app opens, on the web, iPhone and Android, with each sound in its row and its credits.</p>
     </div>
   </div>
+  <div class="cdrop" id="cdrop" hidden></div>
   <div class="cartfoot" id="cartFoot">
     <div class="cartsum" id="cartSum"></div>
     <button class="btn primary" id="export" type="button">Export the sound pack</button>
     <p id="expMsg" class="note" style="margin:0"></p>
-    <div class="cartlinks"><button type="button" id="cartMore">Keep browsing</button><label style="cursor:pointer"><button type="button" tabindex="-1" style="pointer-events:none">Add files from your device</button><input type="file" id="ownFiles" multiple accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac,.opus" hidden></label><button type="button" id="cpCred">Copy the credits</button><button type="button" id="exCsv">Credits as CSV</button><button type="button" class="danger" id="clrFav">Empty the pack</button></div>
+    <div class="cartlinks"><button type="button" id="cartMore">Keep browsing</button><button type="button" id="cpCred">Copy the credits</button><button type="button" id="exCsv">Credits as CSV</button><button type="button" class="danger" id="clrFav">Empty the pack</button></div>
   </div>
 </aside>
 <div class="scrim" id="kitScrim"></div>
@@ -1548,7 +1569,7 @@ function renderXl(){
 }
 const fileDur=f=>new Promise(res=>{const a=new Audio(),u=URL.createObjectURL(f);const done=d=>{URL.revokeObjectURL(u);res(isFinite(d)&&d>0?d:null)};
   a.preload='metadata';a.onloadedmetadata=()=>done(a.duration);a.onerror=()=>done(null);setTimeout(()=>done(null),4000);a.src=u});
-async function addFiles(files,x){
+async function addFiles(files,x,force){
   let n=0,last='';
   for(const file of files){
     if(!/^audio\//.test(file.type)&&!/\.(mp3|ogg|oga|opus|wav|flac|m4a|aac)$/i.test(file.name))continue;
@@ -1558,14 +1579,51 @@ async function addFiles(files,x){
     const it={uid:key,title,creator:x?x.n:'',src:x?x.n:'Your device',lic:x?x.l:'Unknown licence',page:x?x.u:'',url:null,blobKey:key,attached:true,needsFile:false,ext:extOf(file.name),dur,kw:x?x.d:''};
     let row=x?xlRow(x.k):(dur&&dur>60?'ambience':'events');
     if(x&&x.k.length>1&&dur)row=dur<30?'events':x.k.includes('m')&&!x.k.includes('a')?'music':row;
+    if(force)row=force;
     if(addToPack(it,row)){n++;last=title}
   }
-  if(!n){toast('No audio file there. Unzip a pack first, then add its files.');return}
+  if(!n){toast(files.length?'No new audio file there. Unzip a pack first, then add its files.':'No file.');return}
   savePack();added(n>1?`from ${x?x.n:'your device'}`:last,n);if(cartOpen())renderPack();
 }
 $('#xlf').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;xlKind=b.dataset.k;renderXl()});
 $('#xlg').addEventListener('change',e=>{const i=e.target.dataset.x;if(i==null)return;addFiles([...e.target.files],XLIBS[+i]);e.target.value=''});
-$('#ownFiles').addEventListener('change',e=>{addFiles([...e.target.files],null);e.target.value=''});
+const ADD_ICON={
+  music:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5.5l11-2.5v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>',
+  ambience:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M3 9c3-3 6 3 9 0s6-3 9 0"/><path d="M3 15c3-3 6 3 9 0s6-3 9 0"/></svg>',
+  events:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
+  soundbox:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>'};
+// [row, label, colour, how it plays in Troubadour]: the same four kinds as the Map builder.
+const ADD_KINDS=[['music','Music','var(--music)','Plays behind the scene'],['ambience','Ambiances','var(--amb)','Loops while it is heard'],['events','Events','var(--evt)','Comes back at random'],['soundbox','Soundbox','var(--blue,#2F8BFF)','Played by hand, at any time']];
+let ownRow='events';
+$('#adGrid').innerHTML=ADD_KINDS.map(([k,l,c])=>`<button class="ad-z" type="button" data-kind="${k}" style="--z:${c}" title="Add ${l.toLowerCase()} from your device">${ADD_ICON[k]}<span>${l}</span></button>`).join('');
+$('#adGrid').addEventListener('click',e=>{const b=e.target.closest('.ad-z');if(!b)return;ownRow=b.dataset.kind;$('#ownFiles').click()});
+$('#ownFiles').addEventListener('change',e=>{addFiles([...e.target.files],null,ownRow);e.target.value=''});
+/* Files dragged over the page (a computer): the pack opens as four zones; a tile of the tray takes them too. */
+const hasFiles=e=>!!(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'));
+let dropOn=false,dropT=0,dropOpened=false;
+function startDrop(){
+  if(dropOn)return;dropOn=true;
+  if(!cartOpen()){dropOpened=true;openCart()}
+  const box=$('#cdrop');
+  box.innerHTML=`<h3>Add to your pack</h3>${ADD_KINDS.map(([k,l,c,how])=>`<div class="dr-z" data-kind="${k}" style="--z:${c}">${ADD_ICON[k]}<span class="dr-t"><b>${l}</b><small>${how}</small></span></div>`).join('')}<p class="dr-hint">Drop the files on the kind they are.</p>`;
+  box.hidden=false;
+}
+function endDrop(keep){
+  clearTimeout(dropT);if(!dropOn)return;dropOn=false;$('#cdrop').hidden=true;
+  if(dropOpened&&!keep)closeCart();dropOpened=false;
+}
+document.addEventListener('dragover',e=>{
+  if(!hasFiles(e)||(dlg&&dlg.open))return;e.preventDefault();startDrop();
+  clearTimeout(dropT);dropT=setTimeout(()=>endDrop(),160);
+  const z=e.target.closest&&e.target.closest('.dr-z');
+  $('#cdrop').querySelectorAll('.dr-z').forEach(x=>x.classList.toggle('hot',x===z));
+  e.dataTransfer.dropEffect=z?'copy':'none';
+});
+document.addEventListener('drop',e=>{
+  if(!hasFiles(e))return;e.preventDefault();
+  const z=e.target.closest&&e.target.closest('.dr-z'),files=[...e.dataTransfer.files];
+  endDrop(!!z);if(z)addFiles(files,null,z.dataset.kind);
+});
 $('#q').addEventListener('input',()=>{clearTimeout(renderXl.t);renderXl.t=setTimeout(renderXl,300)});
 renderXl();
 $('#cartBtn').addEventListener('click',openCart);$('#cartClose').addEventListener('click',closeCart);$('#cartScrim').addEventListener('click',closeCart);$('#cartMore').addEventListener('click',closeCart);
