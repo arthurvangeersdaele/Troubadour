@@ -353,6 +353,22 @@ body.cart-open .cartbtn{visibility:hidden}
 .dr-z small{font-size:13px;color:var(--muted)}
 .dr-z.hot{background:color-mix(in srgb,var(--z) 28%,transparent);border-style:solid;box-shadow:0 0 0 3px color-mix(in srgb,var(--z) 30%,transparent)}
 .cdrop .dr-hint{margin:2px;text-align:center;font-size:13px;color:var(--muted)}
+/* Rate by ear (#rate): the troubadour's marks against the Fit score (KPI doc, section 3). */
+.cal{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;padding:max(12px,env(safe-area-inset-top)) 16px 24px}
+.cal[hidden]{display:none}
+.calbox{max-width:640px;margin:0 auto;display:grid;gap:14px}
+.calhead{display:flex;align-items:center;justify-content:space-between}
+.calhead h2{margin:0;font:700 26px/1.1 var(--font-title);letter-spacing:.4px}
+.calkinds{display:flex;gap:6px;flex-wrap:wrap}
+.calkinds button{height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font:600 15px var(--font-ui);cursor:pointer;white-space:nowrap}
+.calkinds button[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.calkinds small{color:var(--muted);font-weight:500;margin-left:6px;font-variant-numeric:tabular-nums}
+.calmarks{display:grid;grid-template-columns:repeat(3,1fr) auto;gap:8px}
+.calmarks .btn{height:52px;justify-content:center;font-size:16px}
+.calprog{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.calprog i{display:block;height:100%;background:var(--accent)}
+.calres table{width:100%;border-collapse:collapse;font-size:14px}
+.calres td,.calres th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;font-variant-numeric:tabular-nums}
+.calres th{color:var(--muted);font-weight:600;font-size:13px}
 .cempty{text-align:center;padding:40px 10px;color:var(--muted)}
 .cempty svg{width:44px;height:44px;color:var(--line);margin-bottom:8px}
 .cempty .row-btns{justify-content:center}
@@ -453,7 +469,16 @@ body.cart-open .cartbtn{visibility:hidden}
   </section>
 </main>
 
-<footer>Sounds come from Openverse, Freesound, Jamendo, Incompetech, SFXMint, Wikimedia Commons, Internet Archive, Europeana, NASA and xeno-canto, each under its own licence: check it on the original page before you share a tale. Cut parts are encoded with LAME (lamejs, LGPL, lame.sourceforge.net).</footer>
+<section class="cal" id="cal" hidden aria-labelledby="calTitle">
+  <div class="calbox">
+    <div class="calhead"><h2 id="calTitle">Rate by ear</h2><button class="ico" type="button" id="calClose" aria-label="Close"></button></div>
+    <p class="note" id="calIntro">Listen, then say how well each sound would work at your table in its row. Your marks tune the Fit score: about 50 per kind is enough. Keys: <kbd>1</kbd> good, <kbd>2</kbd> fair, <kbd>3</kbd> bad, <kbd>S</kbd> skip, <kbd>space</kbd> play.</p>
+    <div class="calkinds" id="calKinds"></div>
+    <div id="calStage"></div>
+    <div class="calres" id="calRes"></div>
+  </div>
+</section>
+<footer>Sounds come from Openverse, Freesound, Jamendo, Incompetech, SFXMint, Wikimedia Commons, Internet Archive, Europeana, NASA and xeno-canto, each under its own licence: check it on the original page before you share a tale. Cut parts are encoded with LAME (lamejs, LGPL, lame.sourceforge.net). <a href="#rate">Rate sounds by ear</a> to tune the quality scores.</footer>
 
 <button class="cartbtn" id="cartBtn" type="button" aria-label="Open your pack, 0 sounds"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 8.8V2.55L16 1.3v6.5"/><circle cx="9.25" cy="8.8" r="1.3"/><circle cx="14.75" cy="7.8" r="1.3"/><path d="M4 14h16v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 14l-1.5-2.5M20 14l1.5-2.5M10 17.5h4"/></svg><span class="hide-s">Pack</span><span class="cnt" id="cartCount">0</span></button>
 <div class="cartpop" id="cartPop" role="status" aria-live="polite"></div>
@@ -1022,7 +1047,7 @@ async function analyse(it){
     it.an={state:'ok',...r};
     if(it.url){anCache[it.url]=r;const ks=Object.keys(anCache);if(ks.length>800)delete anCache[ks[0]];store.set('anCache',anCache)}}
   catch(e){it.an={state:'err',msg:/fetch|network|cors|failed|load/i.test(e.message)?'the library does not let this page listen':e.message}}
-  savePackItem(it);refresh(it);if(st.kit)kitHeard(it);
+  savePackItem(it);refresh(it);if(st.kit)kitHeard(it);calHeard(it);
   if($('#typ').value!=='all'||$('#nv').checked)scheduleRender();
 }
 const anQueue=[];let anBusy=0;
@@ -1861,6 +1886,77 @@ document.addEventListener('drop',e=>{
 });
 $('#q').addEventListener('input',()=>{clearTimeout(renderXl.t);renderXl.t=setTimeout(renderXl,300)});
 renderXl();
+/* ---------- Rate by ear ----------
+   Pools about 60 sounds per row from the kits' searches, plays them one by one, keeps the troubadour's mark (good 3,
+   fair 2, bad 1) with every KPI measured, and shows how far the Fit score agrees (Spearman), KPI by KPI. */
+const CAL=store.get('calib',{}),calSt={row:null,pool:[],i:0,busy:false};
+function spearman(xs,ys){const n=xs.length;if(n<5)return null;
+  const rk=a=>{const o=a.map((v,i)=>[v,i]).sort((x,y)=>x[0]-y[0]),r=new Array(n);for(let i=0;i<n;){let j=i;while(j+1<n&&o[j+1][0]===o[i][0])j++;for(let k=i;k<=j;k++)r[o[k][1]]=(i+j)/2;i=j+1}return r};
+  const a=rk(xs),b=rk(ys),ma=a.reduce((x,y)=>x+y,0)/n,mb=b.reduce((x,y)=>x+y,0)/n;let c=0,va=0,vb=0;
+  for(let i=0;i<n;i++){c+=(a[i]-ma)*(b[i]-mb);va+=(a[i]-ma)**2;vb+=(b[i]-mb)**2}return va&&vb?c/Math.sqrt(va*vb):null}
+const calMarks=row=>Object.values(CAL).filter(c=>c.row===row&&c.fit!=null);
+function calKinds(){$('#calKinds').innerHTML=['music','ambience','events'].map(r=>`<button type="button" data-row="${r}" aria-pressed="${calSt.row===r}">${ROWS[r]}<small>${calMarks(r).length}/50</small></button>`).join('')}
+async function calStart(row){
+  calSt.row=row;calSt.pool=[];calSt.i=0;calKinds();$('#calStage').innerHTML='<p class="note">Gathering sounds from the kits’ searches…</p>';
+  const seen=new Set(),all=[];
+  await Promise.all(KITS.flatMap(k=>k.slots.filter(([r])=>r===row).map(([r,q])=>q)).map(async q=>{
+    const got=[];await Promise.all(kitLibs(row).map(async sx=>{try{const r=await SRC[sx].search({raw:q,en:''},1,keyOf(sx));mergeInto(got,seen,r.items,sx)}catch(e){}}));
+    // A spread, not only the best: the first two, a middle one and a late one of each search.
+    const pick=[0,1,Math.floor(got.length/2),got.length-1].filter((v,i,a)=>v>=0&&a.indexOf(v)===i).map(i=>got[i]).filter(Boolean);
+    all.push(...pick.map(it=>({it,q})))}));
+  if(calSt.row!==row)return;
+  calSt.pool=all.filter(x=>x.it.url&&!CAL[x.it.url]).sort(()=>Math.random()-.5);
+  calSt.pool.slice(0,4).forEach(x=>queueAnalyse([x.it]));calShow();
+}
+function calShow(){
+  const x=calSt.pool[calSt.i],done=calMarks(calSt.row).length;
+  if(!x){$('#calStage').innerHTML=`<p class="note">No more sounds in this pool. ${done<50?'Open the kind again for a new pool.':''}</p>`;calResults();return}
+  calSt.pool.slice(calSt.i+1,calSt.i+4).forEach(y=>queueAnalyse([y.it]));
+  const it=x.it,fit=fitOf(it,calSt.row);
+  // A sound the page cannot hear would not count: it is passed over.
+  if(it.an&&it.an.state==='err'){calSt.i++;return calShow()}
+  if(!it.an)queueAnalyse([it]);const wait=fit==null;
+  $('#calStage').innerHTML=`<div class="calprog"><i style="width:${Math.min(100,done/50*100)}%"></i></div>
+    <div id="calCard">${card(it,{row:calSt.row})}</div>
+    <p class="note" style="margin:0">Searched for “${esc(x.q)}”, for the ${ROWS[calSt.row].toLowerCase()} row. ${wait?'The page is measuring it, the marks open in a moment.':'Measured. Its scores stay hidden until you mark it.'}</p>
+    <div class="calmarks"><button class="btn" data-m="3"${wait?' disabled':''}>1 · Good</button><button class="btn" data-m="2"${wait?' disabled':''}>2 · Fair</button><button class="btn" data-m="1"${wait?' disabled':''}>3 · Bad</button><button class="btn" data-m="0">Skip</button></div>`;
+  $('#calCard .badge.q')&&$('#calCard').querySelectorAll('.badge.q').forEach(b=>b.remove());
+  if(calSt.played!==it){calSt.played=it;play(it)}calResults();
+}
+function calMark(m){
+  const x=calSt.pool[calSt.i];if(!x)return;const it=x.it;
+  if(m&&fitOf(it,calSt.row)==null)return;
+  if(m){const a=it.an&&it.an.state==='ok'?it.an:null;
+    CAL[it.url]={row:calSt.row,mark:m,title:it.title,src:it.src,q:x.q,dur:it.dur,type:it.type||'',heard:a?a.type:'',fit:a&&a.q?a.q.fit[calSt.row]:null,health:a&&a.q?(calSt.row==='ambience'?a.q.healthAmb:a.q.health):null,kpi:a&&a.q?{...a.q.H,...(calSt.row==='music'?a.q.M:calSt.row==='ambience'?a.q.A:a.q.E)}:null,facts:a&&a.q?a.q.facts:null,F:a?a.F:null,at:Date.now()};
+    store.set('calib',CAL)}
+  audio.pause();calSt.i++;calKinds();calShow();
+}
+function calResults(){
+  const row=calSt.row;if(!row){$('#calRes').innerHTML='';return}
+  const ms=calMarks(row).filter(c=>c.fit!=null);const rho=spearman(ms.map(c=>c.mark),ms.map(c=>c.fit));
+  const keys=[...new Set(ms.flatMap(c=>c.kpi?Object.keys(c.kpi):[]))];
+  const rows=keys.map(k=>{const l=ms.filter(c=>c.kpi&&c.kpi[k]!=null);return [k,spearman(l.map(c=>c.mark),l.map(c=>c.kpi[k])),l.length]}).filter(r=>r[1]!=null).sort((a,b)=>b[1]-a[1]);
+  const f=v=>v==null?'–':v.toFixed(2);
+  $('#calRes').innerHTML=`<div class="label">Agreement, ${ROWS[row].toLowerCase()}</div>
+    <p style="margin:4px 0 8px">${ms.length} marked sounds the page could hear. Fit against your ear: <b>${f(rho)}</b> ${rho==null?'(needs 5 marks)':rho>=.6?'(the goal of 0.6 is reached)':'(the goal is 0.6)'}.</p>
+    ${rows.length?`<table><tr><th>Measure</th><th>Agreement</th><th>Sounds</th></tr>${rows.map(([k,r,n])=>`<tr><td>${esc(QL[k]||k)}</td><td>${f(r)}</td><td>${n}</td></tr>`).join('')}</table>`:''}
+    <div class="row-btns" style="margin-top:12px"><button class="btn small" type="button" id="calExport">Download my marks</button><button class="btn small danger" type="button" id="calClear">Forget the ${ROWS[row].toLowerCase()} marks</button></div>`;
+}
+function openCal(){$('#cal').hidden=false;document.body.style.overflow='hidden';calKinds();if(!calSt.row)$('#calStage').innerHTML='<p class="note">Pick a kind to start.</p>';calResults()}
+function closeCal(){$('#cal').hidden=true;document.body.style.overflow='';audio.pause();if(location.hash==='#rate')try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+$('#calClose').innerHTML=ICON.close;$('#calClose').addEventListener('click',closeCal);
+$('#calKinds').addEventListener('click',e=>{const b=e.target.closest('[data-row]');if(b)calStart(b.dataset.row)});
+$('#calStage').addEventListener('click',e=>{const m=e.target.closest('[data-m]');if(m)calMark(+m.dataset.m)});
+$('#calRes').addEventListener('click',e=>{
+  if(e.target.closest('#calExport'))saveBlob(new Blob([JSON.stringify(CAL,null,1)],{type:'application/json'}),`${today()}_sound_finder_marks.json`);
+  if(e.target.closest('#calClear')&&confirm(`Forget your ${ROWS[calSt.row].toLowerCase()} marks?`)){for(const k of Object.keys(CAL))if(CAL[k].row===calSt.row)delete CAL[k];store.set('calib',CAL);calKinds();calResults()}});
+document.addEventListener('keydown',e=>{if($('#cal').hidden||(e.target.closest&&e.target.closest('input,select,textarea')))return;
+  const m={'1':3,'2':2,'3':1,s:0,S:0}[e.key];if(m!=null&&calSt.pool[calSt.i]){e.preventDefault();e.stopImmediatePropagation();calMark(m)}
+  else if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();closeCal()}},true);
+// While rating, a sound heard late updates the note under it.
+function calHeard(it){const x=calSt.pool[calSt.i];if(!$('#cal').hidden&&x&&x.it===it)calShow()}
+if(location.hash==='#rate')openCal();
+addEventListener('hashchange',()=>{if(location.hash==='#rate')openCal()});
 $('#cartBtn').addEventListener('click',openCart);$('#cartClose').addEventListener('click',closeCart);$('#cartScrim').addEventListener('click',closeCart);$('#cartMore').addEventListener('click',closeCart);
 $('#cartPop').addEventListener('click',e=>{if(e.target.closest('[data-open-cart]'))openCart()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cartOpen()&&!dlg.open){e.preventDefault();e.stopImmediatePropagation();closeCart()}},true);
