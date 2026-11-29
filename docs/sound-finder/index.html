@@ -431,7 +431,7 @@ body.cart-open .cartbtn{visibility:hidden}
 
 <footer>Sounds come from Openverse, Freesound, Jamendo, Incompetech, SFXMint, Wikimedia Commons, Internet Archive, Europeana, NASA and xeno-canto, each under its own licence: check it on the original page before you share a tale. Cut parts are encoded with LAME (lamejs, LGPL, lame.sourceforge.net).</footer>
 
-<button class="cartbtn" id="cartBtn" type="button" aria-label="Open your pack, 0 sounds"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 5 6h1.5M17.5 6H19l2 4M3 10h18v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 14h6"/><path d="M10.8 6.9V1.9l4.4-1v5.2"/><circle cx="9.8" cy="6.9" r="1"/><circle cx="14.2" cy="6.1" r="1"/></svg><span class="hide-s">Pack</span><span class="cnt" id="cartCount">0</span></button>
+<button class="cartbtn" id="cartBtn" type="button" aria-label="Open your pack, 0 sounds"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 5 6h1.5M17.5 6H19l2 4M3 10h18v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 14h6"/><g style="stroke:var(--accent)"><path d="M10.8 6.9V1.9l4.4-1v5.2"/><circle cx="9.8" cy="6.9" r="1"/><circle cx="14.2" cy="6.1" r="1"/></g></svg><span class="hide-s">Pack</span><span class="cnt" id="cartCount">0</span></button>
 <div class="cartpop" id="cartPop" role="status" aria-live="polite"></div>
 <div class="scrim" id="cartScrim"></div>
 <aside class="drawer cart" id="cart" aria-labelledby="cartTitle" aria-hidden="true">
@@ -1308,7 +1308,7 @@ function renderPack(){
   $('#cartSub').textContent=n?`${n} ${n===1?'sound':'sounds'}${tot?`, ${fmt(tot)}${unknown?' and more':''} of audio`:''}`:'Nothing yet';
   $('#cartSum').innerHTML=n?`<span><b>${n}</b> ${n===1?'sound':'sounds'}</span><span>${bad.length?`<b>${bad.length}</b> for your table only`:'all fit the Recueil'}</span>`:'';
   $('#export').disabled=!n;$('#cartDetails').hidden=!favs.length;
-  if(!favs.length){box.innerHTML=`<div class="cempty"><svg class="i" viewBox="0 0 24 24"><path d="M3 10 5 6h1.5M17.5 6H19l2 4M3 10h18v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 14h6"/><path d="M10.8 6.9V1.9l4.4-1v5.2"/><circle cx="9.8" cy="6.9" r="1"/><circle cx="14.2" cy="6.1" r="1"/></svg><p><b>Your pack is empty.</b></p><p>Add sounds with the Add button of a result, or gather a kit from the map.</p><div class="row-btns"><button class="btn small" type="button" data-go="map">Explore the kits</button><button class="btn small" type="button" data-go="search">Search sounds</button></div></div>`;st.list=[];return}
+  if(!favs.length){box.innerHTML=`<div class="cempty"><svg class="i" viewBox="0 0 24 24"><path d="M3 10 5 6h1.5M17.5 6H19l2 4M3 10h18v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 14h6"/><g style="stroke:var(--accent)"><path d="M10.8 6.9V1.9l4.4-1v5.2"/><circle cx="9.8" cy="6.9" r="1"/><circle cx="14.2" cy="6.1" r="1"/></g></svg><p><b>Your pack is empty.</b></p><p>Add sounds with the Add button of a result, or gather a kit from the map.</p><div class="row-btns"><button class="btn small" type="button" data-go="map">Explore the kits</button><button class="btn small" type="button" data-go="search">Search sounds</button></div></div>`;st.list=[];return}
   let html='';const order=[];
   for(const row of ['music','ambience','events','soundbox','off']){const rs=favs.filter(f=>f.row===row);if(!rs.length)continue;
     html+=`<div class="group"><span class="z ${row}">${ROWS[row]}</span><span class="khint">${rs.length}</span></div><div class="list">${rs.map(cartItem).join('')}</div>`;order.push(...rs)}
