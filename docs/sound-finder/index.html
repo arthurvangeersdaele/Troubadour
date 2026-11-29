@@ -14,7 +14,7 @@
    IDEA: a nebula whose floating themes are sound kits, crossed by golden wormholes where time flows
    PICTURE: the universe at the top: clouds, stars and star dust, golden wormhole filaments with light running between their mouths, themes that drift and shine when chosen
    COLOUR and TYPE: Obsidian tokens, dark by default; gold for time and the next step; yellow, teal, red for music, ambiance, event; the shared lettering (shared/fonts.css) for names, its interface letters for the rest
-   LAYOUT: bar, map, search, tabs (results, pack), kit card beside the map, player docked at the bottom */
+   LAYOUT: bar, map, search, results; kit card beside the map; the pack as a shop cart (sticky button top right, drawer); player docked at the bottom */
 :root{color-scheme:dark;
 --bg:light-dark(#F2F1F4,#0F0F13);--bar:light-dark(#FBFBFC,#15151B);--card:light-dark(#FFFFFF,#1C1C24);
 --line:light-dark(#DAD8E0,#2E2E39);--text:light-dark(#1A1A22,#ECE8DE);--muted:light-dark(#6B6878,#A29FAE);
@@ -28,7 +28,7 @@
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.35 var(--font-ui);overflow-x:clip;padding-bottom:130px}
 h1,h2,h3,.serif{font-family:var(--font-title);font-weight:700;letter-spacing:.4px}
 a{color:var(--accent)}
-.top{height:56px;display:flex;align-items:center;gap:10px;padding:0 max(12px,env(safe-area-inset-left));background:var(--bar);border-bottom:1px solid var(--line)}
+.top{height:56px;display:flex;align-items:center;gap:10px;padding:0 130px 0 max(12px,env(safe-area-inset-left));background:var(--bar);border-bottom:1px solid var(--line)}
 .top .logo{font:700 24px/1 var(--font-title);letter-spacing:.4px}
 .top .sub{color:var(--muted);font-size:13px}
 .hero{background:var(--bar);border-bottom:1px solid var(--line);padding:20px max(4vw,16px) 8px;position:relative;overflow:hidden}
@@ -253,10 +253,57 @@ em.ext{font-style:italic}
 .knav button{height:auto;min-height:48px;padding:8px 12px;justify-content:flex-start;white-space:normal;text-align:left;font-size:14px}
 .knav button:last-child{justify-content:flex-end;text-align:right}
 .knav small{display:block;color:var(--muted);font-weight:500;font-size:12px}
+/* The pack works like an online shop's cart: a sticky button top right with its count, a pop when a sound
+   goes in, a drawer with the items, their kind, a summary and one checkout action (Export). */
+.cartbtn{position:fixed;top:max(8px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:7;height:40px;padding:0 12px 0 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font:600 15px var(--font-ui);display:inline-flex;align-items:center;gap:8px;cursor:pointer;box-shadow:0 6px 18px var(--shadow);transition:border-color .15s,right .3s ease-out}
+.cartbtn:hover{border-color:var(--muted)}
+.cartbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cartbtn .cnt{min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--line);color:var(--muted);font-size:13px;display:inline-grid;place-items:center;font-variant-numeric:tabular-nums}
+.cartbtn.full .cnt{background:var(--accent);color:var(--on-z)}
+.cartbtn.bump{animation:bump .45s ease}
+@keyframes bump{30%{transform:scale(1.12)}60%{transform:scale(.97)}}
+body.cart-open .cartbtn{visibility:hidden}
+@media(min-width:900px){body.kit-open .cartbtn{right:calc(min(500px,100vw) + 12px)}}
+.cartpop{position:fixed;top:calc(max(8px,env(safe-area-inset-top)) + 48px);right:max(12px,env(safe-area-inset-right));z-index:7;width:min(320px,calc(100vw - 24px));background:var(--bar);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px var(--shadow);padding:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .2s,transform .2s}
+.cartpop.show{opacity:1;transform:none;pointer-events:auto}
+.cartpop b{display:flex;gap:6px;align-items:center;color:var(--text)}
+.cartpop b svg{color:var(--amb)}
+.cartpop span{grid-column:1;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cartpop .btn{grid-column:2;grid-row:1/3}
+@media(min-width:900px){body.kit-open .cartpop{right:calc(min(500px,100vw) + 12px)}}
+.cart{z-index:9}
+#cartScrim{z-index:8}
+@media(min-width:700px){.cart{top:0;right:0;bottom:0;width:min(460px,100vw);border-width:0 0 0 1px;transform:translateX(100%);box-shadow:-20px 0 50px var(--shadow)}#cartScrim.open{opacity:1;visibility:visible}}
+@media(max-width:699px){.cart{inset:0;border:0;transform:translateX(100%)}}
+.cart .dhead{grid-template-columns:minmax(0,1fr) auto;padding-top:max(14px,env(safe-area-inset-top))}
+.cart .dhead p{margin:2px 0 0}
+.cartfoot{border-top:1px solid var(--line);padding:12px 20px max(14px,env(safe-area-inset-bottom));display:grid;gap:8px;background:var(--bar)}
+.cartsum{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.cartsum b{color:var(--text);font-variant-numeric:tabular-nums}
+.cartfoot .primary{width:100%;justify-content:center}
+.cartlinks{display:flex;gap:6px 14px;flex-wrap:wrap;justify-content:center}
+.cartlinks button{background:none;border:0;color:var(--muted);font:inherit;font-size:14px;cursor:pointer;min-height:32px;text-decoration:underline;text-underline-offset:3px}
+.cartlinks button:hover{color:var(--text)}
+.cartlinks .danger{color:var(--danger)}
+.citem{grid-template-columns:40px minmax(0,1fr) auto;padding:8px 10px}
+.citem .pb{width:40px;height:40px}
+.citem.z-music{box-shadow:inset 3px 0 0 var(--music)}.citem.z-ambience{box-shadow:inset 3px 0 0 var(--amb)}.citem.z-events{box-shadow:inset 3px 0 0 var(--evt)}.citem.z-soundbox{box-shadow:inset 3px 0 0 var(--accent)}
+.cctl{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.cctl select{height:32px;font-size:16px}
+.citem .warn{grid-column:1/-1;color:var(--evt);font-size:13px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cdetails{margin-top:18px}
+.cdetails .fields{grid-template-columns:minmax(0,1fr)}
+.cempty{text-align:center;padding:40px 10px;color:var(--muted)}
+.cempty svg{width:44px;height:44px;color:var(--line);margin-bottom:8px}
+.cempty .row-btns{justify-content:center}
+.btn.add{gap:4px}
+.btn.add.in{color:var(--amb);border-color:var(--amb)}
 @media(max-width:700px){.maphint{display:none}
   .card{grid-template-columns:44px minmax(0,1fr)}.acts{grid-column:1/-1;justify-content:flex-start}
   .place-ctl{grid-column:1/-1}.hide-s{display:none}
-  #player{grid-template-columns:minmax(0,1fr) auto;row-gap:6px}#player .pctl{grid-column:1/-1;order:3}#vol{display:none}}
+  #player{grid-template-columns:minmax(0,1fr) auto;row-gap:6px}#player .pctl{grid-column:1/-1;order:3}#vol{display:none}
+  .cart{top:0;max-height:none;border-radius:0;border:0;transform:translateX(100%)}.cart::before{display:none}
+  .citem{grid-template-columns:40px minmax(0,1fr) auto}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -333,39 +380,40 @@ em.ext{font-style:italic}
 </section>
 
 <main>
-  <div class="tabs" role="tablist">
-    <button class="tab" role="tab" id="tRes" aria-selected="true">Results</button>
-    <button class="tab" role="tab" id="tSto" aria-selected="false">Pack</button>
-  </div>
   <div id="vRes">
     <p class="note" id="note" hidden></p>
     <div class="tools"><p id="status"></p><div class="tright"><button class="btn small" id="anaAll" type="button" hidden>Listen to sort the shown sounds</button></div></div>
     <div class="list" id="list"><div class="empty">Search a word, or pick a place on the map. Shortcuts: <kbd>/</kbd> to search, <kbd>space</kbd> to play or pause.</div></div>
     <button class="btn" id="more" type="button">Load more</button>
   </div>
-  <div id="vSto" hidden>
-    <div class="panel">
-      <h2>Your sound pack</h2>
-      <p>The sounds you keep land here, sorted by kind. Export them as one <em class="ext">.zip</em> that every Troubadour app opens, on the web, iPhone and Android, with each sound in its row and its credits.</p>
+</main>
+
+<footer>Sounds come from Openverse, Freesound, Jamendo, Incompetech, SFXMint, Wikimedia Commons, Internet Archive, Europeana, NASA and xeno-canto, each under its own licence: check it on the original page before you share a tale. Cut parts are encoded with LAME (lamejs, LGPL, lame.sourceforge.net).</footer>
+
+<button class="cartbtn" id="cartBtn" type="button" aria-label="Open your pack, 0 sounds"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 11.1a2 2 0 0 1-2 1.9H8.2a2 2 0 0 1-2-1.9zM9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="hide-s">Pack</span><span class="cnt" id="cartCount">0</span></button>
+<div class="cartpop" id="cartPop" role="status" aria-live="polite"></div>
+<div class="scrim" id="cartScrim"></div>
+<aside class="drawer cart" id="cart" aria-labelledby="cartTitle" aria-hidden="true">
+  <div class="dhead"><div><h2 id="cartTitle">Your pack</h2><p id="cartSub"></p></div><button class="ico" id="cartClose" type="button" aria-label="Close the pack"></button></div>
+  <div class="kscroll">
+    <div id="stoList"></div>
+    <div class="cdetails" id="cartDetails">
+      <div class="label">Details</div>
       <div class="fields">
         <label class="field">Pack name<input class="t" id="sTitle" maxlength="120" placeholder="The Drowned Abbey"></label>
         <label class="field">Troubadour name<input class="t" id="sBard" maxlength="60" placeholder="Forgotten Troubadour"></label>
       </div>
       <div class="lic-box" id="licBox"></div>
-      <div class="row-btns">
-        <button class="btn primary" id="export" type="button">Export the sound pack</button>
-        <button class="btn small" id="cpCred" type="button">Copy the credits</button>
-        <button class="btn small" id="exCsv" type="button">Credits as CSV</button>
-        <button class="btn small danger" id="clrFav" type="button">Empty the pack</button>
-      </div>
-      <p id="expMsg" class="note" style="margin-top:10px"></p>
+      <p class="note" style="margin-top:12px">The pack is one <em class="ext">.zip</em> that every Troubadour app opens, on the web, iPhone and Android, with each sound in its row and its credits.</p>
     </div>
-    <div id="stoList"></div>
   </div>
-</main>
-
-<footer>Sounds come from Openverse, Freesound, Jamendo, Incompetech, SFXMint, Wikimedia Commons, Internet Archive, Europeana, NASA and xeno-canto, each under its own licence: check it on the original page before you share a tale. Cut parts are encoded with LAME (lamejs, LGPL, lame.sourceforge.net).</footer>
-
+  <div class="cartfoot" id="cartFoot">
+    <div class="cartsum" id="cartSum"></div>
+    <button class="btn primary" id="export" type="button">Export the sound pack</button>
+    <p id="expMsg" class="note" style="margin:0"></p>
+    <div class="cartlinks"><button type="button" id="cartMore">Keep browsing</button><button type="button" id="cpCred">Copy the credits</button><button type="button" id="exCsv">Credits as CSV</button><button type="button" class="danger" id="clrFav">Empty the pack</button></div>
+  </div>
+</aside>
 <div class="scrim" id="kitScrim"></div>
 <aside class="drawer" id="kit" aria-labelledby="kitTitle" aria-hidden="true">
   <div class="dhead"><span class="kmark" id="kitMark"></span><div><h2 id="kitTitle"></h2><p id="kitDesc"></p></div><button class="ico" id="kitClose" type="button" aria-label="Close the kit"></button></div>
@@ -897,7 +945,27 @@ const inPack=it=>favs.some(f=>f.uid===it.uid);
 function defaultRow(it){const t=typeOf(it);return t==='mus'?'music':t==='amb'?'ambience':'events'}
 function defaultLoop(row){return row==='music'||row==='ambience'?'infinite':'once'}
 function clean(it){const {an,...r}=it;return {...r,an:an&&an.state==='ok'?an:undefined}}
-const savePack=()=>{store.set('story-sounds',favs);store.set('story',pack);$('#tSto').textContent=`Pack (${favs.length})`};
+const savePack=()=>{store.set('story-sounds',favs);store.set('story',pack);paintCount()};
+function paintCount(){const n=favs.filter(f=>f.row!=='off').length,b=$('#cartBtn');$('#cartCount').textContent=n;b.classList.toggle('full',n>0);b.setAttribute('aria-label',`Open your pack, ${n} ${n===1?'sound':'sounds'}`)}
+let popT=0;
+function added(title,n){
+  const b=$('#cartBtn');b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump');
+  if(cartOpen())return;
+  const p=$('#cartPop');
+  p.innerHTML=`<b>${ICON.check}${n>1?`${n} sounds added`:'Added to your pack'}</b><span>${esc(title)}</span><button class="btn small" type="button" data-open-cart>View pack</button>`;
+  p.classList.add('show');clearTimeout(popT);popT=setTimeout(()=>p.classList.remove('show'),3200);
+}
+const cartOpen=()=>$('#cart').classList.contains('open');
+function openCart(){
+  $('#cartPop').classList.remove('show');renderPack();
+  const c=$('#cart');c.classList.add('open');c.setAttribute('aria-hidden','false');$('#cartScrim').classList.add('open');document.body.classList.add('cart-open');
+  setTimeout(()=>$('#cartClose').focus({preventScroll:true}),60);
+}
+function closeCart(){
+  const c=$('#cart');if(!c.classList.contains('open'))return;
+  c.classList.remove('open');c.setAttribute('aria-hidden','true');$('#cartScrim').classList.remove('open');document.body.classList.remove('cart-open');
+  $('#cartBtn').focus({preventScroll:true});
+}
 function savePackItem(it){const i=favs.findIndex(f=>f.uid===it.uid);if(i>=0){Object.assign(favs[i],clean(it));savePack()}}
 function addToPack(it,row){
   if(inPack(it))return false;
@@ -906,8 +974,8 @@ function addToPack(it,row){
 }
 function togglePack(it){
   const i=favs.findIndex(f=>f.uid===it.uid);
-  if(i>=0){favs.splice(i,1);toast('Taken out of your pack.')}else{addToPack(it);toast(`Added to your pack, in ${ROWS[defaultRow(it)]}.`)}
-  savePack();st.view==='sto'?renderPack():refresh(it);
+  if(i>=0){favs.splice(i,1);savePack();if(!cartOpen())toast('Taken out of your pack.')}else{addToPack(it);savePack();added(it.title,1)}
+  refresh(it);if(cartOpen())renderPack();
 }
 
 /* ---------- Filters and cards ---------- */
@@ -990,7 +1058,7 @@ function card(it,ctx){
       <div class="tags">${tb}${licB}${it.edited?'<span class="badge cut">cut</span>':''}${it.attached?'<span class="badge">attached file</span>':''}${it.dur?`<span class="dur">${fmt(it.dur)}</span>`:''}</div></div>
     <div class="acts">
       ${kitBtns}
-      ${ctx&&ctx.kit?'':`<button class="ico${kept?' on':''}" data-a="keep" aria-label="${kept?'Take out of the pack':'Add to the pack'}" title="${kept?'Take out of the pack':'Add to the pack'}">${kept?ICON.added:ICON.add}</button>`}
+      ${ctx&&ctx.kit?'':`<button class="btn small add${kept?' in':''}" data-a="keep" aria-pressed="${kept}" aria-label="${kept?'In your pack, take it out':'Add to the pack'}" title="${kept?'Take out of the pack':'Add to the pack'}">${kept?ICON.check+'In pack':ICON.add+'Add'}</button>`}
       ${ok||(a&&a.state==='run')?'':`<button class="ico" data-a="an" aria-label="Listen to sort it" title="Listen to sort it">${ICON.wave}</button>`}
       <button class="ico" data-a="cut" aria-label="Cut a part" title="Cut a part">${ICON.cut}</button>
       <button class="ico" data-a="cred" aria-label="Copy the credit" title="Copy the credit">${ICON.cred}</button>
@@ -1002,11 +1070,11 @@ function card(it,ctx){
 function refresh(it){
   document.querySelectorAll(`[data-u="${CSS.escape(it.uid)}"]`).forEach(el=>{
     const ctx=el.closest('#stoList')?'sto':el.dataset.slot!=null?{kit:true,slot:+el.dataset.slot,row:st.kit?.slots[+el.dataset.slot]?.row}:null;
-    const src=ctx==='sto'?favs.find(f=>f.uid===it.uid)||it:it;el.outerHTML=card(src,ctx)});
+    if(ctx==='sto'){const f=favs.find(x=>x.uid===it.uid);if(f)el.outerHTML=cartItem(f);return}
+    el.outerHTML=card(it,ctx)});
 }
 let rT=0;function scheduleRender(){clearTimeout(rT);rT=setTimeout(render,120)}
 function render(){
-  if(st.view==='sto')return renderPack();
   const vis=sorted(st.items.filter(visible));st.list=vis;
   $('#anaAll').hidden=!vis.length;
   const list=$('#list');
@@ -1019,7 +1087,7 @@ function renderStatus(){
   $('#more').style.display=Object.values(st.more).some(Boolean)?'inline-flex':'none';
 }
 function setView(v){
-  st.view=v;[['res','tRes','vRes'],['sto','tSto','vSto']].forEach(([k,t,p])=>{$('#'+t).setAttribute('aria-selected',k===v);$('#'+p).hidden=k!==v});
+  st.view='res';if(v==='sto'){openCart();return}
   $('#note').hidden=v!=='res'||!st.q||!st.q.en;render();
 }
 
@@ -1178,10 +1246,11 @@ $('#kitAdd').addEventListener('click',()=>{
   let n=0;for(const s of kit.slots)if(!s.drop&&curOf(s))n+=addToPack(curOf(s),s.row)?1:0;
   kit.added+=n;if(!pack.title.trim())pack.title=kit.k.title;savePack();
   const box=$('#kitDone');box.hidden=false;
-  box.innerHTML=`<span><b>${n} ${n>1?'sounds':'sound'} added</b> to your pack.</span><button class="btn small" type="button" id="kitToPack">Open my pack</button>`;
+  box.innerHTML=`<span><b>${n} ${n>1?'sounds':'sound'} added</b> to your pack.</span><button class="btn small" type="button" id="kitToPack">View pack</button>`;
+  if(n)added(kit.k.title,n);
   renderKit();
 });
-$('#kitDone').addEventListener('click',e=>{if(e.target.closest('#kitToPack')){closeKit();setView('sto');$('#vSto').scrollIntoView({behavior:'smooth'})}});
+$('#kitDone').addEventListener('click',e=>{if(e.target.closest('#kitToPack'))openCart()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&kitOpen()&&!dlg.open){e.preventDefault();closeKit()}});
 /* ---------- Pack ---------- */
 function renderPack(){
@@ -1191,13 +1260,34 @@ function renderPack(){
     (bad.length?`<b>${bad.length} of ${used.length} sounds are for your table only.</b> The Recueil takes CC0, public domain, CC BY and CC BY-SA (3.0 and 4.0) and a few code licences. These sounds play everywhere, but the Recueil will not take them:<ul>${bad.slice(0,8).map(f=>`<li>${esc(f.title)}: ${esc(normLic(f.lic))}, ${esc(whyNot(f.lic))}</li>`).join('')}${bad.length>8?`<li>and ${bad.length-8} more</li>`:''}</ul>`:`<b>Every sound fits the Recueil.</b> `)+
     (sa.length?` ${sa.length} sounds are CC BY-SA: what you share with them, and any cut of them, keeps the same licence.`:'')+
     ' Libraries sometimes get a licence wrong: open the original page of each sound before you share.';
-  const box=$('#stoList');
-  if(!favs.length){box.innerHTML='<div class="empty">Your pack is empty. Add sounds with the plus button of a result, or gather a kit from the map.</div>';st.list=[];return}
+  const box=$('#stoList'),n=used.length;
+  const tot=used.reduce((t,f)=>t+(f.dur||0),0),unknown=used.some(f=>!f.dur);
+  $('#cartSub').textContent=n?`${n} ${n===1?'sound':'sounds'}${tot?`, ${fmt(tot)}${unknown?' and more':''} of audio`:''}`:'Nothing yet';
+  $('#cartSum').innerHTML=n?`<span><b>${n}</b> ${n===1?'sound':'sounds'}</span><span>${bad.length?`<b>${bad.length}</b> for your table only`:'all fit the Recueil'}</span>`:'';
+  $('#export').disabled=!n;$('#cartDetails').hidden=!favs.length;
+  if(!favs.length){box.innerHTML=`<div class="cempty"><svg class="i" viewBox="0 0 24 24"><path d="M5 8h14l-1.2 11.1a2 2 0 0 1-2 1.9H8.2a2 2 0 0 1-2-1.9zM9 8V6a3 3 0 0 1 6 0v2"/></svg><p><b>Your pack is empty.</b></p><p>Add sounds with the Add button of a result, or gather a kit from the map.</p><div class="row-btns"><button class="btn small" type="button" data-go="map">Explore the kits</button><button class="btn small" type="button" data-go="search">Search sounds</button></div></div>`;st.list=[];return}
   let html='';const order=[];
   for(const row of ['music','ambience','events','soundbox','off']){const rs=favs.filter(f=>f.row===row);if(!rs.length)continue;
-    html+=`<div class="group"><span class="z ${row}">${ROWS[row]}</span><span class="khint">${rs.length}</span></div><div class="list">${rs.map(f=>card(f,'sto')).join('')}</div>`;order.push(...rs)}
+    html+=`<div class="group"><span class="z ${row}">${ROWS[row]}</span><span class="khint">${rs.length}</span></div><div class="list">${rs.map(cartItem).join('')}</div>`;order.push(...rs)}
   box.innerHTML=html;st.list=order;
 }
+/* A line of the cart: listen, what it is, its row and how it plays, and remove. */
+function cartItem(f){
+  const on=st.cur&&st.cur.uid===f.uid,playing=on&&!audio.paused,lic=normLic(f.lic),rok=recOk(lic);
+  const loops=f.row==='music'?['once','twice','infinite','after']:f.row==='soundbox'||f.row==='off'?[]:['once','twice','infinite','random'];
+  const LL={once:'Plays 1×',twice:'Plays 2×',infinite:'Loops ∞',random:'Random',after:'After'};
+  return `<article class="card citem z-${f.row}${on?' on':''}" data-u="${esc(f.uid)}">
+    <button class="pb" data-a="play" aria-label="${playing?'Pause':'Play'} ${esc(f.title)}">${playing?ICON.pause:ICON.play}</button>
+    <div class="meta"><h3 title="${esc(f.title)}">${esc(f.title)}</h3>
+      <p>${f.creator?esc(f.creator)+', ':''}${esc(lic)}${rok?'':', table only'}${f.dur?', '+fmt(f.dur):''}${f.edited?', cut':''}</p>
+      <div class="cctl"><select data-a="row" aria-label="Row of ${esc(f.title)}">${Object.entries(ROWS).map(([k,v])=>`<option value="${k}"${k===f.row?' selected':''}>${v}</option>`).join('')}</select>
+      ${loops.length?`<select data-a="loop" aria-label="How ${esc(f.title)} plays">${loops.map(l=>`<option value="${l}"${l===f.loop?' selected':''}>${LL[l]}</option>`).join('')}</select>`:''}</div></div>
+    <button class="ico" data-a="keep" aria-label="Remove ${esc(f.title)} from the pack" title="Remove">${ICON.trash}</button>
+    ${f.needsFile?`<div class="warn">This library does not let the page fetch the file: download it, then attach it. <button class="btn small" data-a="dl">${ICON.dl}Download</button><label class="btn small">${ICON.attach}Attach<input type="file" data-a="attach" accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac" hidden></label></div>`:''}
+  </article>`;
+}
+$('#stoList').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(!g)return;closeCart();
+  if(g.dataset.go==='map')$('.hero').scrollIntoView({behavior:'smooth'});else{$('#q').focus();$('.search').scrollIntoView({behavior:'smooth'})}});
 $('#sTitle').addEventListener('input',e=>{pack.title=e.target.value;savePack()});
 $('#sBard').addEventListener('input',e=>{pack.bard=e.target.value;savePack()});
 $('#stoList').addEventListener('change',async e=>{
@@ -1416,16 +1506,19 @@ $('#more').addEventListener('click',()=>run(false));
 $('#auto').addEventListener('change',()=>{store.set('auto',$('#auto').checked);if($('#auto').checked)render()});
 $('#tr').addEventListener('change',()=>store.set('tr',$('#tr').checked));
 $('#anaAll').addEventListener('click',()=>{const todo=st.list.filter(i=>!i.an||i.an.state==='err').slice(0,40);if(!todo.length){toast('Every shown sound is sorted already.');return}todo.forEach(i=>{if(i.an&&i.an.state==='err')i.an=null});queueAnalyse(todo)});
-$('#tRes').addEventListener('click',()=>setView('res'));$('#tSto').addEventListener('click',()=>setView('sto'));
+
 const kitPick=e=>{const p=e.target.closest('[data-kit]');if(p)openKit(p.dataset.kit)};
 $('#map').addEventListener('click',kitPick);$('#kitchips').addEventListener('click',kitPick);
 $('#map').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('[data-kit]')){e.preventDefault();kitPick(e)}});
+$('#cartBtn').addEventListener('click',openCart);$('#cartClose').addEventListener('click',closeCart);$('#cartScrim').addEventListener('click',closeCart);$('#cartMore').addEventListener('click',closeCart);
+$('#cartPop').addEventListener('click',e=>{if(e.target.closest('[data-open-cart]'))openCart()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cartOpen()&&!dlg.open){e.preventDefault();e.stopImmediatePropagation();closeCart()}},true);
 $('#cpCred').addEventListener('click',async()=>toast(await copy(favs.filter(f=>f.row!=='off').map(credit).join('\n'))?'Credits copied.':'Could not copy.'));
 $('#exCsv').addEventListener('click',()=>{const r=favs.map(f=>({title:f.title,author:f.creator,licence:normLic(f.lic),fits_recueil:recOk(f.lic)?'yes':'no',library:f.src,via:f.via||'',row:ROWS[f.row]||'',cut:f.edited?'yes':'',seconds:f.dur!=null?Math.round(f.dur):'',page:f.page}));
   if(!r.length){toast('Your pack is empty.');return}const h=Object.keys(r[0]);
   saveBlob(new Blob(['\ufeff'+[h.join(';'),...r.map(o=>h.map(k=>`"${String(o[k]??'').replace(/"/g,'""')}"`).join(';'))].join('\r\n')],{type:'text/csv'}),`${today()}_${slug(pack.title||'pack').replace(/-/g,'_')}_credits.csv`)});
 let clrArm=0;$('#clrFav').addEventListener('click',()=>{const b=$('#clrFav');
-  if(Date.now()-clrArm<3000){favs.filter(f=>f.blobKey).forEach(f=>idb.del(f.blobKey));favs=[];Object.assign(pack,{id:null,created:null});savePack();b.textContent='Empty the pack';renderPack();toast('Story emptied.')}
+  if(Date.now()-clrArm<3000){favs.filter(f=>f.blobKey).forEach(f=>idb.del(f.blobKey));favs=[];Object.assign(pack,{id:null,created:null});savePack();b.textContent='Empty the pack';renderPack();render();toast('Story emptied.')}
   else{clrArm=Date.now();b.textContent='Tap again to empty it';setTimeout(()=>b.textContent='Empty the pack',3000)}});
 
 $('#pplay').addEventListener('click',()=>{if(st.cur)play(st.cur)});
@@ -1487,7 +1580,7 @@ const flt=store.get('flt',null);if(flt){['lic','dur','typ','sort'].forEach(k=>{i
 $('#auto').checked=store.get('auto',false);$('#tr').checked=store.get('tr',true);
 favs.forEach(f=>{if(!f.row)f.row=defaultRow(f);if(!f.loop)f.loop=defaultLoop(f.row)});savePack();
 drawMap();renderSources();renderKeys();renderHist();
-$('#kitClose').innerHTML=ICON.close;
+$('#kitClose').innerHTML=ICON.close;$('#cartClose').innerHTML=ICON.close;paintCount();
 addEventListener('resize',()=>{const m=($('#map').clientWidth||innerWidth)<640?'phone':'wide';if(m!==mapMode)drawMap()});
 {const h=location.hash.match(/^#kit-([a-z]+)$/);if(h)openKit(h[1],true)}
 }
