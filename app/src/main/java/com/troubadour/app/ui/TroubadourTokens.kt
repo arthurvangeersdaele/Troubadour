@@ -29,10 +29,10 @@ object TroubadourTokens {
     const val DANGER_LIGHT = 0xCF3B32L
     const val ON_DANGER_DARK = 0xFFFFFFL
     const val ON_DANGER_LIGHT = 0xFFFFFFL
-    const val GOLD_DARK = 0xF0C24FL
-    const val GOLD_LIGHT = 0xC48A0EL
-    const val GOLD_HOT_DARK = 0xFFE08AL
-    const val GOLD_HOT_LIGHT = 0xE0A62AL
+    const val GOLD_DARK = 0xFFC23AL
+    const val GOLD_LIGHT = 0xB87806L
+    const val GOLD_HOT_DARK = 0xFFDE8AL
+    const val GOLD_HOT_LIGHT = 0xD9960FL
     const val GOLD_INK_DARK = 0x1A1206L
     const val GOLD_INK_LIGHT = 0x1A1206L
     const val SILVER_DARK = 0xDCE3ECL

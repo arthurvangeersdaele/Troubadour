@@ -13,9 +13,9 @@
       var a = (i / n) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
       var w = 0.012 + Math.pow(Math.random(), 2) * 0.05, k = 0.4 + Math.random() * 0.6, L = R * (0.65 + Math.random() * 0.35);
       var gr = ctx.createRadialGradient(0, 0, 0, 0, 0, L);
-      gr.addColorStop(0, 'rgba(255,214,140,' + 0.5 * k + ')');
-      gr.addColorStop(0.35, 'rgba(240,180,90,' + 0.22 * k + ')');
-      gr.addColorStop(1, 'rgba(220,150,60,0)');
+      gr.addColorStop(0, 'rgba(255,210,122,' + 0.5 * k + ')');
+      gr.addColorStop(0.35, 'rgba(249,178,50,' + 0.22 * k + ')');
+      gr.addColorStop(1, 'rgba(224,150,14,0)');
       ctx.fillStyle = gr;
       ctx.beginPath(); ctx.moveTo(0, 0);
       ctx.lineTo(Math.cos(a - w) * L, Math.sin(a - w) * L);

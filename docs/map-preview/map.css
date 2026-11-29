@@ -814,11 +814,11 @@ html:not(.mode-app) .splash { display: none; }
 .mps-mark { display: block; overflow: visible; }
 .mps-mark .glow { filter: blur(10px); opacity: .7; }
 .mps-bars { opacity: 0; }
-.mps-ring { fill: none; stroke: #F4C651; stroke-linecap: round; opacity: 0; transform-box: view-box; transform-origin: 512px 560px; transform: scale(.35); }
+.mps-ring { fill: none; stroke: #FFC845; stroke-linecap: round; opacity: 0; transform-box: view-box; transform-origin: 512px 560px; transform: scale(.35); }
 .mps-ring.out { --o: .7; }
-.mps-ring circle.glow { stroke: #F0C24F; }
-.mps-wave { fill: none; stroke: #FFE08A; stroke-width: 6; opacity: 0; transform-box: view-box; transform-origin: 512px 560px; transform: scale(.2); }
-.mps-dot { transform-box: fill-box; transform-origin: center; transform: scale(0); filter: drop-shadow(0 0 4px rgba(255, 224, 138, .8)) drop-shadow(0 0 10px rgba(240, 194, 79, .4)); }
+.mps-ring circle.glow { stroke: #FFC23A; }
+.mps-wave { fill: none; stroke: #FFDE8A; stroke-width: 6; opacity: 0; transform-box: view-box; transform-origin: 512px 560px; transform: scale(.2); }
+.mps-dot { transform-box: fill-box; transform-origin: center; transform: scale(0); filter: drop-shadow(0 0 4px rgba(255,222,138, .8)) drop-shadow(0 0 10px rgba(255,194,58, .4)); }
 .mps-word { position: relative; margin: 0; text-align: center; }
 
 /* Timeline: the bars glow up (0 s), the party's point lights (.3 s), its sound rings out, the near ring (.65 s) then
@@ -839,8 +839,8 @@ html:not(.mode-app) .splash { display: none; }
   line-height: 1; letter-spacing: .03em; white-space: nowrap; color: #F7F3EA;
   transform-origin: 50% 80%; opacity: 0; transform: rotateX(28deg) translateY(.12em);
   text-shadow:
-    0 .010em 0 #E9DEC4, 0 .020em 0 #DCC79A, 0 .030em 0 #CCAE72, 0 .040em 0 #B8954F,
-    0 .050em 0 #9E7B3A, 0 .060em 0 #81622C, 0 .070em 0 #634A20,
+    0 .010em 0 #FBE2AE, 0 .020em 0 #F8CF76, 0 .030em 0 #F2B83A, 0 .040em 0 #DC9C0C,
+    0 .050em 0 #B57E08, 0 .060em 0 #8C6106, 0 .070em 0 #634405,
     0 .12em .10em rgba(0, 0, 0, .55), 0 .22em .30em rgba(0, 0, 0, .35);
 }
 .sp-word::before, .sp-word::after {
@@ -848,11 +848,11 @@ html:not(.mode-app) .splash { display: none; }
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 .sp-word::before {
-  background-image: linear-gradient(0deg, #F4C651 0%, #FFE08A 26%, rgba(255, 236, 190, .9) 50%, rgba(247, 243, 234, 0) 74%);
+  background-image: linear-gradient(0deg, #FFC845 0%, #FFDE8A 26%, rgba(255,230,170, .9) 50%, rgba(247, 243, 234, 0) 74%);
   background-size: 100% 220%; background-position: 50% 0%; opacity: 0;
 }
 .sp-word::after {
-  background-image: linear-gradient(105deg, rgba(255, 255, 255, 0) 38%, rgba(255, 236, 180, .95) 47%, #FFFFFF 50%, rgba(255, 220, 140, .9) 53%, rgba(255, 255, 255, 0) 62%);
+  background-image: linear-gradient(105deg, rgba(255, 255, 255, 0) 38%, rgba(255, 236, 180, .95) 47%, #FFFFFF 50%, rgba(255,214,120, .9) 53%, rgba(255, 255, 255, 0) 62%);
   background-size: 260% 100%; background-position: 130% 0; opacity: 0;
 }
 .sp-go .sp-word { animation: sp-rise .8s cubic-bezier(.2, .8, .2, 1) 1.2s forwards, sp-pure .85s ease-in-out 2.9s forwards; }
@@ -861,7 +861,7 @@ html:not(.mode-app) .splash { display: none; }
 @keyframes sp-rise { 0% { opacity: 0; transform: rotateX(28deg) translateY(.12em); } 100% { opacity: 1; transform: rotateX(12deg) translateY(0); } }
 @keyframes sp-pure {
   0% { opacity: 1; transform: rotateX(12deg); color: #F7F3EA;
-    text-shadow: 0 .010em 0 #E9DEC4, 0 .020em 0 #DCC79A, 0 .030em 0 #CCAE72, 0 .040em 0 #B8954F, 0 .050em 0 #9E7B3A, 0 .060em 0 #81622C, 0 .070em 0 #634A20, 0 .12em .10em rgba(0, 0, 0, .55), 0 .22em .30em rgba(255, 255, 255, 0); }
+    text-shadow: 0 .010em 0 #FBE2AE, 0 .020em 0 #F8CF76, 0 .030em 0 #F2B83A, 0 .040em 0 #DC9C0C, 0 .050em 0 #B57E08, 0 .060em 0 #8C6106, 0 .070em 0 #634405, 0 .12em .10em rgba(0, 0, 0, .55), 0 .22em .30em rgba(255, 255, 255, 0); }
   100% { opacity: 1; transform: rotateX(0deg); color: #FFFFFF;
     text-shadow: 0 0 0 rgba(255, 255, 255, 0), 0 0 0 rgba(255, 255, 255, 0), 0 0 0 rgba(255, 255, 255, 0), 0 0 0 rgba(255, 255, 255, 0), 0 0 0 rgba(255, 255, 255, 0), 0 0 0 rgba(255, 255, 255, 0), 0 0 0 rgba(255, 255, 255, 0), 0 0 .06em rgba(255, 255, 255, .55), 0 0 .35em rgba(255, 255, 255, .22); }
 }

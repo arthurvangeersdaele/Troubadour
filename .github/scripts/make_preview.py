@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[2] / 'docs'
 CACHE = {'ballade': ('troubadour-ballade-', 'troubadour-bpreview-'), 'map': ('troubadour-map-', 'troubadour-mpreview-')}
 BADGE = ('<div aria-hidden="true" style="position:fixed;left:50%;top:calc(2px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9999;'
          'font:600 11px \'Barlow Semi Condensed\',system-ui,sans-serif;letter-spacing:1px;text-transform:uppercase;padding:2px 10px;'
-         'border-radius:8px;background:#F0C24F;color:#1A1206;pointer-events:none">Preview</div>')
+         'border-radius:8px;background:#FFC23A;color:#1A1206;pointer-events:none">Preview</div>')
 
 app = sys.argv[1]
 src, dst = ROOT / app, ROOT / f'{app}-preview'

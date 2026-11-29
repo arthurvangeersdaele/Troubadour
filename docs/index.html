@@ -349,7 +349,7 @@
       var ox=r.left+r.width*.62,oy=r.top+r.height*.5;
       var dmin=Math.max(40,Math.min(ox,oy,vw-ox,vh-oy)),dfar=Math.max(Math.hypot(ox,oy),Math.hypot(vw-ox,oy),Math.hypot(ox,vh-oy),Math.hypot(vw-ox,vh-oy));
       flood=document.createElement('div');flood.className='light-flood';
-      flood.style.background='radial-gradient(circle '+dmin+'px at '+ox+'px '+oy+'px,#F4CF7E 0,#EFC067 30%,rgba(231,176,78,.85) 55%,rgba(220,160,62,.4) 80%,rgba(210,150,55,0) 100%)';
+      flood.style.background='radial-gradient(circle '+dmin+'px at '+ox+'px '+oy+'px,#FFD27A 0,#FCC24E 30%,rgba(249,173,10,.85) 55%,rgba(230,150,10,.4) 80%,rgba(210,140,10,0) 100%)';
       flood.style.transformOrigin=ox+'px '+oy+'px';
       flood.style.setProperty('--k',(dfar/dmin*1.3).toFixed(2));
       document.body.appendChild(flood);

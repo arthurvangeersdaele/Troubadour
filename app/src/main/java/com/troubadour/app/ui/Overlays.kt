@@ -701,7 +701,7 @@ fun Splash(onDone: () -> Unit) {
         out.animateTo(0f, tween(420))
         onDone()
     }
-    val gold = listOf(Color(0xFF8A5A12), Color(0xFFE0B062), Color(0xFFFFF1C8), Color(0xFFF9AD0A), Color(0xFF8A5A12))
+    val gold = listOf(Color(0xFF8C6106), Color(0xFFFBBA2A), Color(0xFFFFF1C8), Color(0xFFF9AD0A), Color(0xFF8C6106))
     val ink = C.text
     BoxWithConstraints(
         Modifier
