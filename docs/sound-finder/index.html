@@ -321,6 +321,7 @@ em.ext{font-style:italic}
         <option value="src">library</option>
       </select>
     </label>
+    <label><input type="checkbox" id="nv"> no voice or speech</label>
     <label><input type="checkbox" id="unk" checked> keep sounds of unknown kind or length</label>
     <label><input type="checkbox" id="auto"> listen to unsorted sounds to sort them</label>
     <label><input type="checkbox" id="tr" checked> translate French words</label>
@@ -563,7 +564,7 @@ const SRC={
     if(d.headers&&d.headers.status==='failed')throw new Error(d.headers.error_message||'key refused');
     const items=(d.results||[]).map(r=>({title:r.name,creator:r.artist_name,lic:ccLabel(r.license_ccurl),
       url:r.audiodownload_allowed&&r.audiodownload?r.audiodownload:r.audio,page:r.shareurl,dur:r.duration,ext:'mp3',
-      cat:'mus',kw:[...(r.musicinfo?.tags?.genres||[]),...(r.musicinfo?.tags?.vartags||[])].join(' ')})).filter(i=>i.url);
+      cat:'mus',kw:[r.musicinfo?.vocalinstrumental||'',...(r.musicinfo?.tags?.genres||[]),...(r.musicinfo?.tags?.vartags||[])].join(' ')})).filter(i=>i.url);
     return {items,more:p*PAGE<(d.headers?.results_fullcount||0)}
   }},
   in:{name:'Incompetech',desc:'Kevin MacLeod: over 2,000 musics under CC BY 4.0',on:true,async search(q,p){
@@ -777,7 +778,7 @@ async function analyse(it){
     if(it.url){anCache[it.url]=r;const ks=Object.keys(anCache);if(ks.length>800)delete anCache[ks[0]];store.set('anCache',anCache)}}
   catch(e){it.an={state:'err',msg:/fetch|network|cors|failed|load/i.test(e.message)?'the library does not let this page listen':e.message}}
   savePackItem(it);refresh(it);
-  if($('#typ').value!=='all')scheduleRender();
+  if($('#typ').value!=='all'||$('#nv').checked)scheduleRender();
 }
 const anQueue=[];let anBusy=0;
 function queueAnalyse(list){for(const it of list)if(!it.an&&!anQueue.includes(it))anQueue.push(it);pump()}
@@ -911,15 +912,51 @@ function togglePack(it){
 
 /* ---------- Filters and cards ---------- */
 function visLic(it){const f=$('#lic').value,c=licClass(it.lic);return f==='all'||(f==='rec'?recOk(it.lic):f==='pd'?c==='pd':c!=='nc')}
+/* Voice: a sound sorted as voice, one whose listening hears speech (4 Hz modulation, pauses), or one whose
+   library's words say voice, singing, lyrics or speech (unless they also say instrumental). */
+const VOICE_KW=/\b(vocals?|voices?|vocal|singing|singer|sung|lyrics?|choir|choral|acapella|a cappella|speech|spoken|speaking|speaker|talk(ing)?|narrat\w*|dialog(ue)?s?|interview|podcast|audiobook|reading|poem|poetry|sermon|announcer|voix|parole|paroles|chant(e|é|ée)?|chanson|chorale|lecture|discours)\b/;
+const NO_VOICE_KW=/\b(instrumental|no vocals?|without vocals?|no voice|sans voix|sans paroles)\b/;
+const voiceScore=F=>lin(F.mod4,.15,.35)*.45+lin(F.low,.25,.5)*.35+lin(F.zsd,.03,.08)*.2;
+function hasVoice(it){
+  if(typeOf(it)==='voi')return true;
+  if(it.an&&it.an.state==='ok'&&it.an.F&&voiceScore(it.an.F)>.55)return true;
+  const t=(it.title+' '+(it.kw||'')).toLowerCase();
+  return !NO_VOICE_KW.test(t)&&VOICE_KW.test(t);
+}
 function visible(it){
   if(!visLic(it))return false;
+  if($('#nv').checked&&hasVoice(it))return false;
   const [a,b]=$('#dur').value.split('-').map(x=>x===''?null:+x);
   if(a||b!=null){if(it.dur==null){if(!$('#unk').checked)return false}else if(!(it.dur>=(a||0)&&(b==null||it.dur<b)))return false}
   const t=$('#typ').value;if(t==='all')return true;
   const ty=typeOf(it);return ty?ty===t:$('#unk').checked;
 }
+/* Best match: the sounds that hold the words searched come first, from best to worst. A word in the title counts
+   most, then in the library's tags, then the author; whole words count more than parts; the whole phrase in the title
+   adds more. The French words and their English translation are two ways to ask: the better of the two counts. */
+const STOP_EN=new Set(['the','of','and','in','on','an','with','for','to','at','by','from']);
+const escRe=w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const termsOf=t=>[...new Set(norm(t||'').split(' ').filter(w=>w.length>1&&!STOP.has(w)&&!STOP_EN.has(w)))];
+function matchScore(it,words,phrase){
+  if(!words.length)return 0;
+  const ti=norm(it.title),kw=norm(it.kw||''),cr=norm(it.creator||'');let sc=0,hit=0;
+  for(const w of words){const re=new RegExp('\\b'+escRe(w)+'\\b');let h=0;
+    if(re.test(ti)){sc+=3;h=1}else if(ti.includes(w)){sc+=1.5;h=1}
+    if(re.test(kw)){sc+=1.5;h=1}else if(kw.includes(w)){sc+=.75;h=1}
+    if(cr.includes(w)){sc+=.5;h=1}
+    hit+=h}
+  if(!hit)return 0;
+  if(words.length>1&&phrase&&ti.includes(phrase))sc+=3;
+  return sc+hit/words.length*6;
+}
+function relevance(it){
+  if(!st.q)return 0;if(it._relQ===st.q)return it._rel;
+  const r=termsOf(st.q.raw),e=termsOf(st.q.en);
+  it._rel=Math.max(matchScore(it,r,norm(st.q.raw)),matchScore(it,e,norm(st.q.en||'')));it._relQ=st.q;return it._rel;
+}
 function sorted(arr){
   const s=$('#sort').value,a=arr.slice();
+  if(s==='rel'&&st.view==='res'&&st.q){const ix=new Map(arr.map((x,i)=>[x,i]));a.sort((x,y)=>(relevance(y)-relevance(x))||(ix.get(x)-ix.get(y)))}
   if(s==='durA')a.sort((x,y)=>(x.dur??1e9)-(y.dur??1e9));
   else if(s==='durD')a.sort((x,y)=>(y.dur??-1)-(x.dur??-1));
   else if(s==='title')a.sort((x,y)=>String(x.title).localeCompare(y.title,'en'));
@@ -1031,7 +1068,7 @@ function score(it,row,i){
   return s;
 }
 const kitLibs=row=>Object.keys(SRC).filter(s=>$('#src-'+s)?.checked&&usable(s)&&(row==='music'?['ov','ja','in','wm','ia']:['ov','fs','sx','wm','eu']).includes(s));
-const pickList=sl=>$('#kitStrict').checked?sl.cands.filter(c=>recOk(c.lic)):sl.cands;
+const pickList=sl=>sl.cands.filter(c=>(!$('#kitStrict').checked||recOk(c.lic))&&(!$('#nv').checked||sl.row==='events'||!hasVoice(c)));
 const curOf=sl=>{const l=pickList(sl);return l.length?l[((sl.pick%l.length)+l.length)%l.length]:null};
 const mixOn=()=>!!st.kit&&st.kit.slots.some(s=>s.on);
 const kitOpen=()=>$('#kit').classList.contains('open');
@@ -1375,7 +1412,7 @@ function renderHist(){$('#hist').innerHTML=store.get('hist',[]).map(h=>`<button 
 $('#hist').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b)search(b.dataset.h)});
 $('#f').addEventListener('submit',e=>{e.preventDefault();search($('#q').value)});
 $('#more').addEventListener('click',()=>run(false));
-['lic','dur','typ','sort','unk'].forEach(id=>$('#'+id).addEventListener('change',()=>{render();store.set('flt',{lic:$('#lic').value,dur:$('#dur').value,typ:$('#typ').value,sort:$('#sort').value,unk:$('#unk').checked})}));
+['lic','dur','typ','sort','unk','nv'].forEach(id=>$('#'+id).addEventListener('change',()=>{render();if(st.kit&&id==='nv'){stopMix();st.kit.slots.forEach(x=>x.pick=0);renderKit()}store.set('flt',{lic:$('#lic').value,dur:$('#dur').value,typ:$('#typ').value,sort:$('#sort').value,unk:$('#unk').checked,nv:$('#nv').checked})}));
 $('#auto').addEventListener('change',()=>{store.set('auto',$('#auto').checked);if($('#auto').checked)render()});
 $('#tr').addEventListener('change',()=>store.set('tr',$('#tr').checked));
 $('#anaAll').addEventListener('click',()=>{const todo=st.list.filter(i=>!i.an||i.an.state==='err').slice(0,40);if(!todo.length){toast('Every shown sound is sorted already.');return}todo.forEach(i=>{if(i.an&&i.an.state==='err')i.an=null});queueAnalyse(todo)});
@@ -1446,7 +1483,7 @@ $('#keys').addEventListener('click',async e=>{
 
 /* ---------- Start ---------- */
 ['pprev','pplay','pnext','ploop','pclose','cutX'].forEach((id,i)=>$('#'+id).innerHTML=[ICON.prev,ICON.play,ICON.next,ICON.loop,ICON.close,ICON.close][i]);
-const flt=store.get('flt',null);if(flt){['lic','dur','typ','sort'].forEach(k=>{if(flt[k]&&[...$('#'+k).options].some(o=>o.value===flt[k]))$('#'+k).value=flt[k]});$('#unk').checked=flt.unk!==false}
+const flt=store.get('flt',null);if(flt){['lic','dur','typ','sort'].forEach(k=>{if(flt[k]&&[...$('#'+k).options].some(o=>o.value===flt[k]))$('#'+k).value=flt[k]});$('#unk').checked=flt.unk!==false;$('#nv').checked=!!flt.nv}
 $('#auto').checked=store.get('auto',false);$('#tr').checked=store.get('tr',true);
 favs.forEach(f=>{if(!f.row)f.row=defaultRow(f);if(!f.loop)f.loop=defaultLoop(f.row)});savePack();
 drawMap();renderSources();renderKeys();renderHist();
