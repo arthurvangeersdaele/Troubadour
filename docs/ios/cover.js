@@ -4,7 +4,7 @@
   'use strict';
   const KINDS = ["bard", "music", "book", "scroll", "map"];
   const TINTS = ["amb", "evt", "blue", "violet", "ember"];
-  const TINT_HEX = {"amb": "#4DB6A6", "evt": "#E5655B", "blue": "#5B9BF5", "violet": "#B58AE8", "ember": "#E39B54", "gold": "#E0A84B"};
+  const TINT_HEX = {"amb": "#4DB6A6", "evt": "#E5655B", "blue": "#5B9BF5", "violet": "#B58AE8", "ember": "#E39B54", "gold": "#F9AD0A"};
   const FIXED = {"forest": ["book", "gold"], "underwater": ["music", "amb"], "big-war": ["bard", "evt"]};
   // The tints as theme colours.
   const TINT_CSS = {

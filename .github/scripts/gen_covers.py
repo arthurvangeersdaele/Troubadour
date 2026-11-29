@@ -16,7 +16,7 @@ KINDS = ['bard', 'music', 'book', 'scroll', 'map']
 TINTS = ['amb', 'evt', 'blue', 'violet', 'ember']
 # The colour each tint has in the default theme, written next to it in the file for tools that do not know themes.
 # gold (the theme's music colour) is kept for the Discovery stories, outside the tints picked at random.
-TINT_HEX = {'amb': '#4DB6A6', 'evt': '#E5655B', 'blue': '#5B9BF5', 'violet': '#B58AE8', 'ember': '#E39B54', 'gold': '#E0A84B'}
+TINT_HEX = {'amb': '#4DB6A6', 'evt': '#E5655B', 'blue': '#5B9BF5', 'violet': '#B58AE8', 'ember': '#E39B54', 'gold': '#F9AD0A'}
 # Discovery stories keep the covers chosen for them, in the colours of the Troubadour bars: yellow, teal, red.
 FIXED = {'forest': ['book', 'gold'], 'underwater': ['music', 'amb'], 'big-war': ['bard', 'evt']}
 # Roles in the motifs: c = the story tint, gold = the theme accent (the wire), pale = accent toward the text,

@@ -43,7 +43,7 @@ object Covers {
     val KINDS = listOf("bard", "music", "book", "scroll", "map")
     val TINTS = listOf("amb", "evt", "blue", "violet", "ember")
     /** The colour each tint has in the default theme, stored next to it for tools that do not know themes. */
-    val TINT_HEX = mapOf("amb" to "#4DB6A6", "evt" to "#E5655B", "blue" to "#5B9BF5", "violet" to "#B58AE8", "ember" to "#E39B54", "gold" to "#E0A84B")
+    val TINT_HEX = mapOf("amb" to "#4DB6A6", "evt" to "#E5655B", "blue" to "#5B9BF5", "violet" to "#B58AE8", "ember" to "#E39B54", "gold" to "#F9AD0A")
     private val FIXED = mapOf("forest" to ("book" to "gold"), "underwater" to ("music" to "amb"), "big-war" to ("bard" to "evt"))
 
     val MOTIFS: Map<String, List<CoverShape>> = mapOf(
