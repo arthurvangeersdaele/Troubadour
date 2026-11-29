@@ -273,10 +273,11 @@ em.ext{font-style:italic}
 .cartbtn{position:fixed;top:max(8px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:7;height:40px;padding:0 12px 0 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font:600 15px var(--font-ui);display:inline-flex;align-items:center;gap:8px;cursor:pointer;box-shadow:0 6px 18px var(--shadow);transition:border-color .15s,right .3s ease-out}
 .cartbtn:hover{border-color:var(--muted)}
 .cartbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cartbtn svg.i{width:20px;height:20px}
 .cartbtn .cnt{min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--line);color:var(--muted);font-size:13px;display:inline-grid;place-items:center;font-variant-numeric:tabular-nums}
 .cartbtn.full .cnt{background:var(--accent);color:var(--on-z)}
-.cartbtn.bump{animation:bump .45s ease}
-@keyframes bump{30%{transform:scale(1.12)}60%{transform:scale(.97)}}
+.cartbtn.bump{animation:glow 1.1s ease-out}
+@keyframes glow{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 0%,transparent),0 6px 18px var(--shadow);border-color:var(--line)}25%{box-shadow:0 0 14px 2px color-mix(in srgb,var(--accent) 55%,transparent),0 6px 18px var(--shadow);border-color:var(--accent)}100%{box-shadow:0 0 0 0 transparent,0 6px 18px var(--shadow);border-color:var(--line)}}
 body.cart-open .cartbtn{visibility:hidden}
 @media(min-width:900px){body.kit-open .cartbtn{right:calc(min(500px,100vw) + 12px)}}
 .cartpop{position:fixed;top:calc(max(8px,env(safe-area-inset-top)) + 48px);right:max(12px,env(safe-area-inset-right));z-index:7;width:min(320px,calc(100vw - 24px));background:var(--bar);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px var(--shadow);padding:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .2s,transform .2s}
@@ -430,7 +431,7 @@ body.cart-open .cartbtn{visibility:hidden}
 
 <footer>Sounds come from Openverse, Freesound, Jamendo, Incompetech, SFXMint, Wikimedia Commons, Internet Archive, Europeana, NASA and xeno-canto, each under its own licence: check it on the original page before you share a tale. Cut parts are encoded with LAME (lamejs, LGPL, lame.sourceforge.net).</footer>
 
-<button class="cartbtn" id="cartBtn" type="button" aria-label="Open your pack, 0 sounds"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 11.1a2 2 0 0 1-2 1.9H8.2a2 2 0 0 1-2-1.9zM9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="hide-s">Pack</span><span class="cnt" id="cartCount">0</span></button>
+<button class="cartbtn" id="cartBtn" type="button" aria-label="Open your pack, 0 sounds"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 8.8V2.55L16 1.3v6.5"/><circle cx="9.25" cy="8.8" r="1.3"/><circle cx="14.75" cy="7.8" r="1.3"/><path d="M4 14h16v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 14l-1.5-2.5M20 14l1.5-2.5M10 17.5h4"/></svg><span class="hide-s">Pack</span><span class="cnt" id="cartCount">0</span></button>
 <div class="cartpop" id="cartPop" role="status" aria-live="polite"></div>
 <div class="scrim" id="cartScrim"></div>
 <aside class="drawer cart" id="cart" aria-labelledby="cartTitle" aria-hidden="true">
@@ -1307,7 +1308,7 @@ function renderPack(){
   $('#cartSub').textContent=n?`${n} ${n===1?'sound':'sounds'}${tot?`, ${fmt(tot)}${unknown?' and more':''} of audio`:''}`:'Nothing yet';
   $('#cartSum').innerHTML=n?`<span><b>${n}</b> ${n===1?'sound':'sounds'}</span><span>${bad.length?`<b>${bad.length}</b> for your table only`:'all fit the Recueil'}</span>`:'';
   $('#export').disabled=!n;$('#cartDetails').hidden=!favs.length;
-  if(!favs.length){box.innerHTML=`<div class="cempty"><svg class="i" viewBox="0 0 24 24"><path d="M5 8h14l-1.2 11.1a2 2 0 0 1-2 1.9H8.2a2 2 0 0 1-2-1.9zM9 8V6a3 3 0 0 1 6 0v2"/></svg><p><b>Your pack is empty.</b></p><p>Add sounds with the Add button of a result, or gather a kit from the map.</p><div class="row-btns"><button class="btn small" type="button" data-go="map">Explore the kits</button><button class="btn small" type="button" data-go="search">Search sounds</button></div></div>`;st.list=[];return}
+  if(!favs.length){box.innerHTML=`<div class="cempty"><svg class="i" viewBox="0 0 24 24"><path d="M10.5 8.8V2.55L16 1.3v6.5"/><circle cx="9.25" cy="8.8" r="1.3"/><circle cx="14.75" cy="7.8" r="1.3"/><path d="M4 14h16v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 14l-1.5-2.5M20 14l1.5-2.5M10 17.5h4"/></svg><p><b>Your pack is empty.</b></p><p>Add sounds with the Add button of a result, or gather a kit from the map.</p><div class="row-btns"><button class="btn small" type="button" data-go="map">Explore the kits</button><button class="btn small" type="button" data-go="search">Search sounds</button></div></div>`;st.list=[];return}
   let html='';const order=[];
   for(const row of ['music','ambience','events','soundbox','off']){const rs=favs.filter(f=>f.row===row);if(!rs.length)continue;
     html+=`<div class="group"><span class="z ${row}">${ROWS[row]}</span><span class="khint">${rs.length}</span></div><div class="list">${rs.map(cartItem).join('')}</div>`;order.push(...rs)}
