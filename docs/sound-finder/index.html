@@ -151,6 +151,7 @@ main{padding:16px max(4vw,16px);max-width:1272px}
 .badge.t-mus{color:var(--on-z);background:var(--music);border-color:var(--music)}
 .badge.t-sfx{color:var(--on-z);background:var(--evt);border-color:var(--evt)}
 .badge{--k-amb:var(--amb);--k-mus:var(--music);--k-sfx:var(--evt);--k-voi:var(--muted)}
+.badge.q{font-variant-numeric:tabular-nums}.badge.q.low{border-style:dashed;color:var(--muted)}
 .badge.kblend{color:var(--on-z);border-color:transparent;background:linear-gradient(100deg,var(--ka) 25%,var(--kb) 75%) padding-box,linear-gradient(100deg,var(--ka),var(--kb)) border-box;font-weight:600}
 .badge.t-voi{color:var(--bg);background:var(--muted);border-color:var(--muted)}
 .badge.an{outline:1px dashed var(--text);outline-offset:1px}
@@ -818,7 +819,7 @@ function classify(it){
 }
 /* The library's own words come first: listening never replaces them. When they disagree, the sound shows both kinds,
    in a chip that blends their colours. Results from the first listener (before version 2) are dropped. */
-const AN_V=2;
+const AN_V=4;
 const heard=it=>it.an&&it.an.state==='ok'&&it.an.v===AN_V?it.an.type:'';
 const typeOf=it=>it.type||heard(it)||'';
 const kinds=it=>[...new Set([it.type,heard(it)].filter(Boolean))];
@@ -848,8 +849,8 @@ async function fetchHead(url,max=2500000){
   return fixWav(b,n);
 }
 let actxV=null;const actx=()=>actxV||(actxV=new (window.AudioContext||window.webkitAudioContext)());
-async function decodeHead(buf){
-  const ab=await actx().decodeAudioData(buf);
+async function decodeHead(buf,keep){
+  const ab=await actx().decodeAudioData(buf);if(keep)keep.ab=ab;
   const start=Math.min(2,ab.duration*.1),len=Math.min(30,ab.duration-start);
   if(len<1.5)throw new Error('too short');
   const off=new OfflineAudioContext(1,Math.ceil(len*SR),SR),s=off.createBufferSource();
@@ -912,7 +913,10 @@ function features(x){
   const tonAct=tonN/nT,actF=act.reduce((x,v)=>x+v,0)/nT;
   let hN=0;for(let f=0;f<nT;f++)if(tonal[f]&&hm[f])hN++;const harm=tonN?hN/tonN:0;
   const imp=(srt[Math.floor(nF*.95)]+1e-9)/(srt[Math.floor(nF*.5)]+1e-9);
-  return {flat,low,zsd,mod4,pulse,tonAct,tonRun,actF,imp,harm};
+  // Level while it sounds (mean RMS of the frames above a tenth of the loud ones), in dB full scale.
+  let la=0,ln=0;for(let f=0;f<nF;f++)if(rms[f]>ref*.1){la+=rms[f];ln++}
+  const lvl=20*Math.log10((ln?la/ln:peak)+1e-9);
+  return {flat,low,zsd,mod4,pulse,tonAct,tonRun,actF,imp,harm,lvl};
 }
 /* Music holds pitched notes: many tonal frames whose peaks last (tonRun, seconds). Drips, cracks and birds are
    pitched for a few frames only; wind and rain have no peaks at all, whatever their colour. Speech: syllables at
@@ -933,6 +937,79 @@ function decide(F,dur){
   if(dur!=null&&dur<10&&type!=='voi')type='sfx';
   return {type,sure:r[0][1]-r[1][1]>.12,F,v:2};
 }
+/* ---------- Quality KPIs (doc 261129_sound_quality_kpis): Health for every file, Table fit for its row ----------
+   Measured on what the page could download (up to 2.5 MB): the native-rate buffer for defects, bandwidth, stereo
+   and the edges of short events; the 16 kHz copy of the listener for level, steadiness and transients. Each KPI is
+   0 to 100 (100 at or past "good", 0 at or past "bad"); a failed health gate caps Table fit at 40. */
+const kp=(v,good,bad)=>v==null||!isFinite(v)?null:Math.round(100*Math.max(0,Math.min(1,(v-bad)/(good-bad))));
+const dB=v=>20*Math.log10(Math.max(v,1e-9));
+function wavg(list){let s=0,w=0;for(const [v,wt] of list)if(v!=null){s+=v*wt;w+=wt}return w?Math.round(s/w):null}
+function envDb(x,sr,win){const n=Math.max(1,Math.round(win*sr)),m=Math.floor(x.length/n),o=new Float32Array(m);
+  for(let f=0;f<m;f++){let e=0;for(let i=f*n;i<(f+1)*n;i++)e+=x[i]*x[i];o[f]=10*Math.log10(e/n+1e-12)}return o}
+const pct=(a,p)=>{const b=Float32Array.from(a).sort();return b[Math.min(b.length-1,Math.max(0,Math.floor(p*(b.length-1))))]};
+function quality(ab,x16,F,dur,r){
+  const sr=ab.sampleRate,L=ab.getChannelData(0),R=ab.numberOfChannels>1?ab.getChannelData(1):null,n=L.length;
+  const whole=dur==null||ab.duration>=dur-.5;
+  // H1 clipping, H2 peak, H7 DC, dropouts
+  let clip=0,run=0,pk=0,sum=0,zr=0,drops=0;
+  for(let i=0;i<n;i++){const v=L[i],a=Math.abs(v);sum+=v;if(a>pk)pk=a;
+    if(a>=.999){run++}else{if(run>=3)clip+=run;run=0}
+    if(v===0){zr++}else{if(zr>sr*.01&&i-zr>sr*.05)drops++;zr=0}}
+  const clipPct=clip/n*100,peakDb=dB(pk),dc=Math.abs(sum/n)*100,mins=n/sr/60;
+  // H6 clicks: isolated spikes of the second difference over a quiet neighbourhood
+  let clicks=0;for(let i=2,last=-sr;i<n-2;i+=1){const e=Math.abs(L[i]-2*L[i-1]+L[i-2]);if(e>.35&&i-last>sr*.05){
+    const nb=(Math.abs(L[i-2]-2*L[i-3<0?0:i-3]+L[i-4<0?0:i-4])+Math.abs(L[i+2]-2*L[i+1]+L[i]))/2;if(nb<e*.15){clicks++;last=i}}}
+  // H3 bandwidth, H5 hum: mean power spectrum of up to 48 frames of 4096 points at the native rate
+  const NN=4096,frames=Math.min(48,Math.floor(n/NN)),spec=new Float64Array(NN/2),re=new Float32Array(NN),im=new Float32Array(NN),W=tWin(NN);
+  for(let f=0;f<frames;f++){const o=Math.floor((n-NN)*(f+.5)/frames);for(let i=0;i<NN;i++){re[i]=L[o+i]*W[i];im[i]=0}fft(re,im);for(let k=0;k<NN/2;k++)spec[k]+=re[k]*re[k]+im[k]*im[k]}
+  let cutoff=null,hum=null;
+  if(frames>=4){const hz=sr/NN,band=k=>{let e=0,c=0;for(let j=Math.max(1,k-9);j<=Math.min(NN/2-1,k+9);j++){e+=spec[j];c++}return 10*Math.log10(e/c+1e-20)};
+    let ref=0,c=0;for(let k=Math.round(1000/hz);k<Math.round(4000/hz);k++){ref+=spec[k];c++}ref=10*Math.log10(ref/c+1e-20);
+    cutoff=sr/2;for(let k=NN/2-10;k>Math.round(2000/hz);k-=4){if(band(k)>ref-55){cutoff=k*hz;break}}
+    if(sr<32000)cutoff=Math.min(cutoff,sr/2);
+    const at=f=>{const k=Math.round(f/hz);return 10*Math.log10(Math.max(spec[k-1],spec[k],spec[k+1])+1e-20)},nbr=f=>{const k=Math.round(f/hz);return 10*Math.log10((spec[k-5]+spec[k-4]+spec[k+4]+spec[k+5])/4+1e-20)};
+    hum=Math.max(at(50)-nbr(50),at(60)-nbr(60),at(100)-nbr(100),at(120)-nbr(120))}
+  // H8 phase
+  let phase=null,fake=false;if(R){let lr=0,ll=0,rr=0;for(let i=0;i<n;i+=2){lr+=L[i]*R[i];ll+=L[i]*L[i];rr+=R[i]*R[i]}phase=lr/Math.sqrt(ll*rr+1e-12);fake=phase>.9999}
+  // Level structure on the 16 kHz copy: 400 ms windows (loudness range), 3 s windows (steadiness), 50 ms (transients)
+  const w4=envDb(x16,SR,.4),gate=pct(w4,.95)-30,w4g=Array.from(w4).filter(v=>v>gate);
+  const lra=w4g.length>4?pct(w4g,.95)-pct(w4g,.1):null;
+  const w3=Array.from(envDb(x16,SR,3)),m3=w3.reduce((a,b)=>a+b,0)/(w3.length||1),sd3=w3.length>2?Math.sqrt(w3.reduce((a,b)=>a+(b-m3)**2,0)/w3.length):null;
+  const w05=envDb(x16,SR,.05);let tr=0,up=false;for(let f=0;f<w05.length;f++){const a=Math.max(0,f-30),b=Math.min(w05.length,f+30),bg=pct(w05.slice(a,b),.5);const hi=w05[f]>bg+10;if(hi&&!up)tr++;up=hi}
+  const trMin=tr/(x16.length/SR/60),floor=pct(w05,.05),snr=pct(w05,.95)-floor,plr=peakDb-F.lvl;
+  // Event edges at the native rate (10 ms frames)
+  const e10=envDb(L,sr,.01),top=Math.max(...e10),onTh=Math.max(top-30,pct(e10,.1)+12);
+  let first=e10.findIndex(v=>v>onTh),lastI=-1;for(let f=e10.length-1;f>=0;f--)if(e10[f]>top-40){lastI=f;break}
+  let ons=0,above=false;for(const v of e10){if(v>onTh&&!above)ons++;if(v>onTh)above=true;else if(v<onTh-10)above=false}
+  const lead=first>=0?first*.01:null,tail=whole&&lastI>=0?(e10.length-1-lastI)*.01:null,endLvl=whole?e10[e10.length-1]-top:null;
+  const pre=first>3?pct(e10.slice(0,first),.5):pct(e10,.05),clean=top-pre;
+  const seam=whole&&e10.length>100?Math.abs(pct(e10.slice(-50),.5)-pct(e10.slice(0,50),.5)):null;
+  const h=r.type;
+  const H={clip:kp(clipPct,0,.1),head:kp(peakDb,-1,0),band:kp(cutoff,16000,11000),noise:kp(snr,40,20),hum:kp(hum,6,20),clicks:kp((clicks+drops)/mins,0,5),dc:kp(dc,.1,2),phase:kp(phase,.2,-.2)};
+  const gateFail=clipPct>=.1||(cutoff!=null&&cutoff<=11000)||(clicks+drops)/mins>=5;
+  const health=wavg([[H.clip,3],[H.head,1],[H.band,3],[H.noise,2],[H.hum,1],[H.clicks,2],[H.dc,.5],[H.phase,1]]);
+  const healthAmb=wavg([[H.clip,3],[H.head,1],[H.band,3],[H.hum,1],[H.clicks,2],[H.dc,.5],[H.phase,1]]);
+  const M={len:kp(dur,120,30),lyrics:h==='voi'?(r.sure?0:30):100,steady:lra==null?null:lra<4?kp(lra,4,0):kp(lra,12,18),plr:kp(plr,9,5),seam:kp(seam,3,12)};
+  const A={len:kp(dur,180,30),steady:kp(sd3,2,6),stick:kp(trMin,1,6),words:h==='voi'?0:100,music:h==='mus'?(r.sure?0:40):100,seam:kp(seam,1.5,6)};
+  const E={fires:kp(lead,.05,.4),one:ons<=3?100:kp(ons,3,6),len:dur==null?null:dur<.3?kp(dur,.3,.05):kp(dur,8,30),clean:kp(clean,30,12),ending:endLvl==null?null:kp(-endLvl,40,12),punch:kp(plr,10,5),tail:kp(tail,.5,3)};
+  const cap=v=>v==null?null:gateFail?Math.min(40,v):v;
+  const fit={
+    music:cap(wavg([[M.len,3],[M.lyrics,3],[M.steady,2],[M.plr,1],[M.seam,1]])),
+    ambience:cap(wavg([[A.len,2],[A.steady,3],[A.stick,3],[A.words,2],[A.music,2],[A.seam,2]])),
+    events:cap(wavg([[E.fires,3],[E.one,3],[E.len,2],[E.clean,2],[E.ending,1],[E.punch,1],[E.tail,.5]]))
+  };
+  return {health,healthAmb,gateFail,fit,H,M,A,E,facts:{cutoff:cutoff&&Math.round(cutoff),peakDb:+peakDb.toFixed(1),lra:lra&&+lra.toFixed(1),sd3:sd3&&+sd3.toFixed(1),trMin:+trMin.toFixed(1),lead,onsets:ons,fake,sr,ch:ab.numberOfChannels,part:!whole}};
+}
+const ROW_OF={mus:'music',amb:'ambience',sfx:'events'};
+const QL={clip:'clipping',head:'headroom',band:'bandwidth',noise:'noise',hum:'hum',clicks:'clicks',dc:'DC offset',phase:'phase',len:'length',lyrics:'voices',steady:'steady level',plr:'dynamics',seam:'loop seam',stick:'sounds that stick out',words:'words',music:'music in it',fires:'starts at once',one:'one event',clean:'clean ground',ending:'clean ending',punch:'punch',tail:'dead tail'};
+function weakest(o){return Object.entries(o).filter(([,v])=>v!=null&&v<60).sort((a,b)=>a[1]-b[1]).slice(0,3).map(([k,v])=>`${QL[k]} ${v}`).join(', ')}
+function qBadges(it,row){
+  const q=it.an&&it.an.state==='ok'&&it.an.q;if(!q)return '';
+  row=row&&q.fit[row]!=null?row:ROW_OF[typeOf(it)];
+  const hv=row==='ambience'?q.healthAmb:q.health,fit=row?q.fit[row]:null,sub=row==='music'?q.M:row==='ambience'?q.A:q.E;
+  const hw=weakest(q.H),fw=sub?weakest(sub):'';
+  return `<span class="badge q${hv<50||q.gateFail?' low':''}" title="Health ${hv}/100${q.gateFail?', a defect fails the check':''}${hw?': weakest '+hw:''}${q.facts.cutoff?`. Bandwidth ${Math.round(q.facts.cutoff/100)/10} kHz`:''}${q.facts.part?'. Measured on the start of the file.':''}">Health ${hv}</span>${fit!=null?`<span class="badge q${fit<50?' low':''}" title="Fit for ${ROWS[row].toLowerCase()} ${fit}/100${fw?': weakest '+fw:''}">Fit ${fit}</span>`:''}`;
+}
 const anCache=store.get('anCache',{});
 async function analyse(it){
   if(it.an&&((it.an.state==='ok'&&it.an.v===AN_V)||it.an.state==='run'))return;
@@ -940,10 +1017,12 @@ async function analyse(it){
   it.an={state:'run'};refresh(it);
   try{
     let buf;if(it.blobKey){const b=await getBlob(it);buf=fixWav(new Uint8Array(await b.slice(0,2500000).arrayBuffer()),Math.min(b.size,2500000))}else{await ensure(it);buf=await fetchHead(it.url)}
-    const r=decide(features(await decodeHead(buf)),it.dur);it.an={state:'ok',...r};
+    const keep={},x16=await decodeHead(buf,keep),F=features(x16),r=decide(F,it.dur);
+    try{r.q=quality(keep.ab,x16,F,it.dur,r)}catch(e){r.q=null}
+    it.an={state:'ok',...r};
     if(it.url){anCache[it.url]=r;const ks=Object.keys(anCache);if(ks.length>800)delete anCache[ks[0]];store.set('anCache',anCache)}}
   catch(e){it.an={state:'err',msg:/fetch|network|cors|failed|load/i.test(e.message)?'the library does not let this page listen':e.message}}
-  savePackItem(it);refresh(it);
+  savePackItem(it);refresh(it);if(st.kit)kitHeard(it);
   if($('#typ').value!=='all'||$('#nv').checked)scheduleRender();
 }
 const anQueue=[];let anBusy=0;
@@ -1166,6 +1245,7 @@ function card(it,ctx){
   if(w&&h&&w!==h)tb=`<span class="badge kblend" style="--ka:var(--k-${w});--kb:var(--k-${h})" title="Its library says ${TYPES[w].toLowerCase()}; listening to it heard ${TYPES[h].toLowerCase()}${a.sure?'':' (not sure)'}">${TYPES[w]} / ${TYPES[h]}${a.sure?'':' ?'}</span>`;
   else if(w)tb=`<span class="badge t-${w}${ok2?' an':''}" title="${ok2?'Its library and listening agree':'Sorted from the words of its library'}">${TYPES[w]}</span>`;
   else if(h)tb=`<span class="badge t-${h} an" title="Sorted by listening to it">${TYPES[h]}${a.sure?'':' ?'}</span>`;
+  if(ok2)tb+=qBadges(it,zone);
   if(ok2){const F=a.F;tb+=`<span class="badge" title="held notes ${F.tonRun.toFixed(2)} s, pitched ${(F.tonAct*100).toFixed(0)} %, harmonics ${(F.harm*100).toFixed(0)} %, 4 Hz modulation ${F.mod4.toFixed(2)}, quiet frames ${F.low.toFixed(2)}, pulse ${F.pulse.toFixed(2)}">listened</span>`}
   else if(a&&a.state==='run')tb+='<span class="badge">listening…</span>';
   else if(a&&a.state==='err')tb+=`<span class="badge" title="${esc(a.msg)}">cannot listen</span>`;
@@ -1259,13 +1339,51 @@ function search(raw){
    A place opens a card beside the map (Apple Maps). Music and ambiances are layers that loop together, each with its
    level (Syrinscape, Tabletop Audio); events are pads to tap. "Play the kit" previews the whole pack (Splice) and
    "Another" swaps one pick at a time (Spotify's refresh). One primary action: add the kit to the pack. */
-function score(it,row,i){
-  let s=-i*.06;const t=typeOf(it),want=WANT[row];
+/* A kit is coherent and varied: loops long enough to loop unnoticed, music without voices, events short, every pick
+   from a different recording, and the layers levelled once heard (music under, ambiances under it, events above). */
+const LOOP_OK={music:[120,60,30],ambience:[120,60,15]};
+function score(it,row,i,q){
+  let s=-i*.05;const t=typeOf(it),want=WANT[row];
   s+=t===want?3:t?(t==='voi'?-4:-2):0;
   const d=it.dur;
-  if(d!=null){if(row==='music')s+=d>=60?2:d<30?-3:0;else if(row==='ambience')s+=d>=30?2:d<10?-3:0;else s+=d<=15?2:d>60?-3:d>30?-1:0}
+  if(d!=null){
+    if(row==='events')s+=d<=4?2:d<=10?1.5:d<=20?0:d<=60?-2:-3;
+    else{const [good,ok,min]=LOOP_OK[row];s+=d>=good?2.5:d>=ok?1.5:d>=min?0:-3}
+  }else s-=.5;
+  if(row!=='events'&&hasVoice(it)&&!VOICE_KW.test(q||''))s-=3;
   s+=recOk(it.lic)?1.5:licClass(it.lic)==='nc'?-1:0;
   return s;
+}
+// The same recording under two names (a loop and its edit, "Rain 1" and "Rain 2" by one recordist) counts once.
+const recKey=it=>(String(it.creator||'').toLowerCase().trim())+'|'+String(it.title||'').toLowerCase().replace(/\.(wav|mp3|ogg|oga|flac|aiff?|m4a)\b/g,'').replace(/[^a-z]+/g,' ').replace(/\b(loop(ed|able)?|seamless|edit(ed)?|version|ver|v|mix|remix|short|long|full|stereo|mono|take|part|hq|lq)\b/g,' ').replace(/\s+/g,' ').trim();
+const usedKeys=(kit,except)=>new Set(kit.slots.filter(o=>o!==except&&!o.drop&&o.state==='ok').map(o=>curOf(o)).filter(Boolean).map(recKey));
+const LEVEL={music:-24,ambience:-27,events:-19};
+const fitOf=(c,row)=>c.an&&c.an.state==='ok'&&c.an.q&&c.an.q.fit[row]!=null?c.an.q.fit[row]:null;
+function kitHeard(it){
+  const kit=st.kit;if(!kit||!it.an||it.an.state==='run')return;let ch=false;
+  kit.slots.forEach((sl,i)=>{
+    if(sl.trial&&!sl.userPick&&sl.trial.includes(it)&&sl.trial.every(c=>c.an&&c.an.state!=='run')){
+      const used=usedKeys(kit,sl),l=pickList(sl);
+      // Unheard ones (the library refused) count 45; earlier ranks keep a small edge.
+      const best=sl.trial.filter(c=>!used.has(recKey(c))&&l.includes(c)).map((c,j)=>[c,(fitOf(c,sl.row)??45)-j*4]).sort((x,y)=>y[1]-x[1])[0];
+      if(best){const j=l.indexOf(best[0]);if(j>=0&&j!==((sl.pick%l.length)+l.length)%l.length){sl.pick=j;if(sl.on)layerOn(sl,true)}}
+      sl.trial=null;ch=true;
+    }
+    if(curOf(sl)!==it||it.an.state!=='ok')return;
+    // Music and ambiances stay instrumental: a voice heard on a pick from the dice rolls on once.
+    if(sl.row!=='events'&&it.an.type==='voi'&&it.an.sure&&!VOICE_KW.test(sl.q)&&!sl.skipped&&sl.userPick){sl.skipped=true;nextPick(sl);ch=true;return}
+    if(!sl.userVol&&it.an.F&&isFinite(it.an.F.lvl)){
+      const second=sl.row==='ambience'&&kit.slots.findIndex(o=>o.row==='ambience'&&!o.drop)!==i;
+      const g=Math.pow(10,(LEVEL[sl.row]-(second?3:0)-it.an.F.lvl)/20)*(sl.row==='music'?.8:1);
+      sl.vol=Math.max(.12,Math.min(1,g));if(sl.el)sl.el.volume=Math.min(1,sl.vol*$('#vol').value/100);ch=true}
+  });
+  if(ch)renderKit();
+}
+function kitStat(k,n=1){const v=store.get('kitStats',{opened:0,swaps:0,slots:0,kept:0});v[k]=(v[k]||0)+n;store.set('kitStats',v)}
+function nextPick(sl){
+  const l=pickList(sl);if(l.length<2)return;const used=usedKeys(st.kit,sl);
+  for(let k=1;k<=l.length;k++){const j=((sl.pick+k)%l.length+l.length)%l.length;if(!used.has(recKey(l[j]))||k===l.length){sl.pick=j;break}}
+  const c=curOf(sl);if(c&&!sl.drop)queueAnalyse([c]);
 }
 const kitLibs=row=>Object.keys(SRC).filter(s=>$('#src-'+s)?.checked&&usable(s)&&(row==='music'?['ov','ja','in','wm','ia']:['ov','fs','sx','wm','eu']).includes(s));
 const pickList=sl=>sl.cands.filter(c=>(!$('#kitStrict').checked||recOk(c.lic))&&(!$('#nv').checked||sl.row==='events'||!hasVoice(c)));
@@ -1288,17 +1406,21 @@ async function openKit(id,fromHash){
   if(st.kit&&st.kit.k.id===id){showKit();return}
   stopMix();markKit(id);
   const kit={k,added:0,slots:k.slots.map(([row,q])=>({row,q,cands:[],pick:0,state:'run',drop:false,vol:row==='music'?.5:.8,el:null,on:false}))};
-  st.kit=kit;$('#kitDone').hidden=true;$('#kitBody').scrollTop=0;renderKit();showKit();
+  st.kit=kit;kitStat('opened');kitStat('slots',kit.slots.length);$('#kitDone').hidden=true;$('#kitBody').scrollTop=0;renderKit();showKit();
   if(!fromHash)try{history.replaceState(null,'','#kit-'+id)}catch(e){}
   const inSt=new Set(favs.map(f=>f.uid));
   await Promise.all(kit.slots.map(async sl=>{
     const seen=new Set(),all=[];
     await Promise.all(kitLibs(sl.row).map(async s=>{try{const r=await SRC[s].search({raw:sl.q,en:''},1,keyOf(s));mergeInto(all,seen,r.items,s)}catch(e){}}));
     if(st.kit!==kit)return;
-    sl.cands=all.filter(c=>!inSt.has(c.uid)).map((it,j)=>[it,score(it,sl.row,j)]).sort((x,y)=>y[1]-x[1]).map(x=>x[0]);
-    const used=new Set(kit.slots.filter(o=>o!==sl&&o.state==='ok').map(o=>curOf(o)?.uid)),l=pickList(sl);
-    let p=0;while(l[p]&&used.has(l[p].uid))p++;sl.pick=l[p]?p:0;
-    sl.state=sl.cands.length?'ok':'none';renderKit();
+    const ranked=all.filter(c=>!inSt.has(c.uid)).map((it,j)=>[it,score(it,sl.row,j,sl.q)]).sort((x,y)=>y[1]-x[1]).map(x=>x[0]),keys=new Set();
+    sl.cands=ranked.filter(c=>{const k=recKey(c);if(keys.has(k))return false;keys.add(k);return true});
+    const used=usedKeys(kit,sl),l=pickList(sl);
+    let p=0;while(l[p]&&used.has(recKey(l[p])))p++;sl.pick=l[p]?p:0;
+    sl.state=sl.cands.length?'ok':'none';
+    // Listen to the three best different recordings and keep the one with the best Table fit (doc 261129_sound_quality_kpis).
+    const tk=new Set();sl.trial=[];for(const c of l.slice(p)){const k=recKey(c);if(used.has(k)||tk.has(k))continue;tk.add(k);sl.trial.push(c);if(sl.trial.length===3)break}
+    renderKit();queueAnalyse(sl.trial);
   }));
 }
 function slotHtml(sl,i){
@@ -1316,7 +1438,7 @@ function slotHtml(sl,i){
     <div class="lctl"><button class="btn small" data-k="search">Search it</button><button class="ico" data-k="drop" aria-label="Remove" title="Remove">${ICON.close}</button></div></div>`;
   return `<div class="layer z-${row}${sl.on?' on':''}" data-i="${i}">
     <button class="pb" data-k="play" aria-label="${sl.on?'Stop':'Play'} ${esc(cur.title)}">${sl.on?ICON.pause:ICON.play}</button>
-    <div class="lmeta"><b title="${esc(cur.title)}">${esc(cur.title)}</b><span>${cur.creator?esc(cur.creator):'Unknown author'}, ${esc(cur.src)}, ${lic}${cur.dur?', '+fmt(cur.dur):''}</span></div>
+    <div class="lmeta"><b title="${esc(cur.title)}">${esc(cur.title)}</b><span>${cur.creator?esc(cur.creator):'Unknown author'}, ${esc(cur.src)}, ${lic}${cur.dur?', '+fmt(cur.dur):''}${fitOf(cur,row)!=null?`, fit ${fitOf(cur,row)}`:sl.trial?', listening…':''}</span></div>
     <div class="lctl"><input type="range" min="0" max="100" value="${Math.round(sl.vol*100)}" data-k="vol" aria-label="Level of ${esc(cur.title)}">
       <button class="btn small" data-k="next"${n<2?' disabled':''}>${ICON.dice}Another <span class="cnt">${pos}/${n}</span></button>
       <button class="ico" data-k="drop" aria-label="Remove this layer" title="Remove">${ICON.close}</button></div></div>`;
@@ -1364,19 +1486,19 @@ $('#kit').addEventListener('click',async e=>{
   const holder=b.closest('[data-i]'),i=holder?+holder.dataset.i:+b.dataset.i,sl=st.kit.slots[i];if(!sl)return;
   if(k==='play'){await layerOn(sl,!sl.on);renderKit()}
   else if(k==='hit')hitPad(sl,b.closest('.pad'));
-  else if(k==='next'){const n=pickList(sl).length;if(n>1){sl.pick=(sl.pick+1)%n;if(sl.on)await layerOn(sl,true);renderKit()}}
+  else if(k==='next'){const n=pickList(sl).length;if(n>1){sl.userVol=false;sl.userPick=true;sl.trial=null;kitStat('swaps');nextPick(sl);if(sl.on)await layerOn(sl,true);renderKit()}}
   else if(k==='drop'){sl.drop=true;if(sl.el)sl.el.pause();sl.on=false;renderKit()}
   else if(k==='back'){sl.drop=false;renderKit()}
   else if(k==='search'){const q=sl.q;closeKit();search(q);$('#vRes').scrollIntoView({behavior:'smooth'})}
 });
-$('#kit').addEventListener('input',e=>{const r=e.target.closest('[data-k=vol]');if(!r)return;const sl=st.kit.slots[+r.closest('[data-i]').dataset.i];sl.vol=r.value/100;if(sl.el)sl.el.volume=Math.min(1,sl.vol*$('#vol').value/100)});
+$('#kit').addEventListener('input',e=>{const r=e.target.closest('[data-k=vol]');if(!r)return;const sl=st.kit.slots[+r.closest('[data-i]').dataset.i];sl.vol=r.value/100;sl.userVol=true;if(sl.el)sl.el.volume=Math.min(1,sl.vol*$('#vol').value/100)});
 $('#kitPlay').addEventListener('click',async()=>{if(!st.kit)return;if(mixOn())stopMix();else for(const s of st.kit.slots)if(!s.drop&&s.row!=='events'&&curOf(s))await layerOn(s,true);renderKit()});
 $('#kitStrict').addEventListener('change',()=>{stopMix();if(st.kit)st.kit.slots.forEach(s=>s.pick=0);renderKit()});
 $('#kitClose').addEventListener('click',closeKit);$('#kitScrim').addEventListener('click',closeKit);
 $('#kitAdd').addEventListener('click',()=>{
   const kit=st.kit;if(!kit)return;
-  let n=0;for(const s of kit.slots)if(!s.drop&&curOf(s))n+=addToPack(curOf(s),s.row)?1:0;
-  kit.added+=n;if(!pack.title.trim())pack.title=kit.k.title;savePack();
+  let n=0;for(const s of kit.slots)if(!s.drop&&curOf(s)&&addToPack(curOf(s),s.row)){n++;const f=favs[favs.length-1];if(s.row!=='events'||s.userVol||(curOf(s).an&&curOf(s).an.F))f.vol=+s.vol.toFixed(2)}
+  kit.added+=n;kitStat('kept',n);if(!pack.title.trim())pack.title=kit.k.title;savePack();
   const box=$('#kitDone');box.hidden=false;
   box.innerHTML=`<span><b>${n} ${n>1?'sounds':'sound'} added</b> to your pack.</span><button class="btn small" type="button" id="kitToPack">View pack</button>`;
   if(n)added(kit.k.title,n);
@@ -1497,7 +1619,7 @@ async function exportPack(skipMissing){
       const block={id:await sha16(blob),origin:[{title:f.origTitle||f.title,url:f.page,author:f.creator||'Unknown',licence:normLic(f.lic)}]};
       if(f.edited){block.edited=true;if(f.parentId)block.parent=f.parentId}
       block.brought=brought;
-      const o={name:String(f.title).trim().slice(0,80)||'Sound',file:path,kind:f.row,loop:f.row==='soundbox'?'once':(f.loop||defaultLoop(f.row)),volume:.75};
+      const o={name:String(f.title).trim().slice(0,80)||'Sound',file:path,kind:f.row,loop:f.row==='soundbox'?'once':(f.loop||defaultLoop(f.row)),volume:typeof f.vol==='number'?f.vol:.75};
       if(f.dur)o.duration=round(f.dur,1);o.sound=block;sounds.push(o);
     }
     if(!pack.id){pack.id=uuid();pack.created=now()}
