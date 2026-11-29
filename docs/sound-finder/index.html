@@ -150,6 +150,8 @@ main{padding:16px max(4vw,16px);max-width:1272px}
 .badge.t-amb{color:var(--on-z);background:var(--amb);border-color:var(--amb)}
 .badge.t-mus{color:var(--on-z);background:var(--music);border-color:var(--music)}
 .badge.t-sfx{color:var(--on-z);background:var(--evt);border-color:var(--evt)}
+.badge{--k-amb:var(--amb);--k-mus:var(--music);--k-sfx:var(--evt);--k-voi:var(--muted)}
+.badge.kblend{color:var(--on-z);border-color:transparent;background:linear-gradient(100deg,var(--ka) 25%,var(--kb) 75%) padding-box,linear-gradient(100deg,var(--ka),var(--kb)) border-box;font-weight:600}
 .badge.t-voi{color:var(--bg);background:var(--muted);border-color:var(--muted)}
 .badge.an{outline:1px dashed var(--text);outline-offset:1px}
 .badge.ok{color:var(--text)}
@@ -814,7 +816,12 @@ function classify(it){
   if(!best&&it.dur!=null&&it.dur<10)best='sfx';
   return best;
 }
-const typeOf=it=>(it.an&&it.an.state==='ok'&&it.an.type)||it.type||'';
+/* The library's own words come first: listening never replaces them. When they disagree, the sound shows both kinds,
+   in a chip that blends their colours. Results from the first listener (before version 2) are dropped. */
+const AN_V=2;
+const heard=it=>it.an&&it.an.state==='ok'&&it.an.v===AN_V?it.an.type:'';
+const typeOf=it=>it.type||heard(it)||'';
+const kinds=it=>[...new Set([it.type,heard(it)].filter(Boolean))];
 
 /* ---------- Listening to sort ----------
    4 Hz modulation energy, share of quiet frames and spread of the zero crossing rate (Scheirer and Slaney 1997),
@@ -849,17 +856,20 @@ async function decodeHead(buf){
   s.buffer=ab;s.connect(off.destination);s.start(0,start,len);
   return (await off.startRendering()).getChannelData(0);
 }
+const tWin=n=>Float32Array.from({length:n},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/(n-1)));
 const lin=(v,a,b)=>Math.max(0,Math.min(1,(v-a)/(b-a)));
 function features(x){
   const nF=Math.floor((x.length-N)/HOP)+1;if(nF<40)throw new Error('too short');
   const rms=new Float32Array(nF),zcr=new Float32Array(nF),flux=new Float32Array(nF),fl=[];
   const re=new Float32Array(N),im=new Float32Array(N);let prev=new Float32Array(N/2),peak=0;
+
   for(let f=0;f<nF;f++){const o=f*HOP;let e=0,z=0;
     for(let i=0;i<N;i++){const v=x[o+i];e+=v*v;if(i&&(v>=0)!==(x[o+i-1]>=0))z++;re[i]=v*WIN[i];im[i]=0}
     rms[f]=Math.sqrt(e/N);zcr[f]=z/N;if(rms[f]>peak)peak=rms[f];
     fft(re,im);const mag=new Float32Array(N/2);let lg=0,ar=0,fx=0,sm=0;
     for(let k=1;k<N/2;k++){const p=re[k]*re[k]+im[k]*im[k]+1e-12;mag[k]=Math.sqrt(p);lg+=Math.log(p);ar+=p;const d=mag[k]-prev[k];if(d>0)fx+=d;sm+=mag[k]}
     flux[f]=fx/(sm+1e-9);prev=mag;fl.push([rms[f],Math.exp(lg/(N/2-1))/(ar/(N/2-1))]);
+
   }
   if(peak<1e-4)throw new Error('silence');
   const fv=fl.filter(([r])=>r>peak*.05).map(([,v])=>v),flat=fv.reduce((s,v)=>s+v,0)/Math.max(1,fv.length);
@@ -873,22 +883,60 @@ function features(x){
   const mod4=tot?mod/tot:0;
   const fm=flux.reduce((a,v)=>a+v,0)/nF,on=Array.from(flux,v=>v-fm);let r0=0;for(const v of on)r0+=v*v;let pulse=0;
   for(let L=Math.round(.3*FR);L<=Math.round(1.5*FR)&&L<nF/2;L++){let r=0;for(let i=L;i<nF;i++)r+=on[i]*on[i-L];if(r0&&r/r0>pulse)pulse=r/r0}
-  return {flat,low,zsd,mod4,pulse};
+  const srt=Float32Array.from(rms).sort(),ref=srt[Math.floor(nF*.95)]||peak;
+  // Tonality that coloured noise cannot fake, on finer frames (2048 points, 8 Hz): the share of a frame's energy in
+  // peaks standing 12 dB over the median of their neighbourhood, and which peaks carry on into the next frame.
+  const NT=2048,HT=NT/2,HOPT=512,FRT=SR/HOPT,nT=Math.floor((x.length-NT)/HOPT)+1,WT=tWin(NT);
+  const rT=new Float32Array(NT),iT=new Float32Array(NT),lg=new Float32Array(HT),mg=new Float32Array(HT),pk=[],act=[],pef=[],hm=[];
+  for(let f=0;f<nT;f++){const o=f*HOPT;let e=0;for(let i=0;i<NT;i++){const v=x[o+i];e+=v*v;rT[i]=v*WT[i];iT[i]=0}
+    act.push(Math.sqrt(e/NT)>ref*.1?1:0);fft(rT,iT);let tot=0;
+    for(let k=1;k<HT;k++){const p=rT[k]*rT[k]+iT[k]*iT[k]+1e-14;mg[k]=p;lg[k]=Math.log(p);tot+=p}
+    let pe=0;const ps=[];const nb=[];
+    for(let k=4;k<HT-12;k++){if(!(mg[k]>=mg[k-1]&&mg[k]>=mg[k+1]))continue;
+      nb.length=0;for(let j=k-12;j<=k+12;j+=2)if(j!==k)nb.push(lg[j]);nb.sort((a,b)=>a-b);
+      if(lg[k]-nb[nb.length>>1]>2.77){pe+=mg[k]+mg[k-1]+mg[k+1];ps.push(k)}}
+    pef.push(pe/tot);pk.push(ps);
+    // Harmonic: among the six strongest peaks, two whose frequencies stand in a whole ratio (2 to 6), as in an
+    // instrument or a voice. A drip or a bell rings one pure tone.
+    const top=ps.slice().sort((a,b)=>mg[b]-mg[a]).slice(0,6);let h=0;
+    for(let i=0;i<top.length&&!h;i++)for(let j=0;j<top.length;j++){const a=top[i],b=top[j];if(b<=a||a<6)continue;const q=b/a,n=Math.round(q);if(n>=2&&n<=6&&Math.abs(q-n)<.025*n){h=1;break}}
+    hm.push(h)}
+  const tonal=pef.map((v,f)=>act[f]&&v>.4);
+  let tonN=0,runs=[],run=0;
+  for(let f=0;f<nT;f++){if(!tonal[f]){if(run)runs.push(run);run=0;continue}tonN++;
+    if(run&&f>0&&tonal[f-1]){const a=pk[f-1],b=pk[f];let m=0;for(const k of a)if(b.some(j=>Math.abs(j-k)<=2))m++;
+      if(a.length&&m/a.length>=.5)run++;else{runs.push(run);run=1}}else{if(run)runs.push(run);run=1}}
+  if(run)runs.push(run);
+  const tw=runs.reduce((x,r)=>x+r,0);
+  const tonRun=tw?runs.reduce((x,r)=>x+r*r,0)/tw/FRT:0; // run length weighted by time: where the tonal time sits
+  const tonAct=tonN/nT,actF=act.reduce((x,v)=>x+v,0)/nT;
+  let hN=0;for(let f=0;f<nT;f++)if(tonal[f]&&hm[f])hN++;const harm=tonN?hN/tonN:0;
+  const imp=(srt[Math.floor(nF*.95)]+1e-9)/(srt[Math.floor(nF*.5)]+1e-9);
+  return {flat,low,zsd,mod4,pulse,tonAct,tonRun,actF,imp,harm};
 }
+/* Music holds pitched notes: many tonal frames whose peaks last (tonRun, seconds). Drips, cracks and birds are
+   pitched for a few frames only; wind and rain have no peaks at all, whatever their colour. Speech: syllables at
+   about 4 Hz with pauses between words. A crowd talks without pauses: an ambiance. */
 function decide(F,dur){
+  const babble=lin(F.mod4,.3,.5)*(1-lin(F.low,.12,.25))*(1-lin(F.pulse,.2,.4));
   const s={
-    voi:lin(F.mod4,.15,.35)*.45+lin(F.low,.25,.5)*.35+lin(F.zsd,.03,.08)*.2,
-    mus:lin(F.pulse,.12,.4)*.5+(1-lin(F.flat,.04,.25))*.3+(1-lin(F.low,.2,.45))*.2,
-    amb:lin(F.flat,.08,.35)*.45+(1-lin(F.pulse,.08,.3))*.3+(1-lin(F.mod4,.12,.3))*.25
+    mus:lin(F.tonRun,.3,.8)*.35+lin(F.tonAct,.3,.7)*.25+lin(F.pulse,.2,.5)*.2+(1-lin(F.low,.2,.45))*.2,
+    voi:(lin(F.mod4,.2,.45)*.45+lin(F.low,.22,.42)*.35+lin(F.tonAct,.1,.3)*.2)*lin(F.low,.12,.25),
+    amb:(1-lin(F.tonAct,.15,.5))*.35+(1-lin(F.tonRun,.12,.4))*.3+lin(F.actF,.5,.95)*.15+babble*.2
   };
+  // A pulse with no held notes is a drip or a clock; syllables with no beat are voices: neither is music.
+  if(F.tonRun<.15)s.mus*=.4;
+  if(F.mod4>.4&&F.pulse<.3)s.mus*=.5;
+  // Pure tones that ring and fade (drips, bells, chimes) are a place, not music: music has harmonics.
+  s.mus*=.35+.65*lin(F.harm,.15,.45);s.voi*=.3+.7*lin(F.harm,.2,.5);s.amb+=.25*(1-lin(F.harm,.15,.45))*lin(F.tonAct,.2,.5);
   const r=Object.entries(s).sort((a,b)=>b[1]-a[1]);let type=r[0][0];
   if(dur!=null&&dur<10&&type!=='voi')type='sfx';
-  return {type,sure:r[0][1]-r[1][1]>.12,F};
+  return {type,sure:r[0][1]-r[1][1]>.12,F,v:2};
 }
 const anCache=store.get('anCache',{});
 async function analyse(it){
-  if(it.an&&(it.an.state==='ok'||it.an.state==='run'))return;
-  if(it.url&&anCache[it.url]){it.an={state:'ok',...anCache[it.url]};refresh(it);return}
+  if(it.an&&((it.an.state==='ok'&&it.an.v===AN_V)||it.an.state==='run'))return;
+  if(it.url&&anCache[it.url]&&anCache[it.url].v===AN_V){it.an={state:'ok',...anCache[it.url]};refresh(it);return}
   it.an={state:'run'};refresh(it);
   try{
     let buf;if(it.blobKey){const b=await getBlob(it);buf=fixWav(new Uint8Array(await b.slice(0,2500000).arrayBuffer()),Math.min(b.size,2500000))}else{await ensure(it);buf=await fetchHead(it.url)}
@@ -1058,7 +1106,7 @@ const VOICE_KW=/\b(vocals?|voices?|vocal|singing|singer|sung|lyrics?|choir|chora
 const NO_VOICE_KW=/\b(instrumental|no vocals?|without vocals?|no voice|sans voix|sans paroles)\b/;
 const voiceScore=F=>lin(F.mod4,.15,.35)*.45+lin(F.low,.25,.5)*.35+lin(F.zsd,.03,.08)*.2;
 function hasVoice(it){
-  if(typeOf(it)==='voi')return true;
+  if(kinds(it).includes('voi'))return true;
   if(it.an&&it.an.state==='ok'&&it.an.F&&voiceScore(it.an.F)>.55)return true;
   const t=(it.title+' '+(it.kw||'')).toLowerCase();
   return !NO_VOICE_KW.test(t)&&VOICE_KW.test(t);
@@ -1069,7 +1117,7 @@ function visible(it){
   const [a,b]=$('#dur').value.split('-').map(x=>x===''?null:+x);
   if(a||b!=null){if(it.dur==null){if(!$('#unk').checked)return false}else if(!(it.dur>=(a||0)&&(b==null||it.dur<b)))return false}
   const t=$('#typ').value;if(t==='all')return true;
-  const ty=typeOf(it);return ty?ty===t:$('#unk').checked;
+  const ks=kinds(it);return ks.length?ks.includes(t):$('#unk').checked;
 }
 /* Best match: the sounds that hold the words searched come first, from best to worst. A word in the title counts
    most, then in the library's tags, then the author; whole words count more than parts; the whole phrase in the title
@@ -1111,10 +1159,14 @@ function cardPct(on){return on&&isFinite(audio.duration)&&audio.duration?Math.mi
 function playCtl(it,on,playing){const v=Math.round(audio.volume*100);
   return `<button class="pb play" data-a="play" aria-label="${playing?'Pause':'Play'} ${esc(it.title)}">${playing?ICON.pause:ICON.play}</button>${on?`<button class="pb end" data-a="stop" aria-label="Stop">${ICON.stop}</button><input type="range" min="0" max="100" value="${v}" data-a="vol" aria-label="Volume" style="--p:${v}%">`:''}`}
 function card(it,ctx){
-  const on=st.cur&&st.cur.uid===it.uid,playing=on&&!audio.paused,a=it.an,ty=typeOf(it),kept=inPack(it),ok=a&&a.state==='ok';
+  const on=st.cur&&st.cur.uid===it.uid,playing=on&&!audio.paused,a=it.an,ty=typeOf(it),kept=inPack(it),ok=a&&a.state==='ok'&&a.v===AN_V;
   const f=ctx==='sto'?it:null,zone=f?f.row:ctx&&ctx.row||'';
-  let tb=ty?`<span class="badge t-${ty}${ok?' an':''}" title="${ok?'Sorted by listening to it':'Sorted from the words of its library'}">${TYPES[ty]}${ok&&!a.sure?' ?':''}</span>`:'';
-  if(ok){const F=a.F;tb+=`<span class="badge" title="flatness ${F.flat.toFixed(2)}, quiet frames ${F.low.toFixed(2)}, 4 Hz modulation ${F.mod4.toFixed(2)}, pulse ${F.pulse.toFixed(2)}, ZCR spread ${F.zsd.toFixed(3)}">listened</span>`}
+  const w=it.type||'',h=heard(it),ok2=!!h;
+  let tb='';
+  if(w&&h&&w!==h)tb=`<span class="badge kblend" style="--ka:var(--k-${w});--kb:var(--k-${h})" title="Its library says ${TYPES[w].toLowerCase()}; listening to it heard ${TYPES[h].toLowerCase()}${a.sure?'':' (not sure)'}">${TYPES[w]} / ${TYPES[h]}${a.sure?'':' ?'}</span>`;
+  else if(w)tb=`<span class="badge t-${w}${ok2?' an':''}" title="${ok2?'Its library and listening agree':'Sorted from the words of its library'}">${TYPES[w]}</span>`;
+  else if(h)tb=`<span class="badge t-${h} an" title="Sorted by listening to it">${TYPES[h]}${a.sure?'':' ?'}</span>`;
+  if(ok2){const F=a.F;tb+=`<span class="badge" title="held notes ${F.tonRun.toFixed(2)} s, pitched ${(F.tonAct*100).toFixed(0)} %, harmonics ${(F.harm*100).toFixed(0)} %, 4 Hz modulation ${F.mod4.toFixed(2)}, quiet frames ${F.low.toFixed(2)}, pulse ${F.pulse.toFixed(2)}">listened</span>`}
   else if(a&&a.state==='run')tb+='<span class="badge">listening…</span>';
   else if(a&&a.state==='err')tb+=`<span class="badge" title="${esc(a.msg)}">cannot listen</span>`;
   const lic=normLic(it.lic),rok=recOk(lic);
@@ -1174,8 +1226,8 @@ function setView(v){
 /* ---------- Search ---------- */
 function mergeInto(arr,seen,items,srcKey){
   let n=0;for(const it of items){it.src=SRC[srcKey].name;it.uid=uid(it);if(seen.has(it.uid))continue;seen.add(it.uid);
-    const fv=favs.find(f=>f.uid===it.uid);if(fv&&fv.an)it.an=fv.an;
-    if(it.url&&anCache[it.url])it.an={state:'ok',...anCache[it.url]};
+    const fv=favs.find(f=>f.uid===it.uid);if(fv&&fv.an&&fv.an.v===AN_V)it.an=fv.an;
+    if(it.url&&anCache[it.url]&&anCache[it.url].v===AN_V)it.an={state:'ok',...anCache[it.url]};
     it.type=classify(it);arr.push(it);n++}
   return n;
 }
