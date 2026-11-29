@@ -11,18 +11,18 @@
 <script>try { if (localStorage.getItem('troubadour.lettering') === 'runes') document.documentElement.dataset.letter = 'runes'; } catch (e) {}</script>
 <style>
 /* VOICE: a tool for the table, calm and dark, Troubadour charter (v1, 14 Nov 2026)
-   IDEA: a nebula whose floating themes are sound kits, joined by curved golden filaments where time flows
-   PICTURE: the universe at the top: clouds and stars, golden filaments with light running along them, themes that drift and shine when chosen
-   COLOUR and TYPE: Obsidian tokens; gold for time and the next step; yellow, teal, red for music, ambiance, event; the shared lettering (shared/fonts.css) for names, its interface letters for the rest
+   IDEA: a nebula whose floating themes are sound kits, crossed by golden wormholes where time flows
+   PICTURE: the universe at the top: clouds, stars and star dust, golden wormhole filaments with light running between their mouths, themes that drift and shine when chosen
+   COLOUR and TYPE: Obsidian tokens, dark by default; gold for time and the next step; yellow, teal, red for music, ambiance, event; the shared lettering (shared/fonts.css) for names, its interface letters for the rest
    LAYOUT: bar, map, search, tabs (results, kit, story), player docked at the bottom */
-:root{color-scheme:light dark;
+:root{color-scheme:dark;
 --bg:light-dark(#F2F1F4,#0F0F13);--bar:light-dark(#FBFBFC,#15151B);--card:light-dark(#FFFFFF,#1C1C24);
 --line:light-dark(#DAD8E0,#2E2E39);--text:light-dark(#1A1A22,#ECE8DE);--muted:light-dark(#6B6878,#A29FAE);
 --accent:light-dark(#BA7904,#F9AD0A);--music:light-dark(#BA7904,#F9AD0A);--amb:light-dark(#1F857A,#4FB3A5);--evt:light-dark(#C2443D,#E06A63);
 --on-z:light-dark(#FFFFFF,#0F0F13);--shadow:light-dark(rgba(40,30,20,.16),rgba(0,0,0,.45));
 --danger:light-dark(#CF3B32,#E5534B);--gold:light-dark(#C48A0E,#F0C24F);--gold-hot:light-dark(#E0A62A,#FFE08A);--gold-glow:light-dark(rgba(196,138,14,.35),rgba(240,194,79,.55));--gold-ink:#1A1206;
 --wire:color-mix(in srgb,var(--muted) 38%,var(--line))}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-theme=light],:root[data-mode=light]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.35 var(--font-ui);overflow-x:clip;padding-bottom:130px}
@@ -38,16 +38,17 @@ a{color:var(--accent)}
 .map svg{display:block;width:100%;height:auto;overflow:visible}
 /* The universe: a nebula, curved golden filaments where time flows, themes that float and glow when chosen */
 :root{--neb:.42;--cloud:.55;--stars:1}
-@media(prefers-color-scheme:light){:root{--neb:.16;--cloud:.32;--stars:.45}}
-:root[data-theme=light]{--neb:.16;--cloud:.32;--stars:.45}:root[data-theme=dark]{--neb:.42;--cloud:.55;--stars:1}
+:root[data-theme=light],:root[data-mode=light]{--neb:.16;--cloud:.32;--stars:.45}
 .nebula{opacity:var(--neb)}.clouds{opacity:var(--cloud)}
 .star{fill:var(--text)}.stars{opacity:var(--stars)}
-.fil{fill:none;stroke:var(--gold);stroke-linecap:round;transition:opacity .4s,stroke-width .4s}
-.fil.glow{stroke-width:9;opacity:.13}
-.fil.core{stroke-width:1.5;opacity:.6}
-.fil.flow{stroke:var(--gold-hot);stroke-width:2.4;stroke-dasharray:.5 26;opacity:.85;animation:flow 6s linear infinite}
-.fil.lit.glow{opacity:.5;stroke-width:12}.fil.lit.core{opacity:1;stroke-width:2.6}.fil.lit.flow{animation-duration:2.4s;stroke-width:3.2}
-.wisp{fill:none;stroke:var(--gold);stroke-width:.9;opacity:.2;stroke-linecap:round}
+.fil{fill:none;stroke:var(--gold);stroke-linecap:round}
+.fil.glow{stroke-width:14;opacity:.1}
+.fil.core{stroke-width:1.4;opacity:.55}
+.fil.flow{stroke:var(--gold-hot);stroke-width:2.4;stroke-dasharray:.5 26;opacity:.85;animation:flow 7s linear infinite}
+.wisp{fill:none;stroke:var(--gold);stroke-width:.8;opacity:.22;stroke-linecap:round}
+.mouth ellipse{fill:none;stroke:var(--gold);stroke-linecap:round}
+.mouth .whirl{animation:whirl 18s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes whirl{to{transform:rotate(360deg)}}
 @keyframes flow{to{stroke-dashoffset:-265}}
 .place{cursor:pointer;outline:none}
 .place .float{animation:drift 8s ease-in-out infinite}
@@ -251,7 +252,7 @@ em.ext{font-style:italic}
 .knav button{height:auto;min-height:48px;padding:8px 12px;justify-content:flex-start;white-space:normal;text-align:left;font-size:14px}
 .knav button:last-child{justify-content:flex-end;text-align:right}
 .knav small{display:block;color:var(--muted);font-weight:500;font-size:12px}
-@media(max-width:700px){.kitchips{display:flex}.maphint,.place text{display:none}
+@media(max-width:700px){.maphint{display:none}
   .card{grid-template-columns:44px minmax(0,1fr)}.acts{grid-column:1/-1;justify-content:flex-start}
   .place-ctl{grid-column:1/-1}.hide-s{display:none}
   #player{grid-template-columns:minmax(0,1fr) auto;row-gap:6px}#player .pctl{grid-column:1/-1;order:3}#vol{display:none}}
@@ -430,7 +431,8 @@ const ICON={
   add:sv('M12 5v14M5 12h14'),added:sv('M5 12l5 5 9-10'),
   cred:sv('M8 8h12v12H8zM16 8V4H4v12h4'),wave:sv('M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2'),
   cut:sv('M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.1 7.9L20 20M8.1 16.1L20 4'),
-  swap:sv('M4 7h13l-3-3M20 17H7l3 3'),attach:sv('M21 11l-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7'),
+  swap:sv('M4 7h13l-3-3M20 17H7l3 3'),
+  dice:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.6" y="9.2" width="10" height="10" rx="2.2" transform="rotate(-14 7.6 14.2)"/><rect x="11.4" y="3" width="10" height="10" rx="2.2" transform="rotate(17 16.4 8)"/><g fill="currentColor" stroke="none"><circle cx="5.5" cy="12.4" r="1.05"/><circle cx="7.6" cy="14.2" r="1.05"/><circle cx="9.7" cy="16" r="1.05"/><circle cx="14.6" cy="5.6" r="1.05"/><circle cx="18.2" cy="10.4" r="1.05"/></g></svg>',attach:sv('M21 11l-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7'),
   check:sv('M5 12l5 5 9-10'),trash:sv('M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3')
 };
 const PAGE=20;
@@ -779,56 +781,70 @@ const KITS=[
 ];
 const ROWS={music:'Music',ambience:'Ambiances',events:'Events',soundbox:'Soundbox',off:'Left out'};
 const WANT={music:'mus',ambience:'amb',events:'sfx'};
+/* Places on a wide screen, and on a phone (a honeycomb of three columns, so each place is a real target). */
+const PHONE=[[70,80],[210,80],[350,80],[140,205],[280,205],[70,330],[210,330],[350,330],[140,455],[280,455]];
+let mapMode='';
 function drawMap(){
+  const phone=($('#map').clientWidth||innerWidth)<640;mapMode=phone?'phone':'wide';
+  const W=phone?420:1200,H=phone?540:390;
+  const P=KITS.map((k,i)=>phone?{...k,x:PHONE[i][0],y:PHONE[i][1]}:k);
   const rnd=(seed=>()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296})(11);
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  /* A label sits away from where the filaments leave its place. */
-  const lab=k=>{const i=KITS.indexOf(k),nb=[KITS[i-1],KITS[i+1]].filter(Boolean);let dx=0,dy=0;
-    for(const o of nb){const l=Math.hypot(o.x-k.x,o.y-k.y);dx+=(o.x-k.x)/l;dy+=(o.y-k.y)/l}
-    const l=Math.hypot(dx,dy);if(l<.35){dx=0;dy=-1}else{dx/=l;dy/=l}
-    return [Math.round(-dx*72),Math.round(-dy*60+7)]};
-  /* Curved filaments: a cubic curve that bows to one side, then the other, like a wire bent by time. */
-  const curve=(a,b,bow)=>{const dx=b.x-a.x,dy=b.y-a.y,l=Math.hypot(dx,dy),nx=-dy/l,ny=dx/l;
-    const c1=[a.x+dx*.3+nx*l*bow,a.y+dy*.3+ny*l*bow],c2=[a.x+dx*.7-nx*l*bow*.55,a.y+dy*.7-ny*l*bow*.55];
-    return `M${a.x} ${a.y}C${c1.map(Math.round).join(' ')} ${c2.map(Math.round).join(' ')} ${b.x} ${b.y}`};
-  const fils=KITS.slice(1).map((b,i)=>({a:KITS[i].id,b:b.id,d:curve(KITS[i],b,(i%2?.32:-.32))}));
-  const wisps=[];for(let i=0;i<KITS.length-2;i++)wisps.push(curve(KITS[i],KITS[i+2],(i%2?-.42:.42)));
-  wisps.push(curve({x:-40,y:200},KITS[0],.25),curve(KITS[KITS.length-1],{x:1240,y:110},-.3));
-  const clouds=[[150,260,170,'var(--amb)'],[330,120,150,'#8E6CF0'],[520,250,190,'var(--music)'],[700,150,160,'var(--amb)'],[860,280,180,'#8E6CF0'],[1000,120,170,'var(--evt)'],[1120,260,150,'var(--amb)'],[620,330,130,'#8E6CF0'],[260,340,110,'var(--music)']];
-  const stars=Array.from({length:110},()=>[rnd()*1200,rnd()*390,.5+rnd()*1.4,.25+rnd()*.6]);
-  $('#map').innerHTML=`<svg viewBox="0 0 1200 390" role="group" aria-label="Universe map: each place is a kit">
+  /* A label sits under its place on a phone; on a wide screen above or below, away from its neighbours. */
+  const lab=(k,i)=>phone?[0,58]:(k.y>200?[0,-46]:[0,58]);
+  /* Wormholes: golden filaments that cross the nebula from one mouth to another, ignoring the places. */
+  const sx=W/1200,sy=H/390;
+  const holes=phone?[[[-30,150],[160,20],[300,260],[450,120]],[[-30,420],[140,560],[320,300],[450,500]],[[90,-20],[60,250],[380,260],[330,560]]]
+    :[[[-40,90],[260,-40],[520,330],[860,40]],[[300,420],[560,180],[820,460],[1240,250]],[[-40,330],[340,240],[760,380],[1000,-30]],[[640,-30],[700,170],[1000,160],[1240,360]]];
+  const d=h=>`M${h[0].join(' ')}C${h[1].join(' ')} ${h[2].join(' ')} ${h[3].join(' ')}`;
+  const mouths=[];holes.forEach(h=>[h[0],h[3]].forEach(([x,y])=>{if(x>-10&&x<W+10&&y>-10&&y<H+10)mouths.push([x,y])}));
+  if(!phone)mouths.push([860,40],[520,330]);
+  const wisps=Array.from({length:phone?5:9},()=>{const x0=rnd()*W,y0=rnd()*H,a=rnd()*Math.PI*2,l=(phone?90:160)+rnd()*(phone?80:180);
+    const x3=x0+Math.cos(a)*l,y3=y0+Math.sin(a)*l,b=(rnd()-.5)*l;return `M${x0|0} ${y0|0}Q${((x0+x3)/2+Math.sin(a)*b)|0} ${((y0+y3)/2-Math.cos(a)*b)|0} ${x3|0} ${y3|0}`});
+  const clouds=[[150,260,170,'var(--amb)'],[330,120,150,'#8E6CF0'],[520,250,190,'var(--music)'],[700,150,160,'var(--amb)'],[860,280,180,'#8E6CF0'],[1000,120,170,'var(--evt)'],[1120,260,150,'var(--amb)'],[620,330,130,'#8E6CF0'],[260,340,110,'var(--music)']]
+    .map(([x,y,r,c])=>phone?[x*sx,y*sy,r*.55,c]:[x,y,r,c]);
+  const stars=Array.from({length:phone?70:110},()=>[rnd()*W,rnd()*H,.5+rnd()*1.4,.25+rnd()*.6]);
+  const dust=Array.from({length:phone?260:520},()=>[rnd()*W,rnd()*H,.18+rnd()*.32,.25+rnd()*.55]);
+  $('#map').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Universe map: each place is a kit">
     <defs>
-      <filter id="blurC" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="42"/></filter>
+      <filter id="blurC" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="${phone?26:42}"/></filter>
       <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
-      <filter id="neb" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".0045 .011" numOctaves="4" seed="7"/>
+      <filter id="neb" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="${phone?'.009 .012':'.0045 .011'}" numOctaves="4" seed="7"/>
         <feColorMatrix type="matrix" values="0 0 0 0 .62  0 0 0 0 .5  0 0 0 0 .95  0 0 0 2.2 -1.05"/></filter>
       ${clouds.map((c,i)=>`<radialGradient id="cg${i}"><stop offset="0" style="stop-color:${c[3]};stop-opacity:.9"/><stop offset="1" style="stop-color:${c[3]};stop-opacity:0"/></radialGradient>`).join('')}
-      <linearGradient id="fadeX"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".12" stop-color="#fff"/><stop offset=".88" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-      <linearGradient id="fadeY" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".16" stop-color="#fff"/><stop offset=".84" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-      <mask id="fadeYm" maskUnits="userSpaceOnUse" x="-200" y="-100" width="1600" height="590"><rect x="-200" y="0" width="1600" height="390" fill="url(#fadeY)"/></mask>
-      <mask id="edge" maskUnits="userSpaceOnUse" x="-200" y="-100" width="1600" height="590"><g mask="url(#fadeYm)"><rect x="0" y="0" width="1200" height="390" fill="url(#fadeX)"/></g></mask>
+      <linearGradient id="fadeX"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".1" stop-color="#fff"/><stop offset=".9" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <linearGradient id="fadeY" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".12" stop-color="#fff"/><stop offset=".88" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <mask id="fadeYm" maskUnits="userSpaceOnUse" x="-200" y="-100" width="${W+400}" height="${H+200}"><rect x="-200" y="0" width="${W+400}" height="${H}" fill="url(#fadeY)"/></mask>
+      <mask id="edge" maskUnits="userSpaceOnUse" x="-200" y="-100" width="${W+400}" height="${H+200}"><g mask="url(#fadeYm)"><rect x="0" y="0" width="${W}" height="${H}" fill="url(#fadeX)"/></g></mask>
+      <radialGradient id="mouthG"><stop offset="0" style="stop-color:var(--bg);stop-opacity:.95"/><stop offset=".45" style="stop-color:var(--bg);stop-opacity:.6"/><stop offset=".75" style="stop-color:var(--gold);stop-opacity:.22"/><stop offset="1" style="stop-color:var(--gold);stop-opacity:0"/></radialGradient>
       <radialGradient id="aura"><stop offset="0" style="stop-color:var(--amb);stop-opacity:.28"/><stop offset=".55" style="stop-color:var(--amb);stop-opacity:.08"/><stop offset="1" style="stop-color:var(--amb);stop-opacity:0"/></radialGradient>
       <radialGradient id="auraOn"><stop offset="0" style="stop-color:var(--gold-hot);stop-opacity:.75"/><stop offset=".45" style="stop-color:var(--gold);stop-opacity:.28"/><stop offset="1" style="stop-color:var(--gold);stop-opacity:0"/></radialGradient>
       <radialGradient id="orb" cx=".38" cy=".32"><stop offset="0" style="stop-color:var(--card)"/><stop offset="1" style="stop-color:var(--bar)"/></radialGradient>
       <radialGradient id="orbOn" cx=".38" cy=".32"><stop offset="0" style="stop-color:var(--gold-hot)"/><stop offset="1" style="stop-color:var(--gold)"/></radialGradient>
     </defs>
-    <g mask="url(#edge)"><g class="clouds" filter="url(#blurC)">${clouds.map((c,i)=>`<ellipse cx="${c[0]}" cy="${c[1]}" rx="${c[2]*1.25}" ry="${c[2]*.75}" fill="url(#cg${i})"/>`).join('')}</g>
-    <rect class="nebula" x="0" y="0" width="1200" height="390" filter="url(#neb)"/>
-    <g class="stars">${stars.map(([x,y,r,o],i)=>`<circle class="star" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" opacity="${o.toFixed(2)}">${!reduce&&i%9===0?`<animate attributeName="opacity" values="${o.toFixed(2)};.05;${o.toFixed(2)}" dur="${(3+i%5).toFixed(0)}s" repeatCount="indefinite"/>`:''}</circle>`).join('')}</g></g>
-    <g>${wisps.map(d=>`<path class="wisp" d="${d}"/>`).join('')}</g>
-    <g>${fils.map(f=>`<path class="fil glow" data-a="${f.a}" data-b="${f.b}" d="${f.d}" filter="url(#soft)"/><path class="fil core" data-a="${f.a}" data-b="${f.b}" d="${f.d}"/>${reduce?'':`<path class="fil flow" data-a="${f.a}" data-b="${f.b}" d="${f.d}"/>`}`).join('')}</g>
-    ${KITS.map((k,i)=>{const [lx,ly]=lab(k);return `<g class="place" data-kit="${k.id}" tabindex="0" role="button" aria-label="${esc(k.title)} kit" transform="translate(${k.x} ${k.y})">
+    <g mask="url(#edge)"><g class="clouds" filter="url(#blurC)">${clouds.map((c,i)=>`<ellipse cx="${c[0]|0}" cy="${c[1]|0}" rx="${(c[2]*1.25)|0}" ry="${(c[2]*.75)|0}" fill="url(#cg${i})"/>`).join('')}</g>
+    <rect class="nebula" x="0" y="0" width="${W}" height="${H}" filter="url(#neb)"/>
+    <g class="stars">${dust.map(([x,y,r,o])=>`<circle class="star" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" opacity="${o.toFixed(2)}"/>`).join('')}
+      ${stars.map(([x,y,r,o],i)=>`<circle class="star" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" opacity="${o.toFixed(2)}">${!reduce&&i%9===0?`<animate attributeName="opacity" values="${o.toFixed(2)};.05;${o.toFixed(2)}" dur="${3+i%5}s" repeatCount="indefinite"/>`:''}</circle>`).join('')}</g>
+    <g>${wisps.map(w=>`<path class="wisp" d="${w}"/>`).join('')}</g>
+    <g>${holes.map(h=>`<path class="fil glow" d="${d(h)}" filter="url(#soft)"/><path class="fil core" d="${d(h)}"/>${reduce?'':`<path class="fil flow" d="${d(h)}"/>`}`).join('')}</g>
+    <g>${mouths.map(([x,y],i)=>`<g class="mouth" transform="translate(${x|0} ${y|0}) rotate(${(i*37)%180})">
+      <ellipse rx="34" ry="14" fill="url(#mouthG)" stroke="none"/>
+      <g class="whirl" style="animation-duration:${14+i*3}s${i%2?';animation-direction:reverse':''}"><ellipse rx="30" ry="12" stroke-width="1.4" opacity=".7" stroke-dasharray="40 14 8 14"/><ellipse rx="20" ry="8" stroke-width="1" opacity=".5" stroke-dasharray="20 10"/></g>
+      <ellipse rx="9" ry="3.6" stroke-width="1.2" stroke="var(--gold-hot)" opacity=".85"/></g>`).join('')}</g></g>
+    ${P.map((k,i)=>{const [lx,ly]=lab(k,i);return `<g class="place" data-kit="${k.id}" tabindex="0" role="button" aria-label="${esc(k.title)} kit" transform="translate(${k.x} ${k.y})">
       <g class="float" style="animation-delay:-${(i*1.3).toFixed(1)}s;animation-duration:${7+i%4}s">
-        <circle class="aura" r="66" fill="url(#aura)"/>
-        <circle class="halo" r="34" filter="url(#soft)"/>
-        <circle class="node" r="27"/>
-        <path class="glyph" transform="translate(-12 -12)" d="${G[k.id]}"/>
+        <circle class="aura" r="${phone?58:66}" fill="url(#aura)"/>
+        <circle class="halo" r="${phone?38:34}" filter="url(#soft)"/>
+        <circle class="node" r="${phone?31:27}"/>
+        <path class="glyph" transform="translate(${phone?-14.4:-12} ${phone?-14.4:-12}) scale(${phone?1.2:1})" d="${G[k.id]}"/>
         <text x="${lx}" y="${ly}">${esc(k.title.replace(/^The /,''))}</text>
       </g></g>`}).join('')}
   </svg>`;
+  if(st&&st.kit)markKit(st.kit.k.id);
   $('#kitchips').innerHTML=KITS.map(k=>`<button type="button" data-kit="${k.id}" aria-pressed="false">${sv(G[k.id])}${esc(k.title)}</button>`).join('');
 }
-function markKit(id){document.querySelectorAll('.place').forEach(p=>p.classList.toggle('on',p.dataset.kit===id));document.querySelectorAll('#map .fil').forEach(f=>f.classList.toggle('lit',!!id&&(f.dataset.a===id||f.dataset.b===id)));document.querySelectorAll('#kitchips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.kit===id))}
+function markKit(id){document.querySelectorAll('.place').forEach(p=>p.classList.toggle('on',p.dataset.kit===id));document.querySelectorAll('#kitchips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.kit===id))}
 
 /* ---------- State ---------- */
 const keys=store.get('keys',{});
@@ -1023,7 +1039,7 @@ function slotHtml(sl,i){
     if(sl.state==='run')return `<div class="pad wait"><span class="spin"></span><span>Looking for “${q}”</span></div>`;
     if(!cur)return `<div class="pad none" data-i="${i}"><div class="padhit" style="cursor:default"><b>Nothing for “${q}”</b><span>${$('#kitStrict').checked?'Allow every free licence above.':'Try another place.'}</span></div><div class="padctl"><button class="ico sm" data-k="drop" aria-label="Remove this pad" title="Remove">${ICON.close}</button></div></div>`;
     return `<div class="pad" data-i="${i}"><button class="padhit" data-k="hit" aria-label="Play ${esc(cur.title)}"><span class="tap">${ICON.play}Tap</span><b title="${esc(cur.title)}">${esc(cur.title)}</b><span>${cur.dur?fmt(cur.dur)+', ':''}${lic}</span></button>
-      <div class="padctl"><button class="ico sm" data-k="next" aria-label="Another sound (${pos} of ${n})" title="Another sound (${pos} of ${n})"${n<2?' disabled':''}>${ICON.swap}</button><button class="ico sm" data-k="drop" aria-label="Remove this pad" title="Remove">${ICON.close}</button></div></div>`;
+      <div class="padctl"><button class="ico sm" data-k="next" aria-label="Roll another sound (${pos} of ${n})" title="Roll another sound (${pos} of ${n})"${n<2?' disabled':''}>${ICON.dice}</button><button class="ico sm" data-k="drop" aria-label="Remove this pad" title="Remove">${ICON.close}</button></div></div>`;
   }
   if(sl.state==='run')return `<div class="layer wait z-${row}"><span class="spin"></span><span>Looking for “${q}” in ${esc(libs||'no library')}</span></div>`;
   if(!cur)return `<div class="layer none z-${row}" data-i="${i}"><span></span><div class="lmeta"><b>Nothing free found for “${q}”</b><span>${$('#kitStrict').checked?'Allow every free licence above, or search it yourself.':'Search it yourself.'}</span></div>
@@ -1032,7 +1048,7 @@ function slotHtml(sl,i){
     <button class="pb" data-k="play" aria-label="${sl.on?'Stop':'Play'} ${esc(cur.title)}">${sl.on?ICON.pause:ICON.play}</button>
     <div class="lmeta"><b title="${esc(cur.title)}">${esc(cur.title)}</b><span>${cur.creator?esc(cur.creator):'Unknown author'}, ${esc(cur.src)}, ${lic}${cur.dur?', '+fmt(cur.dur):''}</span></div>
     <div class="lctl"><input type="range" min="0" max="100" value="${Math.round(sl.vol*100)}" data-k="vol" aria-label="Level of ${esc(cur.title)}">
-      <button class="btn small" data-k="next"${n<2?' disabled':''}>${ICON.swap}Another <span class="cnt">${pos}/${n}</span></button>
+      <button class="btn small" data-k="next"${n<2?' disabled':''}>${ICON.dice}Another <span class="cnt">${pos}/${n}</span></button>
       <button class="ico" data-k="drop" aria-label="Remove this layer" title="Remove">${ICON.close}</button></div></div>`;
 }
 function chapterFor(k){return story.chapters.indexOf(k.title)}
@@ -1421,6 +1437,7 @@ $('#auto').checked=store.get('auto',false);$('#tr').checked=store.get('tr',true)
 favs.forEach(f=>{if(!f.row)f.row=defaultRow(f);if(!f.loop)f.loop=defaultLoop(f.row)});saveStory();
 drawMap();renderSources();renderKeys();renderHist();
 $('#kitClose').innerHTML=ICON.close;
+addEventListener('resize',()=>{const m=($('#map').clientWidth||innerWidth)<640?'phone':'wide';if(m!==mapMode)drawMap()});
 {const h=location.hash.match(/^#kit-([a-z]+)$/);if(h)openKit(h[1],true)}
 }
 </script>
