@@ -268,6 +268,17 @@ private fun StoryInfoBody(m: AppModel) {
     }
 }
 
+/** Add 2 Musics, Add 1 Ambiance, Add 3 Events: the row's own word (soundboxes keep "sounds"). */
+private fun addWord(t: Target, n: Int): String {
+    val (one, many) = when ((t as? Target.ChapterZone)?.zone?.id) {
+        "music" -> "Music" to "Musics"
+        "ambience" -> "Ambiance" to "Ambiances"
+        "events" -> "Event" to "Events"
+        else -> "sound" to "sounds"
+    }
+    return "Add $n ${if (n == 1) one else many}"
+}
+
 @Composable
 private fun PickerBody(m: AppModel, t: Target) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -282,7 +293,7 @@ private fun PickerBody(m: AppModel, t: Target) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Field(query, { query = it }, Modifier.weight(1f), placeholder = "Search ${plural(all.size, "sound")}")
         Btn(
-            if (chosen.isEmpty()) "Add" else "Add ${plural(chosen.size, "sound")}", kind = BtnKind.PRIMARY, enabled = chosen.isNotEmpty(),
+            if (chosen.isEmpty()) "Add" else addWord(t, chosen.size), kind = BtnKind.PRIMARY, enabled = chosen.isNotEmpty(),
         ) { m.addExisting(t, all.filter { it.first.blob in chosen }.map { it.first }) }
     }
     val q = query.trim().lowercase()

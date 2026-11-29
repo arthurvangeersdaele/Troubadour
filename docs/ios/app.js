@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '261129.6';
+  const VERSION = '261129.7';
   const root = document.documentElement;
   if (!root.classList.contains('mode-app')) {
     // In a browser tab or on another device the page only shows its notice: register nothing, store nothing.
@@ -1415,7 +1415,10 @@
       afterAdd(n);
     });
     addBtn.disabled = true;
-    const paintAdd = () => { addBtn.disabled = !chosen.size; addBtn.textContent = chosen.size ? `Add ${plural(chosen.size, 'sound')}` : 'Add'; };
+    // Add 2 Musics, Add 1 Ambiance, Add 3 Events: the row's own word (the soundbox keeps sounds).
+    const KIND_WORD = { music: ['Music', 'Musics'], ambience: ['Ambiance', 'Ambiances'], events: ['Event', 'Events'] };
+    const addWord = (n) => { const w = KIND_WORD[zone.id] || ['sound', 'sounds']; return `Add ${n} ${n === 1 ? w[0] : w[1]}`; };
+    const paintAdd = () => { addBtn.disabled = !chosen.size; addBtn.textContent = chosen.size ? addWord(chosen.size) : 'Add'; };
     const ROWNAME = { music: 'Music', ambience: 'Ambiance', events: 'Event', soundbox: 'Soundbox' };
     const ROWCOLOR = { music: 'var(--music)', ambience: 'var(--amb)', events: 'var(--evt)', soundbox: 'var(--accent)' };
     // What suits the row best comes first: its own kind, then (for effects) the other kind of effect.
