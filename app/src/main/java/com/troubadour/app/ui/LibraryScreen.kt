@@ -116,7 +116,7 @@ fun LibraryScreen(m: AppModel) {
                     Door(BIcons.plus, "New story", "With your own sounds, from your files", DoorKind.NEW, Modifier.weight(1f)) { m.newStory() }
                     Door(BIcons.compass, "Discovery", "Three ready stories, sounds included", DoorKind.DISCOVERY, Modifier.weight(1f)) { m.openDiscovery() }
                     Door(BIcons.book, "The Recueil", "Tales shared by other troubadours", DoorKind.RECUEIL, Modifier.weight(1f)) { m.openRecueil() }
-                    Door(BIcons.files, "Import .troubadour", "From your files, a cloud drive or a download", DoorKind.IMPORT, Modifier.weight(1f)) { m.importTroubadour() }
+                    Door(BIcons.files, "Import", "A .troubadour or a sound pack, from your files or a download", DoorKind.IMPORT, Modifier.weight(1f)) { m.importTroubadour() }
                 }
             }
             return@Column
@@ -513,7 +513,7 @@ internal fun AddStoryBody(m: AppModel) {
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Door(BIcons.book, "The Recueil", "Tales shared by other troubadours", DoorKind.RECUEIL, Modifier.weight(1f), go { m.openRecueil() })
-            Door(BIcons.files, "Import .troubadour", "From your files, a cloud drive or a download", DoorKind.IMPORT, Modifier.weight(1f), go { m.importTroubadour() })
+            Door(BIcons.files, "Import", "A .troubadour or a sound pack, from your files or a download", DoorKind.IMPORT, Modifier.weight(1f), go { m.importTroubadour() })
         }
     }
 }

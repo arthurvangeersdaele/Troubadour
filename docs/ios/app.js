@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '261129.4';
+  const VERSION = '261129.5';
   const root = document.documentElement;
   if (!root.classList.contains('mode-app')) {
     // In a browser tab or on another device the page only shows its notice: register nothing, store nothing.
@@ -347,7 +347,7 @@
     add.type = 'button';
     add.innerHTML = `<span class="add-i">${ICON.plus}</span>`;
     const at = el('span', 'stxt');
-    at.append(el('b', '', 'Add a story'), el('span', 'meta', 'New, Discovery, Recueil or a .troubadour file'));
+    at.append(el('b', '', 'Add a story'), el('span', 'meta', 'New, Discovery, Recueil, a .troubadour or a sound pack'));
     add.append(at);
     add.onclick = () => openAddStory();
     list.append(add);
@@ -482,7 +482,7 @@
     e.target.value = '';
     if (!f) return;
     if (!/\.(troubadour|bardic|zip)$/i.test(f.name)) {
-      toast('Choose a .troubadour file.');
+      toast('Choose a .troubadour file or a sound pack (.zip).');
       return;
     }
     const r = repairUid;

@@ -904,7 +904,7 @@
     const drop = el('button', 'fe-drop'); drop.type = 'button';
     drop.style.setProperty('--z', ZCOL[E.zone]);
     drop.innerHTML = `${ICON.import}<span>Drop sounds into ${escapeHtml(where)}, or <b>browse</b></span>`;
-    drop.addEventListener('click', () => pickSounds('audio/*,.mp3,.wav,.ogg,.oga,.m4a,.aac,.flac,.opus,.troubadour'));
+    drop.addEventListener('click', () => pickSounds('audio/*,.mp3,.wav,.ogg,.oga,.m4a,.aac,.flac,.opus,.troubadour,.zip'));
     const row = el('div', 'fe-adds');
     const mk = (icon, t, fn) => { const b = el('button', 'fe-link'); b.type = 'button'; b.innerHTML = `${icon}<span>${t}</span>`; b.addEventListener('click', fn); row.append(b); };
     if (global.TroubadourCrop) mk(LINK, 'From a link or YouTube', () => global.TroubadourCrop.open({ zone: E.zone, onSave: (file, info) => addBlobs([{ blob: file, name: info.name, duration: info.duration }], E.zone) }));
@@ -924,11 +924,11 @@
     input.click();
   }
   const nameFrom = (f) => f.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/^\d+\s+/, '').trim() || 'Sound';
-  /** Audio files join the row picked under Add sounds; a .troubadour gives every sound of its tale. */
+  /** Audio files join the row picked under Add sounds; a .troubadour or a sound pack (.zip) gives every sound it holds. */
   async function addFiles(files) {
     const B = global.Troubadour;
     const audioFiles = files.filter((f) => B.isAudio(f));
-    const tales = files.filter((f) => /\.(troubadour|bardic)$/i.test(f.name));
+    const tales = files.filter((f) => /\.(troubadour|bardic|zip)$/i.test(f.name));
     const skipped = files.length - audioFiles.length - tales.length;
     if (audioFiles.length) await addBlobs(audioFiles.map((f) => ({ blob: f, name: nameFrom(f.name) })), E.zone);
     for (const t of tales) {

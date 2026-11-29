@@ -915,7 +915,7 @@
       moreTitle: 'Discovery stories',
       more: (disc.stories || []).filter((d) => !recs.some((r) => r.discovery === d.id))
         .map((d) => ({ tag: 'Discovery story', title: d.title, sub: d.blurb, onClick: () => addDiscovery(d) })),
-      drop: { text: 'Drop a .troubadour here', onFile: (f) => addFile(f, f.name), onBrowse: () => $('#open-input').click() },
+      drop: { text: 'Drop a .troubadour or a sound pack here', onFile: (f) => addFile(f, f.name), onBrowse: () => $('#open-input').click() },
       history: {
         title: 'Your stories, in this browser',
         note: 'These stories live in this browser\'s storage, which it may clear without asking (private windows, cleaning up space, another browser). Export each story as a .troubadour file to keep it for good.',

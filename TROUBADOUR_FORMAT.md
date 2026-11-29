@@ -171,7 +171,7 @@ A **sound pack** is a plain `.zip` of sounds for Troubadour, without chapters: t
 - Every other key of a sound is the same as in `story.json`, `sound` block included: a pack never loses where a sound comes from.
 - `id` is a UUID of the pack; `bard`, `created`, `generator` and `description` are optional.
 
-**Reading.** A reader opens a pack as a tale of one chapter titled after the pack, each sound in the row of its kind, the `soundbox` kind in the tale's soundbox, `revision` 1. From then on it is an ordinary tale: the troubadour renames, splits into chapters and exports it as a `.troubadour`. Readers: `docs/troupe/troubadour-format.js` (`Troubadour.packToStory`, used by the web player, the Story builder, Troubadour for iPhone, Ballade and Map) and `TroubadourArchive.packToStory` on Android.
+**Reading.** A reader opens a pack as a tale of one chapter titled after the pack, each sound in the row of its kind, the `soundbox` kind in the tale's soundbox, `revision` 1. From then on it is an ordinary tale: the troubadour renames, splits into chapters and exports it as a `.troubadour`. Readers: `docs/troupe/troubadour-format.js` (`Troubadour.packToStory`, used by the web player, the Story builder, Troubadour for iPhone, Ballade and Map) and `TroubadourArchive.packToStory` on Android. Ballade and Map call it from their own readers (`flow-format.js`, `map-format.js`), so a pack opens there as a story to lay out; the Ballade builder's Add sounds and the Map editor's sounds of a story take a pack too. Every picker accepts `.zip` (and `application/zip`). `tests/ui/pack.mjs` opens a pack of the four kinds in every web app.
 
 ## Versioning a story
 

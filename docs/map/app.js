@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '261129.5';
+  const VERSION = '261129.6';
   const { $, el, svg, ICON, settings, saveSettings, applyTheme, toast, busy, idle, ask, deliver, audio, decode, applyAudioSession } = window.MapUI;
   const M = window.TroubadourMap;
   const DB = window.MapDB;
@@ -38,7 +38,7 @@
     };
     return [
       door('new', ICON.plus, 'New world', 'A blank map, with your own sounds', go(newWorld)),
-      door('import', ICON.import, 'Import', 'A .troubadour or .troubadour-map file', go(pickFile)),
+      door('import', ICON.import, 'Import', 'A .troubadour, a .troubadour-map or a sound pack', go(pickFile)),
       door('disc', DISC, 'Discovery', 'A world ready to walk, sounds included', go(openDiscovery)),
     ];
   }
@@ -245,7 +245,7 @@
       moreTitle: 'Discovery worlds',
       more: DISCOVERIES.filter((d) => !hasDiscovery(recs, d))
         .map((d) => ({ tag: 'Discovery world', title: d.title, sub: d.blurb, onClick: () => addDiscovery(d) })),
-      drop: { text: 'Drop a .troubadour or a .troubadour-map here', onFile: importFile, onBrowse: pickFile },
+      drop: { text: 'Drop a .troubadour, a .troubadour-map or a sound pack here', onFile: importFile, onBrowse: pickFile },
       history: {
         title: 'Your worlds, in this browser',
         note: "These live in this browser's storage, which it may clear without asking (private windows, cleaning up space, another browser). Export each one to keep it for good.",
@@ -287,7 +287,7 @@
     add.type = 'button';
     add.innerHTML = `<span class="add-i">${ICON.plus}</span>`;
     const at = el('span', 'stxt');
-    at.append(el('b', '', 'Add a world'), el('span', 'meta', 'New, a discovery world, or a .troubadour or .troubadour-map file'));
+    at.append(el('b', '', 'Add a world'), el('span', 'meta', 'New, a discovery world, a .troubadour, a .troubadour-map or a sound pack'));
     add.append(at);
     add.addEventListener('click', openAddWorld);
     list.append(add);
@@ -386,7 +386,7 @@
   /* ================= Import ================= */
   function pickFile() {
     const input = $('#pick-file');
-    if (!document.documentElement.classList.contains('ios')) input.accept = '.troubadour,.troubadour-map,.bardic,application/zip';
+    if (!document.documentElement.classList.contains('ios')) input.accept = '.troubadour,.troubadour-map,.bardic,.zip,application/zip';
     input.value = '';
     input.click();
   }
@@ -2335,9 +2335,9 @@
     if (kind) importSounds(files, kind, hit);
   });
 
-  /** Every sound of another .troubadour story joins the world, in a chapter named after it. */
+  /** Every sound of another .troubadour story, or of a sound pack, joins the world, in a chapter named after it. */
   async function addFromStory(after) {
-    const [f] = await chooseFiles('.troubadour,.bardic,.troubadour-map,.troubadour-ballade', false);
+    const [f] = await chooseFiles('.troubadour,.bardic,.troubadour-map,.troubadour-ballade,.zip', false);
     if (!f) return;
     try {
       busy('Opening the story', f.name, 0);
@@ -2471,7 +2471,7 @@
     const fromStory = el('button', 'btn slim');
     fromStory.type = 'button';
     fromStory.innerHTML = `${ICON.import}<span>.troubadour</span>`;
-    fromStory.title = 'Every sound of a .troubadour story';
+    fromStory.title = 'Every sound of a .troubadour story or a sound pack';
     fromStory.addEventListener('click', () => addFromStory(() => { pickState.src = 'world'; paintSegs(); paint(); }));
     foot.append(fromDevice, fromStory);
     root.append(bar, box, foot);

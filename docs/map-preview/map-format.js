@@ -509,8 +509,11 @@
   /** Reads a .troubadour or a .troubadour-map. Resolves with { story, world (null for a plain .troubadour), files: Map(path => Blob) }. */
   async function read(file, onProgress) {
     const zip = await B.readZip(file);
-    if (!zip.has('story.json')) throw new Error('This file has no story.json: it is not a Troubadour story.');
-    const story = JSON.parse(await (await zip.get('story.json')()).text());
+    // A sound pack (pack.json, TROUBADOUR_FORMAT.md "Sound packs") opens as a tale of one chapter, each sound in its row.
+    let story;
+    if (zip.has('story.json')) story = JSON.parse(await (await zip.get('story.json')()).text());
+    else if (zip.has('pack.json')) story = global.Troubadour.packToStory(JSON.parse(await (await zip.get('pack.json')()).text()));
+    else throw new Error('This file has no story.json: it is neither a Troubadour story nor a sound pack.');
     if (story.format !== 'troubadour' && story.format !== 'bardic') throw new Error('story.json is not a Troubadour story.');
     if (story.version !== 1 && story.version !== 2) throw new Error(`This story uses format version ${story.version}, which Troubadour Map does not know yet.`);
     if (story.version === 1) story.bard = story.bard || story.author || B.FORGOTTEN;

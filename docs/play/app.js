@@ -506,7 +506,7 @@
       moreTitle: 'Discovery stories',
       more: STORIES.filter((d) => !recs.some((r) => r.discovery === d.id))
         .map((d) => ({ tag: 'Discovery story', title: d.title, sub: d.blurb || `${d.chapters.length} chapters`, onClick: () => addDiscovery(d) })),
-      drop: { text: 'Drop a .troubadour here', onFile: (f) => addFile(f, f.name), onBrowse: () => $('#troubadour-input').click() },
+      drop: { text: 'Drop a .troubadour or a sound pack here', onFile: (f) => addFile(f, f.name), onBrowse: () => $('#troubadour-input').click() },
       history: {
         title: 'In this browser, for now', playOnly: true,
         note: "Opened here, kept only in this browser's temporary storage: it may be cleared without asking. Your files stay safe where you keep them.",

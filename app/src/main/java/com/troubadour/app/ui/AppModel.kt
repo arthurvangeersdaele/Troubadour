@@ -295,7 +295,7 @@ class AppModel(private val app: Context, private val host: Host, val scope: Coro
         val uri = host.pickTroubadour() ?: return@launch
         val picked = withContext(Dispatchers.IO) { TroubadourIO.describe(app, uri) }
         if (!picked.name.lowercase().let { it.endsWith(".troubadour") || it.endsWith(".bardic") || it.endsWith(".zip") }) {
-            toast("Choose a .troubadour file.")
+            toast("Choose a .troubadour file or a sound pack (.zip).")
             return@launch
         }
         importFrom(picked.name, picked.size) { app.contentResolver.openInputStream(uri) ?: error("Cannot read this file.") }

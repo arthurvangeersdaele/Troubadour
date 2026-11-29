@@ -1,0 +1,20 @@
+name: Sound packs
+
+# TROUBADOUR_FORMAT.md, "Sound packs": the .zip the Sound finder writes opens in every web app.
+on:
+  push:
+    paths: ['docs/troupe/troubadour-format.js', 'docs/play/**', 'docs/ios/**', 'docs/ballade/**', 'docs/ballade-preview/**', 'docs/map/**', 'docs/map-preview/**', 'docs/troupe/builder*', 'tests/ui/pack.mjs', 'tests/ui/fixtures/**', '.github/workflows/sound-packs.yml']
+  workflow_dispatch:
+
+jobs:
+  open:
+    runs-on: ubuntu-24.04  # Playwright 1.56 has no Chromium for ubuntu 26.04 (ubuntu-latest)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Install Playwright and Chromium
+        working-directory: tests/ballade
+        run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: A sound pack opens in the web player, the Story builder, iPhone, Ballade and Map
+        run: node tests/ui/pack.mjs
