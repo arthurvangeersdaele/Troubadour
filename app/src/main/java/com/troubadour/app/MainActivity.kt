@@ -130,7 +130,8 @@ class MainActivity : ComponentActivity(), Host {
     override suspend fun pickAudio(): List<Uri> {
         val d = CompletableDeferred<List<Uri>>()
         pendingUris = d
-        openDocuments.launch(arrayOf("audio/*"))
+        // Audio files, and sound packs (.zip) whose sounds join this phone.
+        openDocuments.launch(arrayOf("audio/*", "application/zip", "application/x-zip-compressed"))
         return d.await()
     }
 

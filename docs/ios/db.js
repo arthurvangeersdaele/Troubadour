@@ -142,6 +142,8 @@
     const used = new Set();
     (await listStories()).forEach((s) => soundsOf(s).forEach((x) => used.add(x.blob)));
     (await getKV('soundbox', [])).forEach((x) => used.add(x.blob));
+    // Sounds of imported sound packs stay until their pack is removed.
+    (await getKV('library', [])).forEach((x) => used.add(x.blob));
     const keys = await blobKeys();
     const dead = keys.filter((k) => !used.has(k));
     if (!dead.length) return 0;

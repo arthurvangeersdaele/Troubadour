@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '261129.4';
+  const VERSION = '261129.5';
   const { $, el, ICON, settings, saveSettings, applyTheme, toast, busy, idle, ask, deliver, audio, decode, applyAudioSession } = window.FlowUI;
   const F = window.TroubadourBallade;
   const DB = window.FlowDB;
@@ -60,7 +60,7 @@
       create: { title: 'New Ballade', sub: 'A blank Ballade, then your chapters, sounds and steps', onClick: newBallade },
       more: DISCOVERIES.filter((d) => !recs.some((r) => r.flow.id === d.id && (r.flow.revision || 0) >= d.revision))
         .map((d) => ({ tag: 'Discovery tale', title: d.title, sub: d.blurb, onClick: () => addDiscovery(d) })),
-      drop: { text: 'Drop a .troubadour, a .troubadour-ballade or a sound pack here', onFile: importFile, onBrowse: pickFile },
+      drop: { text: 'Drop a .troubadour or a .troubadour-ballade here', onFile: importFile, onBrowse: pickFile },
       history: {
         title: 'Your Ballades, in this browser',
         note: "These live in this browser's storage, which it may clear without asking (private windows, cleaning up space, another browser). Export each one to keep it for good.",
@@ -326,7 +326,7 @@
   function pickFile() {
     const input = $('#pick-file');
     // iPhone greys out files whose type it does not know: no filter there.
-    if (!document.documentElement.classList.contains('iphone')) input.accept = '.troubadour,.troubadour-ballade,.bardic,.bardic-flow,.zip,application/zip';
+    if (!document.documentElement.classList.contains('iphone')) input.accept = '.troubadour,.troubadour-ballade,.bardic,.bardic-flow,application/zip';
     input.value = '';
     input.click();
   }
@@ -342,6 +342,11 @@
   }
 
   async function importFile(file) {
+    // A sound pack is sounds, not a Ballade: they go into one in the builder.
+    if (await window.Troubadour.isPack(file)) {
+      toast('This is a sound pack: sounds, not a Ballade. In the Ballade builder, drop it on Add sounds: each sound joins your sounds with its kind.', 6000);
+      return;
+    }
     const isFlow = /\.(troubadour-ballade|bardic-flow)$/i.test(file.name);
     try {
       busy('Opening the story', file.name, 0);

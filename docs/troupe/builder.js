@@ -69,9 +69,23 @@
   }
 
   /* ---------- adding sounds ---------- */
-  function addFiles(files, zone) {
+  async function addFiles(files, zone) {
     const list = listOf(zone);
     let skipped = 0;
+    // A sound pack gives its sounds to this chapter, each in the row of its kind (soundbox to the soundbox).
+    for (const f of [...files]) {
+      if (isAudio(f) || !(await window.Troubadour.isPack(f))) continue;
+      try {
+        const p = await window.Troubadour.readPack(f);
+        p.sounds.forEach((x) => {
+          const s = { id: id(), name: x.name, blob: x.blob, fileName: x.fileName, loop: x.loop, volume: x.volume, duration: x.duration || undefined, extra: x.sound ? { sound: x.sound } : {} };
+          listOf(x.kind).push(s);
+          if (!s.duration) probe(s);
+        });
+        toast(`${p.sounds.length} sound${p.sounds.length > 1 ? 's' : ''} of "${p.title}" added to this chapter, each in its row.`);
+      } catch (e) { toast(`This sound pack could not be read: ${e.message || e}`); }
+      files = [...files].filter((g) => g !== f);
+    }
     [...files].forEach((f) => {
       if (!isAudio(f)) { skipped++; return; }
       const s = { id: id(), name: nameFrom(f.name), blob: f, fileName: f.name, loop: ZONE_INFO[zone].loop, volume: 0.75, extra: {} };
@@ -915,7 +929,7 @@
       moreTitle: 'Discovery stories',
       more: (disc.stories || []).filter((d) => !recs.some((r) => r.discovery === d.id))
         .map((d) => ({ tag: 'Discovery story', title: d.title, sub: d.blurb, onClick: () => addDiscovery(d) })),
-      drop: { text: 'Drop a .troubadour or a sound pack here', onFile: (f) => addFile(f, f.name), onBrowse: () => $('#open-input').click() },
+      drop: { text: 'Drop a .troubadour here', onFile: (f) => addFile(f, f.name), onBrowse: () => $('#open-input').click() },
       history: {
         title: 'Your stories, in this browser',
         note: 'These stories live in this browser\'s storage, which it may clear without asking (private windows, cleaning up space, another browser). Export each story as a .troubadour file to keep it for good.',

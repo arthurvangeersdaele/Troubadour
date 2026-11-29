@@ -271,8 +271,8 @@ private fun StoryInfoBody(m: AppModel) {
 @Composable
 private fun PickerBody(m: AppModel, t: Target) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Btn("Choose from your files", icon = BIcons.files, kind = BtnKind.PRIMARY, height = 48.dp) { m.addFromFiles(t) }
-        Muted("MP3, M4A, WAV or OGG, from the phone or a cloud folder. Choose several at once.", 14)
+        Btn("Import from your files", icon = BIcons.files, kind = BtnKind.PRIMARY, height = 48.dp) { m.addFromFiles(t) }
+        Muted("MP3, M4A, WAV or OGG, or a sound pack (.zip): its sounds join this phone, below. Choose several at once.", 14)
     }
     val all = remember(t) { m.reusable(t) }
     if (all.isEmpty()) return
@@ -460,6 +460,16 @@ private fun SettingsPanel(m: AppModel) {
             Btn("Erase everything", kind = BtnKind.DANGER) { m.wipeAll() }
         }
         Muted("Your stories live on this phone only. Export them now and then as .troubadour files: it is your backup, and the way to share a story with another troubadour.", 13)
+        val packs by Library.packs.collectAsState()
+        if (packs.isNotEmpty()) {
+            Muted("Sound packs on this phone, offered in every row's picker:", 13)
+            packs.groupBy { it.packId }.forEach { (id, ss) ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    T("${ss.first().packTitle}, ${plural(ss.size, "sound")}, ${formatSize(ss.sumOf { it.sound.size })}", size = 14.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                    Btn("Remove", kind = BtnKind.DANGER) { m.removePack(id) }
+                }
+            }
+        }
 
         SetSection("La Troupe")
         Muted("Troubadour Ballade gives you control over time: it plays in your phone's browser. Troubadour Map gives you control over space: it runs on a computer, an iPhone or an iPad.", 13)

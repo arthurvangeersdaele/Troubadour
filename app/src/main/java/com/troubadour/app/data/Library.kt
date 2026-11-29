@@ -19,6 +19,7 @@ object Library {
     private val storiesDir get() = File(root, "stories")
     val blobsDir: File get() = File(root, "blobs")
     private val sharedFile get() = File(root, "soundbox.json")
+    private val packsFile get() = File(root, "packs.json")
 
     private val _stories = MutableStateFlow<List<Story>>(emptyList())
     /** Every story, most recently changed first. */
@@ -27,6 +28,12 @@ object Library {
     private val _shared = MutableStateFlow<List<Sound>>(emptyList())
     /** The shared soundbox: quick effects on every table. */
     val shared: StateFlow<List<Sound>> = _shared
+
+    /** A sound of an imported sound pack (.zip of the Sound finder): on this phone, in no story, offered by every
+     *  picker. [kind] is music, ambience, events or soundbox. */
+    data class PackSound(val sound: Sound, val kind: String, val packId: String, val packTitle: String)
+    private val _packs = MutableStateFlow<List<PackSound>>(emptyList())
+    val packs: StateFlow<List<PackSound>> = _packs
 
     private val lock = Any()
 
@@ -60,6 +67,7 @@ object Library {
         _shared.value = if (sharedFile.isFile) {
             runCatching { soundsFrom(JSONObject(sharedFile.readText()).optJSONArray("sounds")) }.getOrDefault(emptyList())
         } else emptyList()
+        _packs.value = if (packsFile.isFile) runCatching { packsFrom(JSONObject(packsFile.readText())) }.getOrDefault(emptyList()) else emptyList()
     }
 
     fun story(uid: String): Story? = _stories.value.firstOrNull { it.uid == uid }
@@ -153,6 +161,36 @@ object Library {
         collect()
     }
 
+    /** Adds the sounds of a sound pack, replacing those of the same pack. */
+    fun addPack(sounds: List<PackSound>) = synchronized(lock) {
+        val ids = sounds.map { it.packId }.toSet()
+        setPacksLocked(_packs.value.filter { it.packId !in ids } + sounds)
+    }
+
+    /** Removes a sound pack; sounds a story uses stay in that story. */
+    fun removePack(id: String) = synchronized(lock) { setPacksLocked(_packs.value.filter { it.packId != id }) }
+
+    private fun setPacksLocked(list: List<PackSound>) {
+        val packs = JSONArray()
+        list.groupBy { it.packId }.forEach { (id, ss) ->
+            packs.put(
+                JSONObject().put("id", id).put("title", ss.first().packTitle)
+                    .put("kinds", JSONArray().apply { ss.forEach { put(it.kind) } })
+                    .put("sounds", soundsJson(ss.map { it.sound })),
+            )
+        }
+        writeAtomic(packsFile, JSONObject().put("packs", packs).toString())
+        _packs.value = list
+        collect()
+    }
+
+    private fun packsFrom(o: JSONObject): List<PackSound> = o.optJSONArray("packs").objects().flatMap { p ->
+        val kinds = p.optJSONArray("kinds")
+        soundsFrom(p.optJSONArray("sounds")).mapIndexed { i, s ->
+            PackSound(s, kinds?.optString(i).orEmpty().ifBlank { "events" }, p.optString("id"), p.optString("title").ifBlank { "Sound pack" })
+        }
+    }
+
     /** Copies an audio stream into the storage. Returns its key and size. */
     fun putBlob(input: InputStream, extension: String): Pair<String, Long> {
         val key = "${uid()}.${extension.lowercase().ifBlank { "mp3" }.take(5)}"
@@ -183,6 +221,7 @@ object Library {
         val used = HashSet<String>()
         _stories.value.forEach { s -> s.allSounds().forEach { used.add(it.blob) } }
         _shared.value.forEach { used.add(it.blob) }
+        _packs.value.forEach { used.add(it.sound.blob) }
         val oldParts = System.currentTimeMillis() - 60 * 60 * 1000
         blobsDir.listFiles().orEmpty().forEach { f ->
             val partial = f.name.endsWith(".part")
@@ -196,10 +235,12 @@ object Library {
         blobsDir.deleteRecursively()
         loudnessDir.deleteRecursively()
         sharedFile.delete()
+        packsFile.delete()
         storiesDir.mkdirs()
         blobsDir.mkdirs()
         _stories.value = emptyList()
         _shared.value = emptyList()
+        _packs.value = emptyList()
     }
 
     private fun writeAtomic(file: File, text: String) {

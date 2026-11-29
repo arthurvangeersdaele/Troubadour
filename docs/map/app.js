@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '261129.6';
+  const VERSION = '261129.7';
   const { $, el, svg, ICON, settings, saveSettings, applyTheme, toast, busy, idle, ask, deliver, audio, decode, applyAudioSession } = window.MapUI;
   const M = window.TroubadourMap;
   const DB = window.MapDB;
@@ -38,7 +38,7 @@
     };
     return [
       door('new', ICON.plus, 'New world', 'A blank map, with your own sounds', go(newWorld)),
-      door('import', ICON.import, 'Import', 'A .troubadour, a .troubadour-map or a sound pack', go(pickFile)),
+      door('import', ICON.import, 'Import', 'A .troubadour or .troubadour-map, or a sound pack for your sounds', go(pickFile)),
       door('disc', DISC, 'Discovery', 'A world ready to walk, sounds included', go(openDiscovery)),
     ];
   }
@@ -287,7 +287,7 @@
     add.type = 'button';
     add.innerHTML = `<span class="add-i">${ICON.plus}</span>`;
     const at = el('span', 'stxt');
-    at.append(el('b', '', 'Add a world'), el('span', 'meta', 'New, a discovery world, a .troubadour, a .troubadour-map or a sound pack'));
+    at.append(el('b', '', 'Add a world'), el('span', 'meta', 'New, a discovery world, a .troubadour or a .troubadour-map'));
     add.append(at);
     add.addEventListener('click', openAddWorld);
     list.append(add);
@@ -391,7 +391,34 @@
     input.click();
   }
 
+  /** A sound pack (.zip of the Sound finder) joins the sounds on this device, never a world: its sounds are offered
+   *  under "On this device" in every picker, with their kind and credits. The same pack again replaces its sounds. */
+  async function importPack(file) {
+    try {
+      busy('Importing the sound pack', file.name, 0);
+      const p = await window.Troubadour.readPack(file, (n, t) => busy('Importing the sound pack', `Sound ${n} of ${t}`, n / t));
+      const fresh = [];
+      for (const x of p.sounds) {
+        const key = await DB.putBlob(x.blob);
+        fresh.push({ blob: key, name: x.name, kind: x.kind, size: x.blob.size, duration: x.duration, ext: (x.fileName.split('.').pop() || 'mp3').toLowerCase(), sound: x.sound, pack: { id: p.id, title: p.title } });
+      }
+      LIBRARY = LIBRARY.filter((s) => !s.pack || s.pack.id !== p.id).concat(fresh);
+      await DB.setKV('library', LIBRARY);
+      await DB.collect().catch(() => {});
+      idle();
+      toast(`${plural(fresh.length, 'sound')} of “${p.title}” are on this ${DEV}: add them from On this ${DEV} in any picker.`, 4200);
+      return p.title;
+    } catch (e) { idle(); toast(`This sound pack could not be imported: ${e.message || e}`, 5200); return null; }
+  }
+  async function removePack(id) {
+    LIBRARY = LIBRARY.filter((s) => !s.pack || s.pack.id !== id);
+    await DB.setKV('library', LIBRARY);
+    await DB.collect().catch(() => {});
+  }
+
   async function importFile(file) {
+    // A sound pack is sounds, not a world.
+    if (await window.Troubadour.isPack(file)) { await importPack(file); return; }
     const isMap = /\.troubadour-map$/i.test(file.name);
     try {
       busy('Opening the story', file.name, 0);
@@ -2339,6 +2366,8 @@
   async function addFromStory(after) {
     const [f] = await chooseFiles('.troubadour,.bardic,.troubadour-map,.troubadour-ballade,.zip', false);
     if (!f) return;
+    // A sound pack joins the sounds on this device (every picker's On this device), not a chapter of the world.
+    if (await window.Troubadour.isPack(f)) { await importPack(f); after(); return; }
     try {
       busy('Opening the story', f.name, 0);
       const { story, files } = await M.read(f, (n, t) => busy('Opening the story', `Sound ${n} of ${t}`, n / t));
@@ -3492,6 +3521,25 @@
     const p = await DB.persistence();
     const size = (b) => window.Troubadour.formatSize(b || 0);
     info.textContent = `${p.usage != null ? `In use: about ${size(p.usage)}.` : ''} ${p.persisted ? 'Protected: the browser keeps it even when space runs low.' : 'Not protected: the browser may clear it if space runs low.'}`;
+    // Sound packs on this device: each one can go (sounds a world uses stay in it).
+    const packs = new Map();
+    LIBRARY.forEach((s) => { const k = s.pack ? s.pack.id : '?'; const v = packs.get(k) || { title: s.pack ? s.pack.title : 'Sound pack', n: 0, bytes: 0 }; v.n += 1; v.bytes += s.size || 0; packs.set(k, v); });
+    if (packs.size) {
+      const box = el('div', 'store-packs');
+      box.append(el('p', 'muted small', `Sound packs on this ${DEV}, offered in every picker under On this ${DEV}:`));
+      packs.forEach((v, id) => {
+        const r = el('div', 'store-pack');
+        const rm = el('button', 'btn small danger', 'Remove');
+        rm.type = 'button';
+        rm.onclick = async () => {
+          const ok = await ask(`Remove “${v.title}”?`, `Its sounds leave this ${DEV}, except those a world uses.`, [{ label: 'Cancel', value: null }, { label: 'Remove', value: 'go', cls: 'danger' }]);
+          if (ok) { await removePack(id); openSettings(); }
+        };
+        r.append(el('span', '', `${v.title}, ${plural(v.n, 'sound')}, ${size(v.bytes)}`), rm);
+        box.append(r);
+      });
+      info.append(box);
+    }
   }
 
   /** Every music card shares one volume in Map: the others take the one just set (those sounding glide there, see
@@ -3969,6 +4017,7 @@
 
   /* ================= Effects, as in the Troubadour web app: the shared soundbox, the world's soundbox ================= */
   let SHARED = []; // { id, name, blob, size, duration, volume }
+  let LIBRARY = []; // sounds of imported sound packs: on this device, in no world { blob, name, kind, size, duration, ext, sound, pack }
   const saveShared = () => DB.setKV('soundbox', SHARED).catch((e) => toast(`Could not save: ${e.message || e}`, 4000));
   const fmtSize = (b) => (b < 1048576 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1048576).toFixed(1)} MB`);
   const DEV = /iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? 'iPad' : /iPhone|iPod/.test(navigator.userAgent) ? 'iPhone' : 'device';
@@ -4176,6 +4225,7 @@
       M.soundsOf(r.story).forEach((x) => { const k = r.files[x.file]; if (k && !seen.has(k)) seen.set(k, { name: x.name, from: r.story.title || 'World', kind: x.zone, key: k, ext: extOf(x.file) }); });
     });
     SHARED.forEach((s) => { if (!seen.has(s.blob)) seen.set(s.blob, { name: s.name, from: 'Shared soundbox', kind: 'soundbox', key: s.blob, size: s.size, duration: s.duration }); });
+    LIBRARY.forEach((s) => { if (!seen.has(s.blob)) seen.set(s.blob, { name: s.name, from: s.pack ? s.pack.title : 'Sound pack', kind: s.kind || 'events', key: s.blob, ext: s.ext, size: s.size, duration: s.duration }); });
     const local = [...seen.values()].filter((x) => !have.has(x.key)).sort((a, b) => a.name.localeCompare(b.name))
       .map((x) => ({ key: `d:${x.key}`, name: x.name, kind: x.kind, sub: [x.from, x.duration ? clockOf(x.duration) : null].filter(Boolean).join(', '), blobKey: x.key, ext: x.ext || 'mp3', size: x.size, duration: x.duration, fold: fold(`${x.name} ${x.from} ${x.kind}`), getBlob: () => DB.getBlob(x.key) }));
 
@@ -4186,10 +4236,17 @@
     const stopPick = () => stopFxWhere((k) => k.startsWith('pick:'));
     const fromFiles = el('button', 'btn big-pick');
     fromFiles.type = 'button';
-    fromFiles.innerHTML = `${ICON.files}<span>Choose from Files</span>`;
+    fromFiles.innerHTML = `${ICON.files}<span>Import from Files</span>`;
     fromFiles.onclick = async () => {
-      const files = (await chooseFiles('audio/*,.mp3,.ogg,.m4a,.wav', true)).filter((f) => window.Troubadour.isAudio(f) || /^audio\//.test(f.type));
-      if (!files.length) return;
+      const all = await chooseFiles('audio/*,.mp3,.ogg,.m4a,.wav,.zip,application/zip', true);
+      // Sound packs join the sounds on this device; the picker then shows them, ready to tick.
+      let lastPack = null;
+      for (const f of all) if (!window.Troubadour.isAudio(f) && await window.Troubadour.isPack(f)) lastPack = (await importPack(f)) || lastPack;
+      const files = all.filter((f) => window.Troubadour.isAudio(f) || /^audio\//.test(f.type));
+      if (!files.length) {
+        if (lastPack) { fxSource = 'device'; await fxPicker(label, have, onAdd, kind); const q = $('#sheet-body .pick-q'); if (q) { q.value = lastPack; q.dispatchEvent(new Event('input')); } }
+        return;
+      }
       stopPick();
       $('#sheet').close();
       busy('Adding sounds', '', 0);
@@ -4938,7 +4995,7 @@
     buildSettings();
     liveLoop();
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-    try { await DB.open(); DB.persistence().catch(() => {}); SHARED = (await DB.getKV('soundbox', [])) || []; } catch (e) {
+    try { await DB.open(); DB.persistence().catch(() => {}); SHARED = (await DB.getKV('soundbox', [])) || []; LIBRARY = (await DB.getKV('library', [])) || []; } catch (e) {
       document.body.append(el('p', 'fatal', `Troubadour Map cannot reach its storage here (${e.message || e}).`));
       return;
     }

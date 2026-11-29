@@ -1158,3 +1158,6 @@ html .mp-world[data-mode="play"] .mp-body .mp-sbx.full { position: absolute; ins
 .ask-check input { width: 18px; height: 18px; accent-color: var(--accent); }
 .ask-check span { flex: 1; font-weight: 600; }
 .ask-check small { color: var(--muted); }
+.store-packs { display: grid; gap: 6px; margin: 10px 0 0; }
+.store-pack { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.store-pack > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

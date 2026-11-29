@@ -166,6 +166,8 @@
       if (!res.ok) throw new Error(`the server answered ${res.status}`);
       blob = await res.blob();
     }
+    // A sound pack is sounds, not a story: it goes into a story (a row's Add sounds), never in the list of stories.
+    if (await window.Troubadour.isPack(blob)) throw new Error('This is a sound pack: sounds, not a story. Open a story in the Story builder and drop the pack on a row: each sound joins the row of its kind.');
     const d = await window.Troubadour.unpack(blob, (k, total) => onProgress && onProgress(k / total, `Reading sound ${k} of ${total}`));
     if (!d.chapters.length) throw new Error('This tale has no chapter.');
     delete d.bard;

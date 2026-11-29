@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '261129.5';
+  const VERSION = '261129.6';
   const root = document.documentElement;
   if (!root.classList.contains('mode-app')) {
     // In a browser tab or on another device the page only shows its notice: register nothing, store nothing.
@@ -204,16 +204,18 @@
   /* ================= Library data ================= */
   let STORIES = [];           // every story, newest first
   let SHARED = [];            // shared soundbox sounds
+  let LIBRARY = [];           // sounds of imported sound packs: on this device, in no story
   let SIZES = new Map();      // blob key -> bytes
 
   async function refresh() {
     // Sizes come from the sounds themselves: reading every stored blob just to measure it froze Safari.
-    [STORIES, SHARED, RECENT] = await Promise.all([DB.listStories(), DB.getKV('soundbox', []), DB.getKV('recent', {})]);
+    [STORIES, SHARED, RECENT, LIBRARY] = await Promise.all([DB.listStories(), DB.getKV('soundbox', []), DB.getKV('recent', {}), DB.getKV('library', [])]);
     RECENT = RECENT || {};
     await settleLibrary();
     SIZES = new Map();
     STORIES.forEach((st) => DB.soundsOf(st).forEach((s) => { if (s.size && !SIZES.has(s.blob)) SIZES.set(s.blob, s.size); }));
     SHARED.forEach((s) => { if (s.size && !SIZES.has(s.blob)) SIZES.set(s.blob, s.size); });
+    LIBRARY.forEach((s) => { if (s.size && !SIZES.has(s.blob)) SIZES.set(s.blob, s.size); });
   }
   function storyBytes(story) {
     const seen = new Set();
@@ -428,7 +430,7 @@
       door('new', ICON.plus, 'New story', 'With your own sounds, from Files', go(() => newStory())),
       door('discovery', ICON.compass, 'Discovery', 'Three ready stories, sounds included', go(() => openDiscovery())),
       door('recueil', ICON.book, 'The Recueil', 'Tales shared by other troubadours', go(() => openRecueil())),
-      door('import', ICON.files, 'Import .troubadour', 'From Files, iCloud Drive or AirDrop', go(() => pickTroubadour())),
+      door('import', ICON.files, 'Import', 'A .troubadour, or a sound pack for your sounds', go(() => pickTroubadour())),
     ];
   }
   function openAddStory() {
@@ -491,6 +493,8 @@
   });
 
   async function importFile(blob, label, repairUid = null) {
+    // A sound pack is sounds, not a story: they join the sounds on this device (importPack).
+    if (!repairUid && await FMT.isPack(blob)) { await importPack(blob, label); return null; }
     try {
       busy('Opening the tale', label, 0);
       const d = await FMT.unpack(blob, (done, total) => busy('Opening the tale', `Reading sound ${done} of ${total}`, done / total));
@@ -504,6 +508,43 @@
       await ask('This file could not be opened', err.message || String(err), [{ label: 'OK', value: 'ok', cls: 'primary' }]);
       return null;
     }
+  }
+
+  /** A sound pack (.zip of the Sound finder) joins the sounds on this device: never a story. Its sounds are then
+   *  offered under "On this iPhone" in every row's picker, each with its kind and its credits. Importing the same pack
+   *  again replaces its sounds. Resolves with the pack's title, or null. */
+  async function importPack(file, label) {
+    try {
+      busy('Importing the sound pack', label || file.name, 0);
+      const p = await FMT.readPack(file, (n, t) => busy('Importing the sound pack', `Sound ${n} of ${t}`, n / t));
+      const fresh = [];
+      for (let i = 0; i < p.sounds.length; i++) {
+        const x = p.sounds[i];
+        busy('Keeping the sounds on this ' + DEV, `${i + 1} of ${p.sounds.length}`, (i + 1) / p.sounds.length);
+        const key = await DB.putBlob(x.blob);
+        SIZES.set(key, x.blob.size);
+        fresh.push({ blob: key, name: x.name, kind: x.kind, fileName: x.fileName, size: x.blob.size, duration: x.duration, loop: x.loop, volume: x.volume,
+          extra: x.sound ? { sound: x.sound } : {}, pack: { id: p.id, title: p.title } });
+      }
+      LIBRARY = LIBRARY.filter((s) => !s.pack || s.pack.id !== p.id).concat(fresh);
+      await DB.setKV('library', LIBRARY);
+      await DB.collect().catch(() => {});
+      idle();
+      toast(`${plural(fresh.length, 'sound')} of “${p.title}” are on this ${DEV}: add them to any row from On this ${DEV}.`, 4200);
+      return p.title;
+    } catch (err) {
+      idle();
+      await ask('This sound pack could not be imported', quotaMessage(err).message || err.message || String(err), [{ label: 'OK', value: 'ok', cls: 'primary' }]);
+      return null;
+    }
+  }
+
+  /** Removes a sound pack from this device; sounds a story uses stay in that story. */
+  async function removePack(id) {
+    LIBRARY = LIBRARY.filter((s) => !s.pack || s.pack.id !== id);
+    await DB.setKV('library', LIBRARY);
+    await DB.collect().catch(() => {});
+    await refresh();
   }
 
   /** Stores an unpacked .troubadour draft (see troubadour-format.js unpack). Asks before replacing a story it already has. */
@@ -1310,7 +1351,7 @@
     const body = openSheet(`Add to ${zone.label}`);
     body.className = 'picker';
     $('#sheet').addEventListener('close', stopPick, { once: true });
-    const fromFiles = btn('btn big-pick', `${ICON.files}<span>Choose from Files</span>`, null, () => $('#pick-audio').click());
+    const fromFiles = btn('btn big-pick', `${ICON.files}<span>Import from Files</span>`, null, () => $('#pick-audio').click());
     body.append(fromFiles);
 
     // On this device: reusing a sound takes no extra space.
@@ -1322,6 +1363,7 @@
       (st.soundbox || []).forEach((s) => { if (!seen.has(s.blob)) seen.set(s.blob, { s, from: st.title, kind: 'soundbox' }); });
     });
     SHARED.forEach((s) => { if (!seen.has(s.blob)) seen.set(s.blob, { s, from: 'Shared soundbox', kind: 'soundbox' }); });
+    LIBRARY.forEach((s) => { if (!seen.has(s.blob)) seen.set(s.blob, { s, from: s.pack ? s.pack.title : 'Sound pack', kind: s.kind || 'events' }); });
     const inList = new Set(list.map((s) => s.blob));
     const local = [...seen.values()].filter((x) => !inList.has(x.s.blob)).sort((a, b) => a.s.name.localeCompare(b.s.name))
       .map((x) => ({ key: `d:${x.s.blob}`, name: x.s.name, kind: x.kind, sub: [x.from, x.s.duration ? fmt(x.s.duration) : null].filter(Boolean).join(', '), x, fold: fold(`${x.s.name} ${x.from} ${x.kind}`) }));
@@ -1449,9 +1491,15 @@
     if (!pickTarget || !files.length) return;
     const { zone, list } = pickTarget;
     closeSheet();
+    // Sound packs join the sounds on this device, then the picker opens again on them, ready to tick.
+    const packs = [];
+    for (const f of files) if (!FMT.isAudio(f) && await FMT.isPack(f)) packs.push(f);
+    let lastPack = null;
+    for (const f of packs) lastPack = (await importPack(f, f.name)) || lastPack;
     let n = 0, skipped = 0;
     try {
       for (const f of files) {
+        if (packs.includes(f)) continue;
         if (!FMT.isAudio(f)) { skipped += 1; continue; }
         busy('Adding sounds', `${f.name} (${n + 1} of ${files.length})`, n / files.length);
         const duration = await probeDuration(f);
@@ -1466,6 +1514,7 @@
     idle();
     if (skipped) toast(`${plural(skipped, 'file')} skipped: not audio.`);
     afterAdd(n);
+    if (lastPack && !n) { pickSource = 'device'; openPicker(zone, list, pickTarget.after); const q = $('#sheet .pick-q'); if (q) { q.value = lastPack; q.dispatchEvent(new Event('input')); } }
   });
 
   function afterAdd(n) {
@@ -2168,8 +2217,25 @@
     const bytes = [...SIZES.values()].reduce((a, b) => a + b, 0);
     info.textContent = '';
     const line = el('p', 'store-line');
-    line.append(el('b', '', size(bytes)), document.createTextNode(` of sounds in ${plural(STORIES.length, 'story', 'stories')} and the shared soundbox.`));
+    line.append(el('b', '', size(bytes)), document.createTextNode(` of sounds in ${plural(STORIES.length, 'story', 'stories')}, the shared soundbox${LIBRARY.length ? ' and the sound packs' : ''}.`));
     info.append(line);
+    // Sound packs on this device: each one can go (sounds a story uses stay in it).
+    const packs = new Map();
+    LIBRARY.forEach((s) => { const k = s.pack ? s.pack.id : '?'; const v = packs.get(k) || { title: s.pack ? s.pack.title : 'Sound pack', n: 0, bytes: 0 }; v.n += 1; v.bytes += s.size || 0; packs.set(k, v); });
+    if (packs.size) {
+      const box = el('div', 'store-packs');
+      box.append(el('p', 'muted small', `Sound packs on this ${DEV}, offered in every row under On this ${DEV}:`));
+      packs.forEach((v, id) => {
+        const r = el('div', 'store-pack');
+        r.append(el('span', '', `${v.title}, ${plural(v.n, 'sound')}, ${size(v.bytes)}`));
+        r.append(btn('btn small danger', 'Remove', null, async () => {
+          const ok = await ask(`Remove “${v.title}”?`, `Its sounds leave this ${DEV}, except those a story uses.`, [{ label: 'Cancel', value: null }, { label: 'Remove', value: 'go', cls: 'danger' }]);
+          if (ok) { await removePack(id); openSettings(); }
+        }));
+        box.append(r);
+      });
+      info.append(box);
+    }
     const prot = el('p', `store-prot ${p.persisted ? 'ok' : 'warn'}`);
     prot.textContent = p.persisted
       ? 'Protected: iOS keeps your stories, even when space runs low.'

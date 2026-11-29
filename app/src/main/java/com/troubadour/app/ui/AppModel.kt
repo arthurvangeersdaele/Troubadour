@@ -308,6 +308,11 @@ class AppModel(private val app: Context, private val host: Host, val scope: Coro
                 open().use { input -> TroubadourIO.unpack(app, input, size) { f -> busy("Opening the tale", label, f) } }
             }
             idle()
+            // A sound pack is sounds, not a story: they join the sounds on this phone, offered by every picker.
+            if (unpacked.pack) {
+                importPack(unpacked)
+                return null
+            }
             val added = importDraft(unpacked) ?: return null
             toast("“${added.title}” is on your table.")
             return added
@@ -317,6 +322,22 @@ class AppModel(private val app: Context, private val host: Host, val scope: Coro
             return null
         }
     }
+
+    /** Keeps the sounds of a sound pack on this phone (Library.packs). Returns the pack's title, or null. */
+    private suspend fun importPack(d: UnpackedStory): String? = try {
+        val (title, n) = withContext(Dispatchers.IO) {
+            TroubadourIO.storePack(d) { i, total -> busy("Keeping the sounds on this phone", "$i of $total", i.toFloat() / total.coerceAtLeast(1)) }
+        }
+        idle()
+        toast("${plural(n, "sound")} of “$title” are on this phone: add them to any row from the picker.", 4200)
+        title
+    } catch (e: Exception) {
+        idle()
+        tell("This sound pack could not be imported", spaceMessage(e))
+        null
+    }
+
+    fun removePack(id: String) = scope.launch { withContext(Dispatchers.IO) { Library.removePack(id) } }
 
     /** Stores an unpacked .troubadour. Asks before replacing a story it already has. */
     private suspend fun importDraft(d: UnpackedStory): Story? {
@@ -798,9 +819,20 @@ class AppModel(private val app: Context, private val host: Host, val scope: Coro
         var added = 0
         var skipped = 0
         val sounds = ArrayList<Sound>()
+        var packTitle: String? = null
         try {
             uris.forEachIndexed { i, uri ->
                 val info = withContext(Dispatchers.IO) { TroubadourIO.describe(app, uri) }
+                // A sound pack joins the sounds on this phone; the picker then opens again on them.
+                if (info.name.lowercase().endsWith(".zip")) {
+                    busy("Importing the sound pack", info.name, null)
+                    val d = withContext(Dispatchers.IO) {
+                        app.contentResolver.openInputStream(uri)?.use { TroubadourIO.unpack(app, it, info.size) { _ -> } } ?: error("Cannot read this file.")
+                    }
+                    idle()
+                    if (d.pack) packTitle = importPack(d) ?: packTitle else { withContext(Dispatchers.IO) { d.dir.deleteRecursively() }; skipped++ }
+                    return@forEachIndexed
+                }
                 if (!withContext(Dispatchers.IO) { TroubadourIO.isAudio(app, uri, info.name) }) {
                     skipped++
                     return@forEachIndexed
@@ -816,6 +848,7 @@ class AppModel(private val app: Context, private val host: Host, val scope: Coro
         idle()
         if (skipped > 0) toast("${plural(skipped, "file")} skipped: not audio.")
         else if (added > 0) toast("${plural(added, "sound")} added.")
+        if (packTitle != null && added == 0) sheet = Sheet.Picker(t)
     }
 
     fun addExisting(t: Target, picked: List<Sound>) {
@@ -831,6 +864,7 @@ class AppModel(private val app: Context, private val host: Host, val scope: Coro
         val stories = Library.stories.value.map { if (it.uid == ed?.story?.uid) ed!!.story else it }
         stories.forEach { st -> st.allSounds().forEach { s -> if (s.blob !in seen) seen[s.blob] = s to st.title } }
         Library.shared.value.forEach { s -> if (s.blob !in seen) seen[s.blob] = s to "Shared soundbox" }
+        Library.packs.value.forEach { p -> if (p.sound.blob !in seen) seen[p.sound.blob] = p.sound to "${p.packTitle}, ${KIND_NAMES[p.kind] ?: p.kind}" }
         return seen.values.filter { it.first.blob !in inList }.sortedBy { it.first.name.lowercase() }
     }
 
@@ -931,3 +965,6 @@ class AppModel(private val app: Context, private val host: Host, val scope: Coro
 
     fun openLink(url: String) = host.openLink(url)
 }
+
+/** How a sound pack's kinds read in the picker. */
+private val KIND_NAMES = mapOf("music" to "music", "ambience" to "ambiance", "events" to "event", "soundbox" to "soundbox")

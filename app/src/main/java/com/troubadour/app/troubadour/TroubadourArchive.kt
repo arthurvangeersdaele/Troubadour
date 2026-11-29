@@ -11,7 +11,8 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 /** A story unpacked on the phone: each sound's `file` path points to a copy inside [dir]. */
-class UnpackedStory(val story: TroubadourStory, val dir: File) {
+/** An archive read to a folder. [pack] is true for a sound pack (pack.json): sounds, not a story. */
+class UnpackedStory(val story: TroubadourStory, val dir: File, val pack: Boolean = false) {
     fun fileFor(sound: TroubadourSound): File = File(dir, sound.file)
 }
 
@@ -53,7 +54,7 @@ object TroubadourArchive {
         story.allSounds().forEach {
             if (!File(dir, it.file).isFile) throw TroubadourFormatException("Missing sound in the archive: ${it.file}")
         }
-        return UnpackedStory(story, dir)
+        return UnpackedStory(story, dir, pack = storyJson == null)
     }
 
     /** A sound pack (pack.json, TROUBADOUR_FORMAT.md "Sound packs") opens as a tale of one chapter named after the

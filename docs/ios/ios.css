@@ -178,6 +178,9 @@ html.mode-app input[type="text"], html.mode-app input[type="search"], html.mode-
 .store-line b { color: var(--text); font-weight: 600; }
 .store-prot.ok { color: var(--amb); }
 .store-prot.warn { color: var(--evt); }
+.store-packs { display: grid; gap: 6px; margin: 8px 0; }
+.store-pack { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.store-pack > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .small { font-size: 13px; }
 .warn { color: var(--evt); }
 .about a { color: var(--accent); }

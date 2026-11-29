@@ -102,6 +102,33 @@ object TroubadourIO {
      * Stores an unpacked story. [replaceUid] replaces that story (same uid, so pins and links keep working);
      * [keepId] false makes a copy that gets a new .troubadour id at its next export.
      */
+    /** Keeps the sounds of a sound pack on this phone, in no story (Library.packs). Returns how many. */
+    fun storePack(unpacked: UnpackedStory, progress: (Int, Int) -> Unit): Pair<String, Int> {
+        val b = unpacked.story
+        val packId = b.id ?: uid()
+        val title = b.title.ifBlank { "Sound pack" }
+        val rows = b.chapters.flatMap { c -> c.music.map { it to "music" } + c.ambience.map { it to "ambience" } + c.events.map { it to "events" } } +
+            b.soundbox.map { it to "soundbox" }
+        val out = ArrayList<Library.PackSound>()
+        try {
+            rows.forEachIndexed { i, (s, kind) ->
+                progress(i + 1, rows.size)
+                val f = unpacked.fileFor(s)
+                if (!f.isFile) throw TroubadourFormatException("Missing sound in the archive: ${s.file}")
+                val (key, size) = Library.putBlobFile(f)
+                out += Library.PackSound(
+                    Sound(uid = uid(), name = s.name.take(80), blob = key, fileName = s.file.substringAfterLast('/'), size = size, loop = s.loop,
+                        volume = s.volume.toFloat().coerceIn(0f, 1f), duration = s.duration, extra = s.extra.toString()),
+                    kind, packId, title,
+                )
+            }
+            Library.addPack(out)
+        } finally {
+            unpacked.dir.deleteRecursively()
+        }
+        return title to out.size
+    }
+
     fun store(unpacked: UnpackedStory, replaceUid: String?, keepId: Boolean, progress: (Int, Int) -> Unit): Story {
         val b = unpacked.story
         if (b.chapters.isEmpty()) throw TroubadourFormatException("This tale has no chapter.")

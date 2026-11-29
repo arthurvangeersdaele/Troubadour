@@ -253,6 +253,45 @@
     return { format: 'troubadour', version: 2, id: pack.id, revision: 1, bard: pack.bard || '', title, description: pack.description || '', created: pack.created, chapters: [ch], soundbox };
   }
 
+  /** True when a file is a sound pack (a .zip with pack.json and no story.json). Reads only the ZIP directory. */
+  async function isPack(file) {
+    if (!/\.zip$/i.test(file.name || '') && !/zip/.test(file.type || '')) {
+      if (/\.(troubadour|bardic|troubadour-map|troubadour-ballade|bardic-flow)$/i.test(file.name || '')) return false;
+    }
+    try { const z = await readZip(file); return z.has('pack.json') && !z.has('story.json'); } catch (e) { return false; }
+  }
+
+  /** Reads a sound pack as loose sounds for the device's sound library, never as a story:
+   *  { id, title, sounds: [{ name, kind, blob (File), fileName, loop, volume, duration, sound }] }.
+   *  `kind` is music, ambience, events or soundbox. onProgress(done, total). */
+  async function readPack(file, onProgress) {
+    const zip = await readZip(file);
+    if (!zip.has('pack.json')) throw new Error('This .zip has no pack.json: it is not a Troubadour sound pack.');
+    const pack = JSON.parse(await (await zip.get('pack.json')()).text());
+    if (!pack || pack.format !== 'troubadour-pack') throw new Error('pack.json is not a Troubadour sound pack.');
+    if (pack.version !== 1) throw new Error(`This sound pack uses version ${pack.version}, which this app does not know yet.`);
+    const title = String(pack.title || '').trim() || (file.name || 'Sound pack').replace(/\.zip$/i, '');
+    const list = (pack.sounds || []).filter((x) => x && x.file && zip.has(x.file));
+    const sounds = [];
+    for (const x of list) {
+      const raw = await zip.get(x.file)();
+      const fileName = x.file.split('/').pop();
+      const type = /\.ogg$/i.test(fileName) ? 'audio/ogg' : /\.m4a$/i.test(fileName) ? 'audio/mp4' : /\.wav$/i.test(fileName) ? 'audio/wav' : 'audio/mpeg';
+      sounds.push({
+        name: x.name || fileName,
+        kind: PACK_KINDS.includes(x.kind) ? x.kind : 'events',
+        blob: new File([raw], fileName, { type }),
+        fileName,
+        loop: LOOPS.includes(x.loop) || x.loop === 'random' || x.loop === 'after' ? x.loop : (x.kind === 'music' || x.kind === 'ambience' ? 'infinite' : 'once'),
+        volume: typeof x.volume === 'number' ? x.volume : 0.75,
+        duration: typeof x.duration === 'number' ? x.duration : null,
+        sound: x.sound || null,
+      });
+      if (onProgress) onProgress(sounds.length, list.length);
+    }
+    return { id: pack.id || uuid(), title, sounds };
+  }
+
   /** Reads a .troubadour file (format 1 or 2), or a sound pack. onProgress(done, total) is called as sounds are read. */
   async function unpack(file, onProgress) {
     const files = await readZip(file);
@@ -329,5 +368,5 @@
     return `${mb < 10 ? mb.toFixed(1) : Math.round(mb)} MB`;
   }
 
-  global.Troubadour = { packToStory, soundId, ZONES, LOOPS, SHARE_LIMIT, FORMAT_VERSION, pack, unpack, validate, isAudio, formatSize, slug, bardName, FORGOTTEN, writeZip, readZip, uuid };
+  global.Troubadour = { packToStory, isPack, readPack, soundId, ZONES, LOOPS, SHARE_LIMIT, FORMAT_VERSION, pack, unpack, validate, isAudio, formatSize, slug, bardName, FORGOTTEN, writeZip, readZip, uuid };
 })(window);
