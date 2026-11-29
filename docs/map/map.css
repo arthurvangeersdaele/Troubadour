@@ -908,7 +908,7 @@ html:not(.mode-app) .splash { display: none; }
 .kb-h { margin: 14px 0 6px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .kb-h:first-child { margin-top: 0; }
 .kb { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: center; }
-.kb kbd { justify-self: start; font: 600 13px/1 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--line); border-bottom-width: 2px; background: var(--card); color: var(--text); white-space: nowrap; }
+.kb kbd { justify-self: start; font: 600 13px/1 var(--font-mono); padding: 5px 8px; border-radius: 8px; border: 1px solid var(--line); border-bottom-width: 2px; background: var(--card); color: var(--text); white-space: nowrap; }
 .kb span { font-size: 14px; }
 @media (hover: none) and (pointer: coarse) { .mp-tools [data-act="keys"] { display: none; } }
 .mp-many h3 { margin: 0; }
@@ -917,7 +917,7 @@ html:not(.mode-app) .splash { display: none; }
 
 /* The debug overlay (five taps on the world's name). */
 .mp-debug { position: fixed; left: 12px; right: 12px; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 60; padding: 10px 12px; border-radius: 12px; background: var(--bar); border: 1px solid var(--line); box-shadow: 0 14px 40px var(--shadow); }
-.mp-debug pre { margin: 0 0 8px; max-height: 40vh; overflow: auto; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); white-space: pre-wrap; }
+.mp-debug pre { margin: 0 0 8px; max-height: 40vh; overflow: auto; font: 12px/1.45 var(--font-mono); color: var(--text); white-space: pre-wrap; }
 .mp-debug-acts { display: flex; gap: 8px; justify-content: flex-end; }
 
 /* The pinned effects at the table, as a strip over the map (one tap fires one). */

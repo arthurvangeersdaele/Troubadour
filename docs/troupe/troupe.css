@@ -438,7 +438,7 @@ html.pc .doors.two{grid-template-columns:repeat(2,minmax(0,320px))}
 .builder-note a{color:var(--accent)}
 @media (max-width:420px){.sbar .here{font-size:17px;margin-left:6px}}
 
-/* La Troupe, after the charter (15 Nov 2026). Cards are --card on --line, names in Cormorant, text --muted.
+/* La Troupe, after the charter (15 Nov 2026). Cards are --card on --line, names in the title font, text --muted.
    Zone colours mean sounds only, so no card wears one; the only colours are the apps' own marks.
    Each app: its player and its builder, two secondary buttons side by side. Expansions' names in italics. */
 .oath em{color:var(--text);font-style:normal}

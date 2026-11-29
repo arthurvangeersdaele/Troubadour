@@ -100,6 +100,7 @@ textarea{font:inherit;font-size:16px;padding:10px 14px;background:var(--card);co
 .filters label{display:inline-flex;align-items:center;gap:6px;cursor:pointer;min-height:36px}
 input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px}
 select{height:36px;font:inherit;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:0 8px}
+@media (pointer:coarse){select,input:not([type=range]):not([type=checkbox]),textarea{font-size:16px}}
 details{margin-top:10px;color:var(--muted)}
 details summary{cursor:pointer;min-height:34px;display:flex;align-items:center}
 .keys{display:grid;gap:12px;margin-top:8px;max-width:820px}
@@ -190,7 +191,7 @@ dialog h2{margin:0;font-size:26px;line-height:1.1}
 footer{color:var(--muted);font-size:13px;padding:8px max(4vw,16px) 24px;max-width:1272px}
 svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 svg.f{fill:currentColor;stroke:none}
-kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--line);border-radius:5px;padding:0 5px}
+kbd{font:600 12px var(--font-mono);border:1px solid var(--line);border-radius:5px;padding:0 5px}
 em.ext{font-style:italic}
 /* Kit: a place card (Apple Maps), layers you mix (Syrinscape, Tabletop Audio), one pad per event, swap one pick (Spotify) */
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s;z-index:5}

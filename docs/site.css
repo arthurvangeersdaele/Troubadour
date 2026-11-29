@@ -175,7 +175,7 @@ div.phone{width:100%;max-width:960px;margin:40px auto 0;border-radius:34px;paddi
 .code{display:block;white-space:pre;overflow-x:auto;background:var(--bar);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:13.5px;line-height:1.5;margin-top:10px}
 .code .k{color:var(--amb)}.code .s{color:var(--music)}.code .v{color:var(--evt)}
 .links{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
-.links a{font-size:15px;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 14px}
+.links a{font-size:15px;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:6px 14px}
 .links a:hover{color:var(--text);border-color:var(--muted)}
 
 footer{margin-top:72px;padding:40px 0 60px;border-top:1px solid var(--line);color:var(--muted);font-size:15px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
@@ -197,7 +197,7 @@ footer{margin-top:72px;padding:40px 0 60px;border-top:1px solid var(--line);colo
 .page-hero{padding-top:28px}
 .page-hero h1{font-size:clamp(38px,6vw,68px)}
 .jump{display:flex;flex-wrap:wrap;gap:8px}
-.jump a{font-size:15px;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 14px}
+.jump a{font-size:15px;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:6px 14px}
 .jump a:hover{color:var(--text);border-color:var(--muted)}
 
 /* How to use: the discovery editions */

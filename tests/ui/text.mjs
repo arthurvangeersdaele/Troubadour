@@ -159,7 +159,7 @@ for (const [w, h, iphone] of [[844, 390, true], [1440, 860, false], [1100, 700, 
 for (const [w, h] of [[1366, 860], [390, 800]]) {
   scene(`recueil ${w}`, async (L) => {
     const p = await open({ width: w, height: h }, { lettering: L });
-    await p.goto(`${base}/recueil/`); await p.waitForTimeout(2500);
+    await p.goto(`${base}/troupe/#recueil`); await p.waitForTimeout(2500);
     await audit(p, `recueil ${w}`);
     if (await tryClick(p, '.tale:visible, .card:visible, article:visible', 1200)) await audit(p, `recueil tale ${w}`);
     await p.context().close();
