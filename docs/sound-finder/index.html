@@ -93,7 +93,10 @@ form.sf .btn{height:48px}
 .qf::-webkit-scrollbar{display:none}
 .qf .chip{flex:none;height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--muted);font:600 14px var(--font-ui);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
 .qf .chip:hover{border-color:var(--muted)}
-.qf .chip[aria-pressed="true"],.qf .ftog[aria-expanded="true"]{color:var(--text);border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+form.sf .ftog{width:48px;padding:0;justify-content:center;position:relative}
+form.sf .ftog .fcnt{position:absolute;top:-6px;right:-6px}
+form.sf .ftog[aria-expanded="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.qf .chip[aria-pressed="true"]{color:var(--text);border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
 .qf .chip.k-mus[aria-pressed="true"]{border-color:var(--music);box-shadow:0 0 0 1px var(--music) inset}
 .qf .chip.k-amb[aria-pressed="true"]{border-color:var(--amb);box-shadow:0 0 0 1px var(--amb) inset}
 .qf .chip.k-sfx[aria-pressed="true"]{border-color:var(--evt);box-shadow:0 0 0 1px var(--evt) inset}
@@ -481,6 +484,7 @@ body.page-libs .cartpop.warn{display:grid}
 <section class="band search v-search">
   <form class="sf" id="f">
     <input type="search" id="q" placeholder="rain, tavern, sword, wolf… (French works too)" autocomplete="off" aria-label="Search" required>
+    <button class="btn ftog" type="button" id="fTog" aria-expanded="false" aria-controls="fPanel" aria-label="Filters" title="Filters"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8.5V20l-4-2v-4.5z"/></svg><span class="fcnt" id="fCnt" hidden></span></button>
     <button class="btn primary" type="submit" aria-label="Search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="hide-s">Search</span></button>
   </form>
   <div class="qf" id="qf" role="toolbar" aria-label="Quick filters">
@@ -491,8 +495,6 @@ body.page-libs .cartpop.warn{display:grid}
     <button type="button" class="chip" data-len="s" aria-pressed="false">Under 10 s</button>
     <button type="button" class="chip" data-len="m" aria-pressed="false">10 s to 1 min</button>
     <button type="button" class="chip" data-len="l" aria-pressed="false">Over 1 min</button>
-    <span class="qsep" aria-hidden="true"></span>
-    <button class="chip ftog" type="button" id="fTog" aria-expanded="false" aria-controls="fPanel"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>More<span class="fcnt" id="fCnt" hidden></span></button>
   </div>
   <div class="hist" id="hist"></div>
   <div class="fpanel" id="fPanel" hidden>
