@@ -328,6 +328,15 @@ em.ext{font-style:italic}
 .khint{color:var(--muted);font-size:13px}
 .layer{display:grid;grid-template-columns:40px minmax(0,1fr);gap:6px 10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:8px;transition:border-color .15s}
 .layer .pb{width:38px;height:38px}
+.layer.z-music{--z:var(--music)}.layer.z-ambience{--z:var(--amb)}.pad{--z:var(--evt)}
+/* A sound on its way (the library is still sending it): its play button turns into a ring in its kind's colour. */
+.ldr{width:20px;height:20px;border-radius:50%;border:2.5px solid color-mix(in srgb,var(--z,var(--accent)) 25%,transparent);border-top-color:var(--z,var(--accent));animation:turn .8s linear infinite;display:block}
+@keyframes turn{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.ldr{animation-duration:2.4s}}
+.pb.loading,.card.on .pb.play.loading,.layer.on .pb.loading{background:transparent;border-color:var(--z,var(--accent));color:var(--z,var(--accent))}
+.pad.loading{border-color:var(--evt)}
+.pad .padhit .ldr{position:absolute;top:8px;right:8px;width:16px;height:16px}
+.pad .padhit{position:relative}
 .layer.on.z-music{border-color:var(--music);box-shadow:0 0 0 1px var(--music) inset}
 .layer.on.z-ambience{border-color:var(--amb);box-shadow:0 0 0 1px var(--amb) inset}
 .layer.on.z-music .pb{background:var(--music);border-color:var(--music);color:var(--on-z)}
@@ -1447,7 +1456,8 @@ function loopBadge(l){const b=LOOPB[l];return b?`<span class="loopb ${b[0]}" tit
 function cardTime(it,on){if(on&&isFinite(audio.currentTime)&&audio.currentTime>0){const d=isFinite(audio.duration)?audio.duration:it.dur;return fmt(audio.currentTime)+(d?' / '+fmt(d):'')}return it.dur?fmt(it.dur):''}
 function cardPct(on){return on&&isFinite(audio.duration)&&audio.duration?Math.min(100,audio.currentTime/audio.duration*100):0}
 function playCtl(it,on,playing){const v=Math.round(audio.volume*100);
-  return `<button class="pb play" data-a="play" aria-label="${playing?'Pause':'Play'} ${esc(it.title)}">${playing?ICON.pause:ICON.play}</button>${on?`<button class="pb end" data-a="stop" aria-label="Stop">${ICON.stop}</button><input type="range" min="0" max="100" value="${v}" data-a="vol" aria-label="Volume" style="--p:${v}%">`:''}`}
+  const busy=st.loadU===it.uid;
+  return `<button class="pb play${busy?' loading':''}" data-a="play" aria-busy="${busy}" aria-label="${busy?'Loading':playing?'Pause':'Play'} ${esc(it.title)}">${busy?'<span class="ldr"></span>':playing?ICON.pause:ICON.play}</button>${on?`<button class="pb end" data-a="stop" aria-label="Stop">${ICON.stop}</button><input type="range" min="0" max="100" value="${v}" data-a="vol" aria-label="Volume" style="--p:${v}%">`:''}`}
 function card(it,ctx){
   const on=st.cur&&st.cur.uid===it.uid,playing=on&&!audio.paused,a=it.an,ty=typeOf(it),kept=inPack(it),ok=a&&a.state==='ok'&&a.v===AN_V;
   const f=ctx==='sto'?it:null,zone=f?f.row:ctx&&ctx.row||'';
@@ -1674,7 +1684,7 @@ function slotHtml(sl,i){
   if(!cur)return `<div class="layer none sw z-${row}" data-i="${i}"><span></span><div class="lmeta"><b>Nothing free found for “${q}”</b><span>${$('#kitStrict').checked?'Allow every free licence above, or search it yourself.':'Search it yourself.'}</span></div>
     <div class="lctl"><button class="btn small" data-k="search">Search it</button></div></div>`;
   return `<div class="layer sw z-${row}${sl.on?' on':''}" data-i="${i}">
-    <button class="pb" data-k="play" aria-label="${sl.on?'Stop':'Play'} ${esc(cur.title)}">${sl.on?ICON.pause:ICON.play}</button>
+    <button class="pb${sl.loading?' loading':''}" data-k="play" aria-busy="${!!sl.loading}" aria-label="${sl.loading?'Loading':sl.on?'Stop':'Play'} ${esc(cur.title)}">${sl.loading?'<span class="ldr"></span>':sl.on?ICON.pause:ICON.play}</button>
     <div class="lmeta"><b title="${esc(cur.title)}">${esc(cur.title)}</b><span>${cur.creator?esc(cur.creator):'Unknown author'}, ${esc(cur.src)}, ${lic}${cur.dur?', '+fmt(cur.dur):''}${fitOf(cur,row)!=null?`, fit ${fitOf(cur,row)}`:sl.trial?', listening…':''}</span></div>
     <div class="lctl"><input type="range" min="0" max="100" value="${Math.round(sl.vol*100)}" data-k="vol" aria-label="Level of ${esc(cur.title)}">
       <button class="btn small" data-k="next"${n<2?' disabled':''}>${ICON.dice}Another <span class="cnt">${pos}/${n}</span></button></div></div>`;
@@ -1732,20 +1742,25 @@ async function layerOn(sl,on){
   if(!on){stopVoice(sl.v);sl.v=null;sl.on=false;return}
   const it=curOf(sl);if(!it)return;
   audio.pause();
-  try{await ensure(it)}catch(e){cantPlay(it,e.message);return}
   if(sl.v&&sl.v.u===it.uid&&sl.on)return;
-  const old=sl.v,v=makeVoice(it,true,()=>{if(sl.v===v){sl.on=false;sl.v=null;renderKit();cantPlay(it,null,null,v.el)}});
-  sl.v=v;sl.on=true;
-  try{await startVoice(v,sl.vol)}catch(e){if(sl.v===v){sl.on=false;sl.v=null;renderKit()}}
+  sl.loading=true;renderKit();
+  try{await ensure(it)}catch(e){sl.loading=false;renderKit();cantPlay(it,e.message);return}
+  const old=sl.v,v=makeVoice(it,true,()=>{if(sl.v===v){sl.on=false;sl.v=null;sl.loading=false;renderKit();cantPlay(it,null,null,v.el)}});
+  sl.v=v;sl.on=true;sl.loading=true;renderKit();
+  v.el.addEventListener('playing',()=>{if(sl.v===v&&sl.loading){sl.loading=false;renderKit()}},{once:true});
+  try{await startVoice(v,sl.vol)}catch(e){if(sl.v===v){sl.on=false;sl.v=null;sl.loading=false;renderKit()}}
   if(old)stopVoice(old);   // Another while playing: the old pick fades out as the new one fades in
 }
 function stopMix(sec){if(!st.kit)return;st.kit.slots.forEach(s=>{stopVoice(s.v,sec);s.v=null;s.on=false})}
 async function hitPad(sl,el){
   const it=curOf(sl);if(!it)return;
-  try{await ensure(it)}catch(e){cantPlay(it,e.message);return}
-  const off=()=>{const p=$(`#kitBody .pad[data-i="${el&&el.dataset.i}"]`);p&&p.classList.remove('on')};
+  const pad=()=>$(`#kitBody .pad[data-i="${el&&el.dataset.i}"]`);
+  const off=()=>{const p=pad();if(p){p.classList.remove('on','loading');const s=p.querySelector('.ldr');s&&s.remove()}};
+  {const p=pad();if(p&&!p.querySelector('.ldr')){p.classList.add('loading');p.querySelector('.padhit').insertAdjacentHTML('beforeend','<span class="ldr" aria-hidden="true"></span>')}}
+  try{await ensure(it)}catch(e){off();cantPlay(it,e.message);return}
   const v=makeVoice(it,false,()=>{off();cantPlay(it,null,null,v.el)});el&&el.classList.add('on');
   v.el.addEventListener('ended',()=>{off();stopVoice(v,0)});
+  v.el.addEventListener('playing',()=>{const p=pad();if(p){p.classList.remove('loading');const s=p.querySelector('.ldr');s&&s.remove()}},{once:true});
   // An event fires at once: no fade in.
   startVoice(v,1,.01).catch(off);
 }
@@ -2048,9 +2063,9 @@ addEventListener('resize',()=>{if(dlg.open){cut.peaks=null;drawWaveform();paintC
 async function play(it){
   if(mixOn()){stopMix();renderKit()}
   if(st.cur&&st.cur.uid===it.uid&&audio.src){audio.paused?audio.play().catch(()=>{}):audio.pause();return}
-  const old=st.cur;st.cur=it;if(old)refresh(old);refresh(it);
+  const old=st.cur;st.cur=it;st.loadU=it.uid;if(old)refresh(old);refresh(it);
   try{if(it.blobKey){const b=await getBlob(it);if(audio.dataset.obj)URL.revokeObjectURL(audio.dataset.obj);audio.dataset.obj=URL.createObjectURL(b);audio.src=audio.dataset.obj}else{await ensure(it);audio.src=it.url}}
-  catch(e){toast(e.message,5000);return}
+  catch(e){st.loadU=null;refresh(it);cantPlay(it,e.message);return}
   audio.loop=st.loop;
   $('#ptitle').textContent=it.title;$('#psub').textContent=[it.creator,it.src,normLic(it.lic)].filter(Boolean).join(', ');
   $('#player').classList.add('show');
@@ -2378,6 +2393,9 @@ $('#pclose').addEventListener('click',()=>{audio.pause();$('#player').classList.
 $('#vol').value=Math.round(audio.volume*100);
 $('#vol').addEventListener('input',e=>{audio.volume=e.target.value/100;store.set('vol',audio.volume);kitVol()});
 const syncP=()=>{$('#pplay').innerHTML=audio.paused?ICON.play:ICON.pause;if(st.cur)refresh(st.cur)};
+// The ring stays until sound really comes out (playing), or the play stops or fails.
+const endLoad=()=>{if(st.loadU){st.loadU=null;if(st.cur)refresh(st.cur)}};
+['playing','pause','error','ended','emptied'].forEach(ev=>audio.addEventListener(ev,endLoad));
 audio.addEventListener('play',syncP);audio.addEventListener('pause',syncP);
 audio.addEventListener('ended',()=>{syncP();if(!st.loop&&st.list.length>1)step(1)});
 audio.addEventListener('loadedmetadata',()=>{const it=st.cur;if(it&&it.dur==null&&isFinite(audio.duration)){it.dur=audio.duration;savePackItem(it);refresh(it)}});
