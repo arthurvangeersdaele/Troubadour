@@ -311,6 +311,8 @@ em.ext{font-style:italic}
 .kactions{display:flex;gap:8px;flex-wrap:wrap;padding:0 20px 10px}
 .kactions .primary{flex:1 1 220px;justify-content:center}
 .kopts{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;padding:0 20px 12px;border-bottom:1px solid var(--line);color:var(--muted);font-size:14px}
+.kopts .recwhy{flex-basis:100%;margin:0 0 4px;color:var(--muted);font-size:13px;line-height:1.4}
+.kopts .recwhy[hidden]{display:none}
 .kopts label{display:inline-flex;gap:6px;align-items:center;cursor:pointer;min-height:34px}
 .kdone{margin:0 20px 12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:14px}
 .kdone b{color:var(--text)}
@@ -389,6 +391,16 @@ em.ext{font-style:italic}
 .cartbtn.busy::after{content:"";position:absolute;inset:-2px;border-radius:13px;padding:2px;background:conic-gradient(var(--gold) calc(var(--p,0)*1%),transparent 0);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none;transition:--p .3s}
 .cartbtn.busy .cnt{background:color-mix(in srgb,var(--gold) 22%,var(--card));color:var(--gold);min-width:44px}
 .cartbtn{position:fixed}
+.jobs{margin-bottom:16px;display:grid;gap:6px}.jobs[hidden]{display:none}
+.job{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--card)}
+.job .jt{display:grid;gap:2px;min-width:0}
+.job .jt b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.job .jt span{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.job .jbar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.job .jbar i{display:block;height:100%;background:var(--gold);border-radius:3px;transition:width .3s}
+.job.run .jt span{color:var(--text)}
+.job.err .jt span{color:var(--danger)}
+.job details{font-size:13px;color:var(--muted)}.job details a{display:block;color:var(--accent);margin-top:4px}
 .expbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.expbar[hidden]{display:none}
 .expbar i{display:block;height:100%;width:0;background:var(--gold);border-radius:3px;transition:width .3s}
 .cartbtn.bump{animation:glow 1.1s ease-out}
@@ -586,6 +598,7 @@ body.page-libs .cartpop.warn{display:grid}
 <aside class="drawer cart" id="cart" aria-labelledby="cartTitle" aria-hidden="true">
   <div class="dhead"><div><h2 id="cartTitle">Your pack</h2><p id="cartSub"></p></div><button class="ico" id="cartClose" type="button" aria-label="Close the pack"></button></div>
   <div class="kscroll">
+    <div class="jobs" id="jobs" hidden aria-live="polite"></div>
     <div id="stoList"></div>
     <div class="own" id="own"><div class="label">Add your own sounds</div><div class="ad-grid" id="adGrid"></div><p class="ad-hint" id="adHint">Click to browse, or drop files</p><input type="file" id="ownFiles" multiple accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac,.opus" hidden></div>
     <div class="cdetails" id="cartDetails">
@@ -612,7 +625,7 @@ body.page-libs .cartpop.warn{display:grid}
   <div class="dhead"><span class="kmark" id="kitMark"></span><div><h2 id="kitTitle"></h2><p id="kitDesc"></p></div><button class="ico" id="kitClose" type="button" aria-label="Close the kit"></button></div>
   <div class="kprog"><span class="kbar"><i id="kitBar"></i></span><span id="kitState" aria-live="polite"></span></div>
   <div class="kactions"><button class="btn primary" id="kitAdd" type="button" disabled>Add to my pack</button><button class="btn" id="kitPlay" type="button" disabled></button></div>
-  <div class="kopts"><label><input type="checkbox" id="kitStrict" checked> only sounds the Recueil takes</label></div>
+  <div class="kopts"><label title="The Recueil is the shared library of La Troupe, where troubadours share their tales so others can play them. A sound can go in a shared tale only if its licence lets anyone share it again: CC0, public domain, CC BY or CC BY-SA (3.0 and 4.0), OGA-BY 3.0, GNU GPL or BSD. Not taken: non commercial (NC), no changes (ND), or a licence of its own. The credit travels with each sound. Other sounds still play at your table."><input type="checkbox" id="kitStrict" aria-describedby="recWhy"> only sounds the Recueil takes</label><button class="ico sm" type="button" id="recInfo" aria-expanded="false" aria-controls="recWhy" aria-label="What is the Recueil?" title="What is the Recueil?"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button><p class="recwhy" id="recWhy" hidden>The Recueil is the shared library of La Troupe, where troubadours share their tales so others can play them. A sound can go in a shared tale only if its licence lets anyone share it again: CC0, public domain, CC BY or CC BY-SA (3.0 and 4.0), OGA-BY 3.0, GNU GPL or BSD. Not taken: non commercial (NC), no changes (ND), or a licence of its own. The credit travels with each sound. Other sounds still play at your table.</p></div>
   <div class="kdone" id="kitDone" hidden></div>
   <div class="kscroll" id="kitBody"></div>
 </aside>
@@ -1311,7 +1324,7 @@ function added(title,n){
   const b=$('#cartBtn');b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump');
   if(cartOpen())return;
   const p=$('#cartPop');
-  const head=n===-1?'Pack exported':n===0?'Export paused':n>1?`${n} sounds added`:'Added to your pack';
+  const head=n===-1?'Pack downloaded':n===0?'Export paused':n>1?`${n} sounds added`:'Added to your pack';
   p.innerHTML=`<b>${n===0?'':ICON.check}${head}</b><span>${esc(title)}</span><button class="btn small" type="button" data-open-cart>View pack</button>`;
   p.classList.remove('warn');p.classList.add('show');clearTimeout(popT);popT=setTimeout(()=>p.classList.remove('show'),3200);
 }
@@ -1749,6 +1762,7 @@ $('#kit').addEventListener('click',async e=>{
 });
 $('#kit').addEventListener('input',e=>{const r=e.target.closest('[data-k=vol]');if(!r)return;const sl=st.kit.slots[+r.closest('[data-i]').dataset.i];sl.vol=r.value/100;sl.userVol=true;if(sl.v)setLevel(sl.v,sl.vol,.12)});
 $('#kitPlay').addEventListener('click',async()=>{if(!st.kit)return;if(mixOn())stopMix();else for(const s of st.kit.slots)if(!s.drop&&s.row!=='events'&&curOf(s))await layerOn(s,true);renderKit()});
+$('#recInfo').addEventListener('click',()=>{const w=$('#recWhy'),o=w.hidden;w.hidden=!o;$('#recInfo').setAttribute('aria-expanded',o)});
 $('#kitStrict').addEventListener('change',()=>{stopMix();if(st.kit)st.kit.slots.forEach(s=>s.pick=0);renderKit()});
 $('#kitClose').addEventListener('click',closeKit);$('#kitScrim').addEventListener('click',closeKit);
 $('#kitAdd').addEventListener('click',()=>{
@@ -1832,43 +1846,50 @@ async function writeZip(entries){
 }
 const round=(v,d=2)=>{const f=10**d;return Math.round(v*f)/f};
 const PACK_DIR={music:'music',ambience:'ambiances',events:'events',soundbox:'soundbox'};
-/* Export runs on while the person browses: four files at a time, progress and time left on the cart button
-   (a gold ring, time is gold, charter 3.8) and under the Export button. */
-function paintExp(label){
-  const b=$('#cartBtn'),bar=$('#expBar');
-  b.classList.toggle('busy',EXP.on);b.style.setProperty('--p',Math.round(EXP.p*100));
-  bar.hidden=!EXP.on;bar.firstElementChild.style.width=(EXP.p*100).toFixed(1)+'%';
-  if(EXP.on){const t=EXP.eta!=null&&EXP.eta>=1?fmt(EXP.eta):Math.round(EXP.p*100)+'%';
-    $('#cartCount').textContent=t;b.setAttribute('aria-label',`Exporting your pack, ${Math.round(EXP.p*100)} percent${EXP.eta!=null&&EXP.eta>=1?', about '+fmt(EXP.eta)+' left':''}`);b.title=label||'';
-    $('#export').textContent=label||'Exporting…'}
-  else{b.title='';paintCount()}
+/* Export is a download in the background, like a browser's: the pack is taken as it is, the cart empties at once
+   for the next pack, and each export shows its own progress in the cart (several can run together). The cart button
+   carries a gold ring with the time left of all of them (time is gold, charter 3.8). */
+const JOBS=[];
+function paintExp(){
+  const run=JOBS.filter(j=>j.state==='run'),b=$('#cartBtn'),bar=$('#expBar');
+  EXP.on=!!run.length;EXP.p=run.length?run.reduce((x,j)=>x+j.p,0)/run.length:0;EXP.eta=run.length&&run.every(j=>j.eta!=null)?Math.max(...run.map(j=>j.eta)):null;
+  b.classList.toggle('busy',EXP.on);b.style.setProperty('--p',Math.round(EXP.p*100));bar.hidden=true;
+  if(EXP.on){$('#cartCount').textContent=EXP.eta!=null&&EXP.eta>=1?fmt(EXP.eta):Math.round(EXP.p*100)+'%';
+    b.setAttribute('aria-label',`${run.length>1?run.length+' packs':'A pack'} downloading, ${Math.round(EXP.p*100)} percent${EXP.eta!=null&&EXP.eta>=1?', about '+fmt(EXP.eta)+' left':''}`)}
+  else paintCount();
+  paintJobs();
 }
-async function exportPack(skipMissing){
-  if(EXP.on){toast('The pack is already being exported.');return}
-  const btn=$('#export'),msg=$('#expMsg');
-  const title=(pack.title||'').trim(),bard=(pack.bard||'').trim()||'Forgotten Troubadour';
+function paintJobs(){
+  const box=$('#jobs');if(!box)return;const list=JOBS.slice(-6).reverse();
+  box.hidden=!list.length;
+  box.innerHTML=list.length?`<div class="label">Downloads</div>`+list.map(j=>`<div class="job ${j.state}" data-j="${j.id}">
+    <div class="jt"><b title="${esc(j.title)}">${esc(j.title)}</b><span>${j.state==='run'?(j.phase||`${j.done} of ${j.n} sounds`)+(j.eta!=null&&j.eta>=1?`, about ${fmt(j.eta)} left`:''):j.state==='done'?`Saved as <em class="ext">${esc(j.file)}</em>, ${j.sounds} ${j.sounds===1?'sound':'sounds'}, ${j.mb}`:esc(j.err||'Failed')}</span>
+    ${j.missing.length?`<details><summary>${j.missing.length} ${j.missing.length>1?'sounds':'sound'} could not be fetched</summary>${j.missing.map(f=>`<a href="${esc(f.page)}" target="_blank" rel="noopener">${esc(f.title)}</a>`).join('')}</details>`:''}</div>
+    ${j.state==='run'?`<div class="jbar"><i style="width:${(j.p*100).toFixed(1)}%"></i></div>`:`<button class="ico sm" type="button" data-jx aria-label="Clear this line" title="Clear">${ICON.close}</button>`}</div>`).join(''):'';
+}
+async function exportPack(){
   const used=favs.filter(f=>f.row!=='off');
-  if(!title){msg.textContent='Give your pack a name first.';$('#sTitle').focus();return}
-  if(!used.length){msg.textContent='Add at least one sound that is not left out.';return}
-  btn.disabled=true;const blobs=new Map(),missing=[];
-  EXP.on=true;EXP.p=0;EXP.eta=null;msg.textContent='You can close the pack and keep browsing: the cart button shows the time left.';
-  const part=used.map(()=>0),t0=performance.now();let done=0;
-  const tick=()=>{EXP.p=part.reduce((x,y)=>x+y,0)/used.length*.95;const el=(performance.now()-t0)/1000;
-    EXP.eta=EXP.p>.04&&el>1.5?Math.max(0,el/EXP.p*(1-EXP.p)):null;paintExp(`${done} of ${used.length} sounds fetched${EXP.eta!=null&&EXP.eta>=1?', about '+fmt(EXP.eta)+' left':''}`)};
+  if(!used.length){$('#expMsg').textContent='Add at least one sound that is not left out.';return}
+  const title=(pack.title||'').trim()||`Sound pack ${new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short'})}`,bard=(pack.bard||'').trim()||'Forgotten Troubadour';
+  const job={id:uuid(),title,state:'run',n:used.length,done:0,p:0,eta:null,missing:[]},snap=used.map(f=>({...f})),packId=pack.id||uuid(),created=pack.created||now();
+  JOBS.push(job);
+  // The cart empties at once; the files of attached or cut sounds stay stored until this export has read them.
+  favs.length=0;Object.assign(pack,{id:null,created:null,title:''});$('#sTitle').value='';savePack();renderPack();render();
+  $('#expMsg').textContent='';
+  toast(`Downloading “${title}”. Your cart is ready for the next pack.`);
+  paintExp();
+  const blobs=new Map(),part=snap.map(()=>0),t0=performance.now();
+  const tick=()=>{job.p=part.reduce((x,y)=>x+y,0)/snap.length*.95;const el=(performance.now()-t0)/1000;job.eta=job.p>.04&&el>1.5?Math.max(0,el/job.p*(1-job.p)):null;paintExp()};
   let next=0;
-  const worker=async()=>{while(next<used.length){const i=next++,f=used[i];
-    try{blobs.set(f.uid,await getBlob(f,q=>{part[i]=q*.98;tick()}));f.needsFile=false}catch(e){missing.push(f);f.needsFile=true}
-    part[i]=1;done++;tick()}};
-  tick();await Promise.all(Array.from({length:Math.min(4,used.length)},worker));
-  savePack();
-  if(missing.length&&!skipMissing){EXP.on=false;paintExp();btn.disabled=false;btn.textContent='Export the sound pack';renderPack();
-    if(!cartOpen())added(`${missing.length>1?missing.length+' sounds need':'One sound needs'} a file before export`,0);
-    msg.innerHTML=`${missing.length>1?missing.length+' sounds':'One sound'} could not be fetched: its library does not let a page download it. Download each one, then attach it with the paperclip button. <button class="btn small" id="expAnyway" type="button">Export without them</button>`;return}
-  EXP.p=.96;EXP.eta=null;paintExp('Building the pack…');
+  const worker=async()=>{while(next<snap.length){const i=next++,f=snap[i];
+    try{blobs.set(f.uid,await getBlob(f,q=>{part[i]=q*.98;tick()}))}catch(e){job.missing.push(f)}
+    part[i]=1;job.done++;tick()}};
+  tick();await Promise.all(Array.from({length:Math.min(4,snap.length)},worker));
+  job.p=.96;job.eta=null;job.phase='Building the pack…';paintExp();
   try{
     const date=now().slice(0,10),brought={troubadour:bard,tale:title,date};
     const entries=[],usedP=new Set(),count={},sounds=[];
-    for(const f of used.filter(f=>blobs.has(f.uid))){
+    for(const f of snap.filter(f=>blobs.has(f.uid))){
       const blob=blobs.get(f.uid),dir=PACK_DIR[f.row]||'events';count[dir]=(count[dir]||0)+1;
       let path=`${dir}/${String(count[dir]).padStart(2,'0')}-${slug(f.title)}.${(f.ext||'mp3').replace('oga','ogg')}`;let n=2;while(usedP.has(path))path=path.replace(/(\.[a-z0-9]+)$/,`-${n++}$1`);usedP.add(path);
       entries.push({name:path,data:blob});
@@ -1878,19 +1899,18 @@ async function exportPack(skipMissing){
       const o={name:String(f.title).trim().slice(0,80)||'Sound',file:path,kind:f.row,loop:f.row==='soundbox'?'once':(f.loop||defaultLoop(f.row)),volume:typeof f.vol==='number'?f.vol:.75};
       if(f.dur)o.duration=round(f.dur,1);o.sound=block;sounds.push(o);
     }
-    if(!pack.id){pack.id=uuid();pack.created=now()}
-    const j={format:'troubadour-pack',version:1,id:pack.id,title,bard,created:pack.created,generator:'Troubadour sound finder (web)',sounds};
+    if(!sounds.length)throw new Error('none of its sounds could be fetched');
+    const j={format:'troubadour-pack',version:1,id:packId,title,bard,created,generator:'Troubadour sound finder (web)',sounds};
     const blob=await writeZip([{name:'pack.json',data:new TextEncoder().encode(JSON.stringify(j,null,2)+'\n')},{name:'README.txt',data:new TextEncoder().encode(packReadme(title,bard,date,sounds))},...entries]);
-    savePack();
     const name=`${today()}_${slug(title,'pack')}.zip`;saveBlob(blob,name);
     const mb=blob.size/1048576;
-    msg.innerHTML=`Exported <em class="ext">${esc(name)}</em>, ${sounds.length} sounds, ${mb<10?mb.toFixed(1):Math.round(mb)} MB. Open it in Troubadour like any file of sounds.${missing.length?` ${missing.length>1?missing.length+' sounds were':'One sound was'} left out.`:''}`;
-    if(!cartOpen())added(`${name} is ready`,-1);
-  }catch(e){msg.textContent='The pack could not be built: '+e.message}
-  EXP.on=false;paintExp();btn.disabled=false;btn.textContent='Export the sound pack';
+    Object.assign(job,{state:'done',p:1,file:name,sounds:sounds.length,mb:(mb<10?mb.toFixed(1):Math.round(mb))+' MB'});
+    added(`${name}${job.missing.length?`, ${job.missing.length} not fetched`:''}`,-1);
+  }catch(e){Object.assign(job,{state:'err',err:'Not saved: '+e.message})}
+  paintExp();
 }
-$('#export').addEventListener('click',()=>exportPack(false));
-$('#expMsg').addEventListener('click',e=>{if(e.target.closest('#expAnyway'))exportPack(true)});
+$('#export').addEventListener('click',()=>exportPack());
+$('#cart').addEventListener('click',e=>{const x=e.target.closest('[data-jx]');if(!x)return;const i=JOBS.findIndex(j=>j.id===x.closest('[data-j]').dataset.j);if(i>=0)JOBS.splice(i,1);paintJobs()});
 
 /* ---------- Cutting ---------- */
 let lameP=null;
