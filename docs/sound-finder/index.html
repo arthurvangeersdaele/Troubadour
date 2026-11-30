@@ -101,11 +101,19 @@ form.sf .ftog[aria-expanded="true"]{border-color:var(--accent);box-shadow:0 0 0 
 .qf .chip.k-amb[aria-pressed="true"]{border-color:var(--amb);box-shadow:0 0 0 1px var(--amb) inset}
 .qf .chip.k-sfx[aria-pressed="true"]{border-color:var(--evt);box-shadow:0 0 0 1px var(--evt) inset}
 .qsep{flex:none;width:1px;height:24px;background:var(--line)}
-.lprog{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;color:var(--muted);font-size:14px;margin:0 0 10px}
+.lprog{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 .lprog[hidden]{display:none}
-.lprog .txt{flex:1 1 160px;min-width:0}
-.lprog .bar{flex:0 0 72px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
-.lprog .bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
+.lprog .ring{width:36px;height:36px;flex:none;transform:rotate(-90deg)}
+.lprog .ring circle{fill:none;stroke:var(--line);stroke-width:4}
+.lprog .ring .arc{stroke:var(--gold);stroke-linecap:round;stroke-dasharray:0 100;transition:stroke-dasharray .3s}
+.lprog.start .ring{animation:spin 1.1s linear infinite}
+.lprog.start .ring .arc{stroke-dasharray:22 100}
+@keyframes spin{to{transform:rotate(270deg)}}
+@media(prefers-reduced-motion:reduce){.lprog.start .ring{animation:none}}
+.lprog .txt{flex:1;min-width:0;display:grid;gap:1px;line-height:1.25}
+.lprog .txt b{font-size:15px;font-weight:600;color:var(--text)}
+.lprog .txt small{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.lprog .btn{flex:none}
 .fcnt{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--accent);color:var(--on-z);font-size:12px;display:inline-grid;place-items:center;font-variant-numeric:tabular-nums}
 .fcnt[hidden]{display:none}
 .fpanel[hidden]{display:none}
@@ -144,7 +152,7 @@ main{padding:16px max(4vw,16px);max-width:1272px}
 .tab{height:36px;padding:0 14px;border:0;border-radius:7px;background:transparent;color:var(--muted);font:600 15px var(--font-ui);cursor:pointer;white-space:nowrap}
 .tab[aria-selected=true]{background:var(--text);color:var(--bg)}
 .tools{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin:0 0 12px}
-#status{color:var(--muted);font-size:14px;margin:0;display:flex;flex-wrap:wrap;gap:4px 14px}
+#status{display:none}
 #status b{color:var(--text);font-weight:600}
 .note{color:var(--muted);font-size:14px;margin:0 0 10px}
 .note b{color:var(--accent);font-weight:600}
@@ -201,7 +209,7 @@ main{padding:16px max(4vw,16px);max-width:1272px}
 .skel.listen{height:132px;background:linear-gradient(100deg,var(--card) 30%,color-mix(in srgb,var(--line) 60%,var(--card)) 50%,var(--card) 70%) 0 0/300% 100%;animation:shim 1.6s ease-in-out infinite;margin-bottom:8px}
 @keyframes shim{from{background-position:100% 0}to{background-position:0 0}}
 @media(prefers-reduced-motion:reduce){.skel.listen{animation:none}}
-#lprog .btn{margin-left:auto}
+
 #more{margin:16px 0;display:none}
 .group{margin:18px 0 8px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .group h3{margin:0;font-size:22px}
@@ -534,7 +542,7 @@ body.page-libs .cartpop.warn{display:grid}
 <main>
   <div id="vRes" class="v-search">
     <p class="note" id="note" hidden></p>
-    <div class="lprog" id="lprog" hidden role="status"><span class="bar"><i></i></span><span class="txt"></span><button class="btn small" type="button" id="showAll">Show all now</button></div>
+    <div class="lprog" id="lprog" hidden role="status"><svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15"/><circle class="arc" cx="18" cy="18" r="15" pathLength="100"/></svg><span class="txt"><b></b><small></small></span><button class="btn small" type="button" id="showAll">Show all now</button></div>
     <div class="tools"><p id="status"></p><div class="tright"><button class="btn small" id="anaAll" type="button" hidden>Listen to sort the shown sounds</button></div></div>
     <div class="list" id="list"><div class="empty">Search a word, or pick a place on the map. Shortcuts: <kbd>/</kbd> to search, <kbd>space</kbd> to play or pause.</div></div>
     <button class="btn" id="more" type="button">Load more</button>
@@ -954,14 +962,17 @@ function fixWav(b,n){
   return b.buffer;
 }
 const timeout=(p,ms,msg)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error(msg||'too slow')),ms))]);
-async function fetchHead(url,max=1500000,ms=12000){
-  const ac=window.AbortController?new AbortController():null,tm=setTimeout(()=>ac&&ac.abort(),ms);
-  try{return await fetchHeadIn(url,max,ac)}catch(e){throw ac&&ac.signal.aborted?new Error('the library answers too slowly'):e}finally{clearTimeout(tm)}
+/* A slow phone network is fine; a library that stops sending is not: the download gives up after a pause of
+   `stall` seconds without a byte (and after 40 s in all). */
+async function fetchHead(url,max=1500000,stall=8000){
+  const ac=window.AbortController?new AbortController():null;let tm=0;
+  const kick=()=>{clearTimeout(tm);tm=setTimeout(()=>ac&&ac.abort(),stall)},all=setTimeout(()=>ac&&ac.abort(),40000);
+  try{kick();return await fetchHeadIn(url,max,ac,kick)}catch(e){throw ac&&ac.signal.aborted?new Error('the library stopped answering'):e}finally{clearTimeout(tm);clearTimeout(all)}
 }
-async function fetchHeadIn(url,max,ac){
+async function fetchHeadIn(url,max,ac,kick){
   const r=await fetch(url,ac?{signal:ac.signal}:{});if(!r.ok)throw new Error('HTTP '+r.status);
   const rd=r.body.getReader(),parts=[];let n=0;
-  while(n<max){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length}
+  while(n<max){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;kick&&kick()}
   rd.cancel().catch(()=>{});
   const b=new Uint8Array(n);let o=0;for(const p of parts){b.set(p,o);o+=p.length}
   return fixWav(b,n);
@@ -1142,7 +1153,7 @@ async function analyse(it){
   if(it.url&&anCache[it.url]&&anCache[it.url].v===AN_V){it.an={state:'ok',...anCache[it.url]};refresh(it);return}
   it.an={state:'run'};refresh(it);
   try{
-    let buf;if(it.blobKey){const b=await getBlob(it);buf=fixWav(new Uint8Array(await b.slice(0,2500000).arrayBuffer()),Math.min(b.size,2500000))}else{await timeout(ensure(it),8000,'the library answers too slowly');buf=await fetchHead(it.url,listening()?800000:1500000,listening()?9000:12000)}
+    let buf;if(it.blobKey){const b=await getBlob(it);buf=fixWav(new Uint8Array(await b.slice(0,2500000).arrayBuffer()),Math.min(b.size,2500000))}else{await timeout(ensure(it),8000,'the library answers too slowly');buf=await fetchHead(it.url,listening()?500000:1500000)}
     const keep={},x16=await decodeHead(buf,keep),F=features(x16),r=decide(F,it.dur);
     try{r.q=quality(keep.ab,x16,F,it.dur,r)}catch(e){r.q=null}
     it.an={state:'ok',...r};
@@ -1153,8 +1164,10 @@ async function analyse(it){
 }
 const anQueue=[];let anBusy=0;
 function queueAnalyse(list){for(const it of list)if(!it.an&&!anQueue.includes(it))anQueue.push(it);pump()}
-function pump(){while(anBusy<(listening()?6:2)&&anQueue.length){const it=anQueue.shift();anBusy++;analyse(it).finally(()=>{anBusy--;pump();anStatus()})}anStatus()}
-function anStatus(){if(listening())$('#anaAll').hidden=true;const b=$('#anaAll'),n=anQueue.length+anBusy;b.textContent=n?`Listening, ${n} to go`:'Listen to sort the shown sounds';b.disabled=!!n}
+const phoneNet=matchMedia('(pointer:coarse)').matches;
+function pump(){while(anBusy<(listening()?(phoneNet?3:6):2)&&anQueue.length){const it=anQueue.shift();anBusy++;analyse(it).finally(()=>{anBusy--;pump();anStatus()})}anStatus()}
+function anStatus(){if(listening())$('#anaAll').hidden=true;
+  if(!anQueue.length&&!anBusy&&listening()&&st.items){const again=st.items.filter(it=>it.an&&it.an.state==='err'&&/stopped answering/.test(it.an.msg)&&!it.retried);if(again.length){again.forEach(it=>{it.retried=true;it.an=null});queueAnalyse(again);return}}const b=$('#anaAll'),n=anQueue.length+anBusy;b.textContent=n?`Listening, ${n} to go`:'Listen to sort the shown sounds';b.disabled=!!n}
 function wmLen(md){
   if(!Array.isArray(md))return null;
   const f=md.find(m=>/^(length|playtime_seconds|duration)$/i.test(m.name));
@@ -1396,7 +1409,7 @@ function card(it,ctx){
   if(ok2)tb+=qBadges(it,zone);
   if(ok2){const F=a.F;tb+=`<span class="badge" title="held notes ${F.tonRun.toFixed(2)} s, pitched ${(F.tonAct*100).toFixed(0)} %, harmonics ${(F.harm*100).toFixed(0)} %, 4 Hz modulation ${F.mod4.toFixed(2)}, quiet frames ${F.low.toFixed(2)}, pulse ${F.pulse.toFixed(2)}">listened</span>`}
   else if(a&&a.state==='run')tb+='<span class="badge">listening…</span>';
-  else if(a&&a.state==='err')tb+=`<span class="badge" title="${esc(a.msg)}">cannot listen</span>`;
+  else if(a&&a.state==='err')tb+=`<span class="badge" title="${esc(a.msg)}">not heard</span>`;
   const lic=normLic(it.lic),rok=recOk(lic);
   const licB=`<span class="badge ${rok?'ok':'tbl'}" title="${rok?'The Recueil takes this licence. Check it on the original page.':'Fine at your table, but the Recueil does not take it: '+esc(whyNot(lic))}">${rok?ICON.check:''}${esc(lic)}${rok?'':', table only'}</span>`;
   let ctl='';
@@ -1445,8 +1458,10 @@ function paintListen(){
   anQueue.sort((a,b)=>(rank.has(a)?rank.get(a):1e9)-(rank.has(b)?rank.get(b):1e9));
   const done=cand.filter(heardYet).length;
   box.hidden=!cand.length||done>=cand.length;
-  box.querySelector('i').style.width=(cand.length?Math.max(4,done/cand.length*100):0)+'%';
-  box.querySelector('.txt').textContent=done?`Listening, ${done} of ${cand.length} heard`:`Listening to the best matches…`;
+  box.classList.toggle('start',!done);
+  box.querySelector('.arc').style.strokeDasharray=done?`${(done/cand.length*100).toFixed(1)} 100`:'';
+  box.querySelector('.txt b').textContent='Listening to sort them';
+  box.querySelector('.txt small').textContent=done?`${done} of ${cand.length} heard, the best matches first`:`${cand.length} sounds found, the best matches first`;
 }
 function render(){
   const vis=sorted(st.items.filter(visible));st.list=vis;
@@ -2053,7 +2068,7 @@ function openCtx(t,x,y){
       <div class="cacts"><a href="${esc(t.lib.u)}" target="_blank" rel="noopener">${ICON.ext}Open the site</a></div>`}
   else if(t.it){const it=t.it,l=normLic(it.lic),g=licGuide(l),kept=inPack(it);
     h=`<h3 id="ctxTitle" title="${esc(it.title)}">${esc(it.title)}</h3><p class="who">${it.creator?esc(it.creator):'Unknown author'}, ${esc(it.src)}${it.dur?', '+fmt(it.dur):''}</p>
-      <div class="licx"><b>${esc(l)}${recOk(it.lic)?'':', for your table only (not in the Recueil)'}</b>${esc(g.how)}${g.url?` <a href="${g.url}" target="_blank" rel="noopener">Read the licence</a>`:''}</div>
+      <div class="licx"><b>${esc(l)}${recOk(it.lic)?'':', for your table only (not in the Recueil)'}</b>${esc(g.how)}${g.url?` <a href="${g.url}" target="_blank" rel="noopener">Read the licence</a>`:''}</div>${it.an&&it.an.state==='err'?`<p class="who" style="margin:0">Not heard: ${esc(it.an.msg||'unknown reason')}.</p>`:''}
       <div class="cacts">
         <button type="button" data-c="cred">${ICON.cred}Copy the credit</button>
         ${it.page?`<a href="${esc(it.page)}" target="_blank" rel="noopener">${ICON.ext}Open its original page</a>`:''}
