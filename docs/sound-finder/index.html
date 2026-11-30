@@ -100,16 +100,18 @@ form.sf input{flex:1 1 200px;min-width:0}
 form.sf .btn{height:48px}
 .qf{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none;margin:10px -2px 0;padding:2px;max-width:1240px}
 .qf::-webkit-scrollbar{display:none}
-.qf .chip{flex:none;height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--muted);font:600 14px var(--font-ui);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
-.qf .chip:hover{border-color:var(--muted)}
+/* Quick filters: small chips (34 px, the minimum touch target). Kinds carry their colour dot and fill with it when
+   chosen; lengths fill with the accent. */
+.qf .chip{flex:none;height:34px;padding:0 11px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--muted);font:600 13px var(--font-ui);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;transition:background .15s,border-color .15s,color .15s}
+.qf .chip:hover{border-color:var(--muted);color:var(--text)}
+.qf .chip i{width:8px;height:8px;border-radius:50%;background:var(--z)}
+.qf .k-mus{--z:var(--music)}.qf .k-amb{--z:var(--amb)}.qf .k-sfx{--z:var(--evt)}
 form.sf .ftog{width:48px;padding:0;justify-content:center;position:relative}
 form.sf .ftog .fcnt{position:absolute;top:-6px;right:-6px}
 form.sf .ftog[aria-expanded="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
-.qf .chip[aria-pressed="true"]{color:var(--text);border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
-.qf .chip.k-mus[aria-pressed="true"]{border-color:var(--music);box-shadow:0 0 0 1px var(--music) inset}
-.qf .chip.k-amb[aria-pressed="true"]{border-color:var(--amb);box-shadow:0 0 0 1px var(--amb) inset}
-.qf .chip.k-sfx[aria-pressed="true"]{border-color:var(--evt);box-shadow:0 0 0 1px var(--evt) inset}
-.qsep{flex:none;width:1px;height:24px;background:var(--line)}
+.qf .chip[aria-pressed="true"]{color:var(--text);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.qf .chip[class*="k-"][aria-pressed="true"]{border-color:var(--z);background:color-mix(in srgb,var(--z) 18%,transparent)}
+.qsep{flex:none;width:1px;height:20px;background:var(--line);margin:0 2px}
 .lprog{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 .lprog[hidden]{display:none}
 .lprog .ring{width:36px;height:36px;flex:none;transform:rotate(-90deg)}
@@ -505,13 +507,13 @@ body.page-libs .cartpop.warn{display:grid}
     <button class="btn primary" type="submit" aria-label="Search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="hide-s">Search</span></button>
   </form>
   <div class="qf" id="qf" role="toolbar" aria-label="Quick filters">
-    <button type="button" class="chip k-mus" data-ty="mus" aria-pressed="false">Music</button>
-    <button type="button" class="chip k-amb" data-ty="amb" aria-pressed="false">Ambiance</button>
-    <button type="button" class="chip k-sfx" data-ty="sfx" aria-pressed="false">Event</button>
+    <button type="button" class="chip k-mus" data-ty="mus" aria-pressed="false"><i></i>Music</button>
+    <button type="button" class="chip k-amb" data-ty="amb" aria-pressed="false"><i></i>Ambiance</button>
+    <button type="button" class="chip k-sfx" data-ty="sfx" aria-pressed="false"><i></i>Event</button>
     <span class="qsep" aria-hidden="true"></span>
-    <button type="button" class="chip" data-len="s" aria-pressed="false">Under 10 s</button>
-    <button type="button" class="chip" data-len="m" aria-pressed="false">10 s to 1 min</button>
-    <button type="button" class="chip" data-len="l" aria-pressed="false">Over 1 min</button>
+    <button type="button" class="chip" data-len="s" aria-pressed="false" aria-label="Shorter than 10 seconds">&lt; 10 s</button>
+    <button type="button" class="chip" data-len="m" aria-pressed="false" aria-label="10 seconds to 1 minute">10 s to 1 min</button>
+    <button type="button" class="chip" data-len="l" aria-pressed="false" aria-label="Longer than 1 minute">&gt; 1 min</button>
   </div>
   <div class="hist" id="hist"></div>
   <div class="fpanel" id="fPanel" hidden>
@@ -2381,7 +2383,7 @@ $('#keys').addEventListener('click',async e=>{
 /* ---------- Start ---------- */
 ['pprev','pplay','pnext','ploop','pclose','cutX'].forEach((id,i)=>$('#'+id).innerHTML=[ICON.prev,ICON.play,ICON.next,ICON.loop,ICON.close,ICON.close][i]);
 const flt=store.get('flt',null);if(flt){['lic','sort'].forEach(k=>{if(flt[k]&&[...$('#'+k).options].some(o=>o.value===flt[k]))$('#'+k).value=flt[k]});$('#unk').checked=flt.unk!==false;$('#nv').checked=!!flt.nv}
-$('#auto').checked=store.get('listen',true);paintQuick();$('#tr').checked=store.get('tr',true);
+$('#auto').checked=store.get('listen',true);paintQuick();if(typeof paintFilters==='function')setTimeout(paintFilters);$('#tr').checked=store.get('tr',true);
 favs.forEach(f=>{if(!f.row)f.row=defaultRow(f);if(!f.loop)f.loop=defaultLoop(f.row)});savePack();
 drawMap();renderSources();renderKeys();renderHist();
 $('#kitClose').innerHTML=ICON.close;$('#cartClose').innerHTML=ICON.close;paintCount();
