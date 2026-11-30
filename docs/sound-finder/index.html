@@ -1006,7 +1006,7 @@ function classify(it){
 }
 /* The library's own words come first: listening never replaces them. When they disagree, the sound shows both kinds,
    in a chip that blends their colours. Results from the first listener (before version 2) are dropped. */
-const AN_V=5;
+const AN_V=6;
 const heard=it=>it.an&&it.an.state==='ok'&&it.an.v===AN_V?it.an.type:'';
 const typeOf=it=>it.type||heard(it)||'';
 const kinds=it=>[...new Set([it.type,heard(it)].filter(Boolean))];
@@ -1258,7 +1258,7 @@ function spokenWord(x,P,runs){
   const act=(last-first+1)/PFR,quiet=1-(last-first+1)/n;
   // Outside the burst the file is quiet (or there is almost nothing outside it)
   let out=0,oc=0;for(let f=0;f<n;f++)if(f<first||f>last){out+=en[f];oc++}
-  const calm=oc?out/oc<peak*.05:true;
+  const calm=oc<=3||out/oc<peak*.1;
   const vr=runs.filter(([a,b])=>b-a>=2&&b>first&&a<=last),vf=vr.reduce((s,[a,b])=>s+b-a,0);
   const f0s=[];vr.forEach(([a,b])=>{for(let f=a;f<b;f++)f0s.push(P.f0[f])});f0s.sort((a,b)=>a-b);
   const med=f0s.length?f0s[f0s.length>>1]:0,span=f0s.length>3?cents(f0s[Math.floor(f0s.length*.9)],f0s[Math.floor(f0s.length*.1)]):0;
@@ -1266,6 +1266,71 @@ function spokenWord(x,P,runs){
   return (act>=.25&&act<=2.5&&calm&&voiced>=.3&&med>=75&&med<=400&&vr.length>=1&&vr.length<=4&&span>=60)?1:0;
 }
 
+/* ---------- Descriptors for the learned listener ----------
+   Bag of frames (Aucouturier and Pachet; McKinney and Breebaart 2003: statistics over time describe a class better
+   than the frames themselves): on the 16 kHz copy, 32 ms frames every 16 ms, the shape of the spectrum on 24 mel
+   bands (mean and spread over time), spectral centroid, roll-off, flatness, flux and their spread, the loudness
+   envelope (spread, share of quiet, onsets per second, modulation energy by rate band), and the voice pitch. Each
+   value is a rate or a mean, so that a 5 s clip and a 30 s file can be compared. */
+const MELB=24,MEL=(()=>{const hz=m=>700*(Math.pow(10,m/2595)-1),mel=f=>2595*Math.log10(1+f/700),top=mel(7600),lo=mel(60),pts=[];
+  for(let i=0;i<MELB+2;i++)pts.push(hz(lo+(top-lo)*i/(MELB+1))/(SR/N));
+  return Array.from({length:MELB},(_,b)=>{const a=pts[b],c=pts[b+1],d=pts[b+2],w=new Float32Array(N/2);for(let k=1;k<N/2;k++)w[k]=k<=a||k>=d?0:k<=c?(k-a)/(c-a):(d-k)/(d-c);return w})})();
+function descr(x,P){
+  const nF=Math.floor((x.length-N)/HOP)+1;if(nF<20)throw new Error('too short');
+  const re=new Float32Array(N),im=new Float32Array(N),mel=Array.from({length:MELB},()=>new Float32Array(nF)),ldb=new Float32Array(nF);
+  const cen=new Float32Array(nF),rol=new Float32Array(nF),flt=new Float32Array(nF),flx=new Float32Array(nF);let prev=null;
+  for(let f=0;f<nF;f++){const o=f*HOP;let e=0;for(let i=0;i<N;i++){const v=x[o+i];e+=v*v;re[i]=v*WIN[i];im[i]=0}
+    ldb[f]=10*Math.log10(e/N+1e-10);fft(re,im);const p=new Float32Array(N/2);let tot=0,cm=0,lg=0;
+    for(let k=1;k<N/2;k++){p[k]=re[k]*re[k]+im[k]*im[k]+1e-12;tot+=p[k];cm+=k*p[k];lg+=Math.log(p[k])}
+    cen[f]=cm/tot*SR/N/1000;let acc=0,k=1;for(;k<N/2;k++){acc+=p[k];if(acc>=.85*tot)break}rol[f]=k*SR/N/1000;flt[f]=Math.exp(lg/(N/2-1))/(tot/(N/2-1));
+    for(let b=0;b<MELB;b++){let s=0;const w=MEL[b];for(let j=1;j<N/2;j++)if(w[j])s+=w[j]*p[j];mel[b][f]=10*Math.log10(s+1e-10)}
+    if(prev){let d=0,s=0;for(let j=1;j<N/2;j++){const a=Math.sqrt(p[j]),b=Math.sqrt(prev[j]);d+=Math.max(0,a-b);s+=a}flx[f]=d/(s+1e-9)}prev=p}
+  // Frames that sound: within 40 dB of the loud ones
+  const loud=Float32Array.from(ldb).sort()[Math.floor(nF*.95)],on=Array.from(ldb,v=>v>loud-40),nOn=on.reduce((a,b)=>a+b,0)||1;
+  const ms=(a)=>{let s=0,q=0,n=0;for(let f=0;f<nF;f++)if(on[f]){s+=a[f];q+=a[f]*a[f];n++}n=n||1;const m=s/n;return [m,Math.sqrt(Math.max(0,q/n-m*m))]};
+  const out=[];
+  // Spectral shape: each band relative to the frame's mean band level, so the overall level does not count
+  const avg=new Float32Array(nF);for(let f=0;f<nF;f++){let s=0;for(let b=0;b<MELB;b++)s+=mel[b][f];avg[f]=s/MELB}
+  for(let b=0;b<MELB;b++){const r=new Float32Array(nF);for(let f=0;f<nF;f++)r[f]=mel[b][f]-avg[f];const [m,s]=ms(r);out.push(m/10,s/10)}
+  for(const a of [cen,rol,flt,flx]){const [m,s]=ms(a);out.push(m,s)}
+  // Loudness envelope
+  const [lm,ls]=ms(ldb);out.push(ls/10,1-nOn/nF);
+  let ons=0;for(let f=2;f<nF;f++)if(ldb[f]-Math.min(ldb[f-1],ldb[f-2])>6&&ldb[f]>loud-30)ons++;out.push(Math.log1p(ons/(nF*HOP/SR)));
+  const env=Array.from(ldb,v=>Math.max(v,loud-50)),em=env.reduce((a,b)=>a+b,0)/nF,ev=env.map(v=>v-em),fr=SR/HOP,bands=[[.5,2],[2,4],[4,8],[8,16]],be=[0,0,0,0];let tt=0;
+  for(let hz=.5;hz<=16;hz+=.5){let c=0,s=0;const w=2*Math.PI*hz/fr;for(let i=0;i<nF;i++){c+=ev[i]*Math.cos(w*i);s+=ev[i]*Math.sin(w*i)}const p=c*c+s*s;tt+=p;bands.forEach(([a,b],j)=>{if(hz>=a&&hz<b)be[j]+=p})}
+  be.forEach(v=>out.push(tt?v/tt:0));
+  // Longest run of sound, as a share; where the energy sits in time (events: early, short; textures: spread)
+  let run=0,best=0;for(let f=0;f<nF;f++){run=on[f]?run+1:0;if(run>best)best=run}out.push(best/nF);
+  let ew=0,es=0;for(let f=0;f<nF;f++){const p=Math.pow(10,ldb[f]/10);ew+=p;es+=p*f/nF}const tc=es/(ew||1);let tv=0;for(let f=0;f<nF;f++){const p=Math.pow(10,ldb[f]/10);tv+=p*(f/nF-tc)**2}out.push(Math.sqrt(tv/(ew||1)));
+  // Pitch: voiced share, median pitch (octaves above 50 Hz), its spread in semitones
+  if(P){const v=[];for(let f=0;f<P.n;f++)if(P.f0[f]>0)v.push(P.f0[f]);v.sort((a,b)=>a-b);const med=v.length?v[v.length>>1]:0;
+    let sd=0;if(v.length>2){const c=v.map(x=>12*Math.log2(x/med));sd=Math.sqrt(c.reduce((a,b)=>a+b*b,0)/c.length)}
+    out.push(v.length/Math.max(1,P.n),med?Math.log2(med/50):0,Math.min(24,sd)/12)}else out.push(0,0,0);
+  return out;
+}
+const DESCR_N=MELB*2+8+2+1+4+2+3;
+
+/* ---------- The learned listener (doc claude/261130_sound_classifier_study.md) ----------
+   Two logistic regressions on the descriptors above plus the listener's own features, trained on ESC-50 (events and
+   ambiances), GTZAN (music, speech), LibriSpeech, MIR-1K (sung voice mixed over its accompaniment, and the
+   accompaniment alone): KIND gives music, voice, ambiance or event; VOICE says whether a voice, spoken or sung, is
+   heard. Grouped 5-fold validation: kind 91 % balanced accuracy (the hand rules: 58 %); voice found in 96 % of speech
+   and 79 % of sung mixes, with 2.5 % of environmental sounds taken for a voice (hand rules: 59 % and 22 %). */
+const LM_KIND={"mu":[1.06518,0.69796,1.00884,0.62823,0.88525,0.5805,0.74675,0.57307,0.64152,0.5595,0.50785,0.54585,0.38714,0.5324,0.26334,0.51915,0.18093,0.50871,0.10249,0.49139,0.06017,0.47223,0.02237,0.45656,-0.03599,0.44084,-0.09598,0.43006,-0.14648,0.41757,-0.2185,0.40898,-0.30241,0.40463,-0.37739,0.41463,-0.48756,0.4319,-0.62622,0.45415,-0.75417,0.48044,-0.84621,0.50087,-0.92933,0.52301,-1.05157,0.53872,0.84319,0.50529,1.39903,0.96643,0.04353,0.04128,0.2391,0.11715,0.53538,0.04194,1.14893,0.4632,0.23316,0.19246,0.10822,0.9181,0.26676,0.54179,1.74216,0.85357,0.04206,0.13029,0.06565,0.25126,0.27169,0.61069,0.46242,0.91273,0.60456,0.80913,0.24853,0.03938],"sd":[0.86677,0.27047,0.77024,0.25055,0.70309,0.21658,0.63681,0.20511,0.56572,0.18801,0.50159,0.18332,0.45364,0.1796,0.43612,0.17079,0.41414,0.16571,0.39786,0.16291,0.38323,0.15839,0.36076,0.15444,0.36933,0.15254,0.36593,0.15079,0.36301,0.14517,0.38621,0.14892,0.40366,0.14732,0.43139,0.15979,0.48578,0.18582,0.52243,0.19984,0.5359,0.21248,0.5789,0.2152,0.64231,0.22059,0.66778,0.22553,0.59935,0.36996,0.93968,0.55568,0.0495,0.03099,0.0471,0.04283,0.33099,0.14759,0.70129,0.24002,0.14837,0.13466,0.11209,0.22076,0.05685,0.2504,0.89835,0.35107,0.05098,0.14953,0.0411,0.13112,0.15313,0.31404,0.97092,0.19257,1.27856,0.28457,0.38226,0.07243],"W":[[0.15326,0.88347,0.18035,-0.15652,0.32574,-0.40976,-0.53755,-0.05957,0.28809,0.20691,-0.34698,0.07003,-0.33081,0.2124,0.01649,0.54108,-0.27107,0.40257,0.28486,0.04546,-0.01178,0.1677,-0.09313,0.18949,-0.24616,0.06765,0.1603,0.39318,0.14017,-0.28657,-0.43919,-0.15377,0.24517,-0.27458,0.17487,0.22939,0.08538,-0.10088,-0.31977,-0.34551,-0.12891,0.13092,0.02671,-0.48389,-0.13738,0.12944,0.41423,0.13658,-0.48238,-0.48368,0.37903,-0.06985,0.05081,0.49411,-0.72116,-0.64235,-0.08886,-0.34868,0.40928,-0.13356,0.22265,-0.03274,0.24935,0.15607,0.23507,-0.69233,-0.08335,0.89581,0.00734,-1.05868,0.25282,0.20825,1.12662,1.53254,0.21586,0.45665,-0.04551,1.67487,-0.27835,0.56115],[-0.43967,-0.68026,0.35192,0.0766,0.28071,-0.00387,0.70282,0.64173,0.16846,0.42706,0.11015,-0.03956,-0.16566,0.0562,-0.20924,-0.35909,-0.51226,0.15756,-0.45452,0.21248,0.07726,0.28013,0.00248,0.10062,0.52504,-0.17621,-0.54012,0.04226,0.8133,0.02078,0.34233,-0.17208,0.00217,0.04677,-0.23196,-0.14902,0.35433,0.03307,-0.09939,0.21631,-0.25915,0.4871,0.13706,0.14674,-0.63387,0.39692,-0.2017,0.00375,-0.79078,0.63502,-0.5772,-0.66211,0.50979,0.81978,0.34802,-0.3636,-0.35513,-0.04732,1.25333,0.21062,0.0477,0.20452,-0.68006,0.41573,0.26584,0.11525,-0.86149,-0.22921,-0.09791,0.05737,0.18187,0.32818,-1.5291,-0.96413,-0.60139,-0.29571,-0.13117,0.63576,0.22247,-0.51058],[0.32055,0.07911,-0.27403,0.02724,-0.51739,-0.04989,0.2815,-0.28635,-0.41288,-0.30514,0.24713,-0.46821,0.15837,-0.08081,-0.07824,-0.22061,0.32258,-0.29949,0.0897,-0.47969,-0.03505,-0.67154,-0.11225,-0.04613,-0.12037,-0.04665,0.10296,-0.1696,-0.41684,0.19469,0.01014,0.09125,-0.34256,0.29302,0.2869,-0.04798,-0.45883,0.22373,0.50444,-0.18647,0.17548,0.23506,-0.08992,0.25124,0.17583,0.07579,0.07263,-0.40855,0.52721,-0.06306,0.16168,0.12575,-0.25451,-0.57957,1.09484,0.01641,0.1994,0.04352,-0.96001,-0.10634,-0.05585,0.02344,0.28176,-0.6291,-0.22388,0.45075,0.27832,-0.44491,-0.06713,0.60953,-0.38479,-0.27416,0.52628,-0.35909,-0.05621,0.07828,-0.14574,-1.21027,0.0755,0.99864],[-0.03414,-0.28233,-0.25824,0.05268,-0.08906,0.46352,-0.44677,-0.29581,-0.04367,-0.32884,-0.0103,0.43774,0.3381,-0.18779,0.271,0.03862,0.46075,-0.26064,0.07996,0.22175,-0.03043,0.22371,0.2029,-0.24397,-0.15852,0.15521,0.27686,-0.26583,-0.53663,0.0711,0.08672,0.2346,0.09522,-0.0652,-0.22981,-0.03239,0.01911,-0.15593,-0.08528,0.31567,0.21258,-0.85308,-0.07385,0.08592,0.59541,-0.60216,-0.28517,0.26823,0.74595,-0.08827,0.0365,0.60621,-0.30609,-0.73431,-0.7217,0.98953,0.24459,0.35248,-0.7026,0.02929,-0.2145,-0.19522,0.14896,0.0573,-0.27703,0.12633,0.66652,-0.22169,0.1577,0.39178,-0.0499,-0.26227,-0.1238,-0.20932,0.44174,-0.23921,0.32242,-1.10037,-0.01961,-1.0492]],"b":[3.11928,-3.69985,-0.22515,0.80572]},LM_VOICE={"mu":[0.95939,0.70214,0.92809,0.64178,0.82903,0.59442,0.71417,0.58236,0.63313,0.56423,0.5142,0.5446,0.41024,0.53254,0.29928,0.51844,0.22031,0.50779,0.13896,0.49021,0.0934,0.47391,0.05081,0.45954,-0.01109,0.44278,-0.08205,0.43452,-0.14699,0.42499,-0.22316,0.4179,-0.30658,0.41422,-0.38932,0.42492,-0.48838,0.44471,-0.61587,0.46935,-0.74668,0.49535,-0.83377,0.5128,-0.91356,0.53166,-1.03354,0.54411,0.89651,0.53388,1.44361,0.97952,0.04594,0.04288,0.24634,0.12221,0.59524,0.05877,1.19785,0.49037,0.22254,0.17798,0.10607,0.88981,0.25924,0.5074,1.88332,0.81138,0.04407,0.15647,0.06885,0.24191,0.26653,0.53961,0.47561,0.87811,0.7416,0.73616,0.24794,0.03888],"sd":[0.97936,0.27791,0.86913,0.26396,0.78365,0.23389,0.70007,0.22086,0.60832,0.20267,0.53058,0.19821,0.4767,0.19712,0.45948,0.18952,0.44279,0.18604,0.43228,0.18077,0.41904,0.17648,0.39306,0.17096,0.40904,0.16754,0.40349,0.16403,0.3926,0.15675,0.4101,0.16081,0.42321,0.15689,0.4526,0.16895,0.51369,0.19709,0.5502,0.21256,0.56416,0.22703,0.61115,0.231,0.67978,0.23718,0.70546,0.24242,0.67496,0.40333,1.02193,0.5954,0.05488,0.03315,0.05068,0.04773,0.35918,0.17099,0.75103,0.24468,0.14978,0.13117,0.11668,0.24894,0.06512,0.26504,0.99895,0.35928,0.05686,0.16653,0.04483,0.13496,0.16216,0.35069,1.05651,0.22083,1.47888,0.35046,0.38539,0.0722],"W":[[-0.05466,-0.05501,0.83488,0.0622,0.3577,-0.49636,-0.05204,0.43823,0.00696,0.38555,-0.17569,-0.00085,-0.12902,0.01189,-0.475,-0.00544,0.27803,0.26255,-0.65553,-0.13416,0.08038,0.04482,0.01587,0.00524,-0.16067,0.03195,-0.26464,0.28568,0.0231,-0.1258,0.55531,0.2028,-0.23884,-0.13158,0.64709,-0.54453,0.26133,0.26855,-0.95003,0.9146,0.57678,0.11835,-0.56602,0.65268,0.00329,-0.00397,-0.39162,-0.21933,-1.1488,0.394,-0.27244,-0.05689,1.50112,1.02013,1.04399,-0.78246,-0.76241,0.18298,0.84023,0.05579,0.21414,0.17594,-0.17443,0.1183,0.58149,1.24589,0.06335,0.70014,-0.37224,0.1582,-0.30398,0.1223,-0.25038,0.77881,-0.98725,0.58459,-1.16852,1.47104,0.46745,-0.25562]],"b":[-2.05107]};
+const LM_FK=['flat','low','zsd','mod4','pulse','tonAct','tonRun','actF','imp','harm','sing','held'];
+function lmVec(F,D){return D.concat(LM_FK.map(k=>k==='imp'?Math.log10(Math.max(F.imp,1)):k==='held'?Math.min(F.held,30)/30:F[k]))}
+function lmRun(m,x){const z=x.map((v,i)=>(v-m.mu[i])/(m.sd[i]||1)),o=m.W.map((w,j)=>w.reduce((a,c,i)=>a+c*z[i],m.b[j]));
+  if(o.length===1)return [1/(1+Math.exp(-o[0]))];const mx=Math.max(...o),e=o.map(v=>Math.exp(v-mx)),t=e.reduce((a,b)=>a+b,0);return e.map(v=>v/t)}
+const KIND_OF=['mus','voi','amb','sfx'],VOICE_AT=.65;
+/* The clips it learned from are 5 to 30 s long, so the length of a file says what the sound alone cannot: a short
+   file leans to an event, a long one to an ambiance. */
+function kindOf(p,dur){const q=p.slice();if(dur!=null){const k=dur<4?2:dur<10?1.2:dur<30?.7:dur<120?.4:.2;q[3]*=k;q[2]/=Math.sqrt(k)}
+  const t=q.reduce((a,b)=>a+b,0),n=q.map(v=>v/t),o=n.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]);return {type:KIND_OF[o[0][1]],sure:o[0][0]-o[1][0]>.3,p:n.map(v=>Math.round(v*1000)/1000)}}
+
+/* A word heard by the pitch rule is confirmed by the learned voice when the clip is long enough for it (.64 s): a
+   cough, a sneeze or a cow passes the pitch rule now and then, never the voice. */
+function wordHeard(x,P){if(!spokenWord(x,P,voicedRuns(P)))return false;
+  try{const F={...features(x),...singShare(P)};return lmRun(LM_VOICE,lmVec(F,descr(x,P)))[0]>=.3}catch(_){return true}}
 function decide(F,dur){
   const babble=lin(F.mod4,.3,.5)*(1-lin(F.low,.12,.25))*(1-lin(F.pulse,.2,.4));
   const s={
@@ -1334,7 +1399,7 @@ function quality(ab,x16,F,dur,r){
   const gateFail=clipPct>=.1||(cutoff!=null&&cutoff<=11000)||(clicks+drops)/mins>=5;
   const health=wavg([[H.clip,3],[H.head,1],[H.band,3],[H.noise,2],[H.hum,1],[H.clicks,2],[H.dc,.5],[H.phase,1]]);
   const healthAmb=wavg([[H.clip,3],[H.head,1],[H.band,3],[H.hum,1],[H.clicks,2],[H.dc,.5],[H.phase,1]]);
-  const M={len:kp(dur,120,30),lyrics:h==='voi'?(r.sure?0:30):100,steady:lra==null?null:lra<4?kp(lra,4,0):kp(lra,12,18),plr:kp(plr,9,5),seam:kp(seam,3,12)};
+  const M={len:kp(dur,120,30),lyrics:h==='voi'?(r.sure?0:30):r.pv!=null?Math.round(100*Math.min(1,(1-r.pv)/.6)):100,steady:lra==null?null:lra<4?kp(lra,4,0):kp(lra,12,18),plr:kp(plr,9,5),seam:kp(seam,3,12)};
   const A={len:kp(dur,180,30),steady:kp(sd3,2,6),stick:kp(trMin,1,6),words:h==='voi'?0:100,music:h==='mus'?(r.sure?0:40):100,seam:kp(seam,1.5,6),act:kp(F.actF,.97,.6),gentle:kp(F.lvl,-30,-12)};
   const E={fires:kp(lead,.05,.4),one:ons<=3?100:kp(ons,3,6),len:dur==null?null:dur<.3?kp(dur,.3,.05):kp(dur,8,30),clean:kp(clean,30,12),ending:endLvl==null?null:kp(-endLvl,40,12),punch:kp(plr,10,5),tail:kp(tail,.5,3)};
   const cap=v=>v==null?null:gateFail?Math.min(40,v):v;
@@ -1369,15 +1434,17 @@ async function analyse(it){
     let buf;if(it.blobKey){const b=await getBlob(it);buf=fixWav(new Uint8Array(await b.slice(0,2500000).arrayBuffer()),Math.min(b.size,2500000))}else{await timeout(ensure(it),8000,'the library answers too slowly');buf=await fetchHead(it.url,listening()?500000:1500000)}
     const total=buf.total||0,got=buf.byteLength,keep={},x16=await decodeHead(buf,keep),P=pitchTrack(x16);
     // One person saying one word (dictionary recordings): never shown.
-    if(spokenWord(x16,P,voicedRuns(P))){it.an={state:'ok',type:'voi',sure:true,F:null,word:true,v:AN_V};
+    if(wordHeard(x16,P)){it.an={state:'ok',type:'voi',sure:true,F:null,word:true,v:AN_V};
       if(it.url){anCache[it.url]={type:'voi',sure:true,F:null,word:true,v:AN_V};store.set('anCache',anCache)}
       savePackItem(it);refresh(it);if(st.kit)kitHeard(it);scheduleRender();return}
-    const F=features(x16),r=decide(F,it.dur);Object.assign(F,singShare(P));
+    const F=features(x16);Object.assign(F,singShare(P));let r=decide(F,it.dur);
+    try{const x=lmVec(F,descr(x16,P));r={...r,...kindOf(lmRun(LM_KIND,x),it.dur)};r.pv=Math.round(lmRun(LM_VOICE,x)[0]*1000)/1000}catch(e){}
     // A song often opens on its instruments: when the start sings no voice, a second piece from the middle is heard
     // (a byte range of an MP3, which can be decoded from any frame). Libraries that refuse ranges keep the start only.
-    if(r.type==='mus'&&!hasVoiceF(F)&&!it.blobKey&&/mp3/i.test(it.ext||it.url)&&total>got*1.6){
+    if(r.type==='mus'&&!(r.pv!=null?r.pv>=VOICE_AT:hasVoiceF(F))&&!it.blobKey&&/mp3/i.test(it.ext||it.url)&&total>got*1.6){
       try{const from=Math.floor(total*.45),b2=await fetchHead(it.url,400000,8000,`bytes=${from}-${from+399999}`),y=await decodeHead(b2,null),P2=pitchTrack(y),s2=singShare(P2);
-        if(s2.held>F.held*.5&&s2.sing>F.sing){F.sing=s2.sing;F.held=s2.held}F.mid=1}catch(_){}}
+        if(s2.held>F.held*.5&&s2.sing>F.sing){F.sing=s2.sing;F.held=s2.held}F.mid=1;
+        if(r.pv!=null){const F2={...features(y),...s2};r.pv=Math.max(r.pv,Math.round(lmRun(LM_VOICE,lmVec(F2,descr(y,P2)))[0]*1000)/1000)}}catch(_){}}
     try{r.q=quality(keep.ab,x16,F,it.dur,r)}catch(e){r.q=null}
     it.an={state:'ok',...r};
     if(it.url){anCache[it.url]=r;const ks=Object.keys(anCache);if(ks.length>800)delete anCache[ks[0]];store.set('anCache',anCache)}}
@@ -1563,7 +1630,7 @@ const voiceScore=F=>lin(F.mod4,.15,.35)*.45+lin(F.low,.25,.5)*.35+lin(F.zsd,.03,
 const hasVoiceF=F=>!!F&&(voiceScore(F)>.55||(F.sing>=.25&&F.held>=1.5));
 function hasVoice(it){
   if(kinds(it).includes('voi'))return true;
-  if(it.an&&it.an.state==='ok'&&(it.an.word||hasVoiceF(it.an.F)))return true;
+  if(it.an&&it.an.state==='ok'&&(it.an.word||(it.an.pv!=null?it.an.pv>=VOICE_AT:hasVoiceF(it.an.F))))return true;
   const t=(it.title+' '+(it.kw||'')).toLowerCase();
   return !NO_VOICE_KW.test(t)&&VOICE_KW.test(t);
 }
