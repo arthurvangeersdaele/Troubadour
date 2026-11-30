@@ -84,7 +84,7 @@ html.standalone .top a.install{display:none}
 .kitchips button[aria-pressed=true]{border-color:var(--gold-hot);box-shadow:0 0 0 1px var(--gold) inset,0 0 16px var(--gold-glow);color:var(--gold-hot)}
 .kitchips svg{color:var(--gold)}
 .band{padding:16px max(4vw,16px)}
-.search{border-bottom:1px solid var(--line)}
+.search{border-bottom:1px solid var(--line);scroll-margin-top:calc(env(safe-area-inset-top) + 56px)}
 form.sf{display:flex;gap:8px;flex-wrap:wrap;max-width:1240px}
 input[type=search],input[type=text],input[type=password],input.t{height:48px;font:inherit;font-size:16px;padding:0 14px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:9px;outline:0}
 form.sf input{flex:1 1 200px;min-width:0}
@@ -98,9 +98,10 @@ form.sf .btn{height:48px}
 .qf .chip.k-amb[aria-pressed="true"]{border-color:var(--amb);box-shadow:0 0 0 1px var(--amb) inset}
 .qf .chip.k-sfx[aria-pressed="true"]{border-color:var(--evt);box-shadow:0 0 0 1px var(--evt) inset}
 .qsep{flex:none;width:1px;height:24px;background:var(--line)}
-.lprog{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px;margin:0 0 10px}
+.lprog{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;color:var(--muted);font-size:14px;margin:0 0 10px}
 .lprog[hidden]{display:none}
-.lprog .bar{flex:0 1 200px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.lprog .txt{flex:1 1 160px;min-width:0}
+.lprog .bar{flex:0 0 72px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
 .lprog .bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
 .fcnt{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--accent);color:var(--on-z);font-size:12px;display:inline-grid;place-items:center;font-variant-numeric:tabular-nums}
 .fcnt[hidden]{display:none}
@@ -194,6 +195,10 @@ main{padding:16px max(4vw,16px);max-width:1272px}
 .place-ctl .warn{color:var(--evt)}
 .empty{border:1px dashed var(--line);border-radius:12px;padding:14px;color:var(--muted);font-size:14px}
 .skel{height:64px;border-radius:12px;background:var(--card);border:1px solid var(--line);opacity:.6}
+.skel.listen{height:132px;background:linear-gradient(100deg,var(--card) 30%,color-mix(in srgb,var(--line) 60%,var(--card)) 50%,var(--card) 70%) 0 0/300% 100%;animation:shim 1.6s ease-in-out infinite;margin-bottom:8px}
+@keyframes shim{from{background-position:100% 0}to{background-position:0 0}}
+@media(prefers-reduced-motion:reduce){.skel.listen{animation:none}}
+#lprog .btn{margin-left:auto}
 #more{margin:16px 0;display:none}
 .group{margin:18px 0 8px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .group h3{margin:0;font-size:22px}
@@ -527,7 +532,7 @@ body.page-libs .cartpop.warn{display:grid}
 <main>
   <div id="vRes" class="v-search">
     <p class="note" id="note" hidden></p>
-    <div class="lprog" id="lprog" hidden role="status"><span class="bar"><i></i></span><span class="txt"></span></div>
+    <div class="lprog" id="lprog" hidden role="status"><span class="bar"><i></i></span><span class="txt"></span><button class="btn small" type="button" id="showAll">Show all now</button></div>
     <div class="tools"><p id="status"></p><div class="tright"><button class="btn small" id="anaAll" type="button" hidden>Listen to sort the shown sounds</button></div></div>
     <div class="list" id="list"><div class="empty">Search a word, or pick a place on the map. Shortcuts: <kbd>/</kbd> to search, <kbd>space</kbd> to play or pause.</div></div>
     <button class="btn" id="more" type="button">Load more</button>
@@ -946,8 +951,13 @@ function fixWav(b,n){
       if(id==='data'){const left=n-p-8;dv.setUint32(p+4,left-left%4,true);break}p+=8+sz+(sz&1)}}
   return b.buffer;
 }
-async function fetchHead(url,max=1500000){
-  const r=await fetch(url);if(!r.ok)throw new Error('HTTP '+r.status);
+const timeout=(p,ms,msg)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error(msg||'too slow')),ms))]);
+async function fetchHead(url,max=1500000,ms=12000){
+  const ac=window.AbortController?new AbortController():null,tm=setTimeout(()=>ac&&ac.abort(),ms);
+  try{return await fetchHeadIn(url,max,ac)}catch(e){throw ac&&ac.signal.aborted?new Error('the library answers too slowly'):e}finally{clearTimeout(tm)}
+}
+async function fetchHeadIn(url,max,ac){
+  const r=await fetch(url,ac?{signal:ac.signal}:{});if(!r.ok)throw new Error('HTTP '+r.status);
   const rd=r.body.getReader(),parts=[];let n=0;
   while(n<max){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length}
   rd.cancel().catch(()=>{});
@@ -955,8 +965,11 @@ async function fetchHead(url,max=1500000){
   return fixWav(b,n);
 }
 let actxV=null;const actx=()=>actxV||(actxV=new (window.AudioContext||window.webkitAudioContext)());
+let decV=null;
+const decCtx=()=>decV||(decV=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,44100));
+const decodeAny=buf=>new Promise((ok,no)=>{const c=decCtx();try{const p=c.decodeAudioData(buf,ok,e=>no(e||new Error('cannot decode')));if(p&&p.then)p.then(ok,no)}catch(e){no(e)}});
 async function decodeHead(buf,keep){
-  const ab=await actx().decodeAudioData(buf);if(keep)keep.ab=ab;
+  const ab=await timeout(decodeAny(buf),8000,'cannot decode this file');if(keep)keep.ab=ab;
   const start=Math.min(2,ab.duration*.1),len=Math.min(30,ab.duration-start);
   if(len<1.5)throw new Error('too short');
   const off=new OfflineAudioContext(1,Math.ceil(len*SR),SR),s=off.createBufferSource();
@@ -1127,7 +1140,7 @@ async function analyse(it){
   if(it.url&&anCache[it.url]&&anCache[it.url].v===AN_V){it.an={state:'ok',...anCache[it.url]};refresh(it);return}
   it.an={state:'run'};refresh(it);
   try{
-    let buf;if(it.blobKey){const b=await getBlob(it);buf=fixWav(new Uint8Array(await b.slice(0,2500000).arrayBuffer()),Math.min(b.size,2500000))}else{await ensure(it);buf=await fetchHead(it.url)}
+    let buf;if(it.blobKey){const b=await getBlob(it);buf=fixWav(new Uint8Array(await b.slice(0,2500000).arrayBuffer()),Math.min(b.size,2500000))}else{await timeout(ensure(it),8000,'the library answers too slowly');buf=await fetchHead(it.url,listening()?800000:1500000,listening()?9000:12000)}
     const keep={},x16=await decodeHead(buf,keep),F=features(x16),r=decide(F,it.dur);
     try{r.q=quality(keep.ab,x16,F,it.dur,r)}catch(e){r.q=null}
     it.an={state:'ok',...r};
@@ -1138,7 +1151,7 @@ async function analyse(it){
 }
 const anQueue=[];let anBusy=0;
 function queueAnalyse(list){for(const it of list)if(!it.an&&!anQueue.includes(it))anQueue.push(it);pump()}
-function pump(){while(anBusy<(listening()?4:2)&&anQueue.length){const it=anQueue.shift();anBusy++;analyse(it).finally(()=>{anBusy--;pump();anStatus()})}anStatus()}
+function pump(){while(anBusy<(listening()?6:2)&&anQueue.length){const it=anQueue.shift();anBusy++;analyse(it).finally(()=>{anBusy--;pump();anStatus()})}anStatus()}
 function anStatus(){if(listening())$('#anaAll').hidden=true;const b=$('#anaAll'),n=anQueue.length+anBusy;b.textContent=n?`Listening, ${n} to go`:'Listen to sort the shown sounds';b.disabled=!!n}
 function wmLen(md){
   if(!Array.isArray(md))return null;
@@ -1319,8 +1332,9 @@ function hasVoice(it){
 const QF={k:new Set(),l:new Set()},LENS={s:[0,10],m:[10,60],l:[60,null]};
 const listening=()=>$('#auto').checked;
 const heardYet=it=>!!(it.an&&it.an.state!=='run');
+const waitHeard=()=>listening()&&!st.showAll;
 function visible(it){
-  if(listening()&&!heardYet(it))return false;
+  if(waitHeard()&&!heardYet(it))return false;
   if(!visLic(it))return false;
   if($('#nv').checked&&hasVoice(it))return false;
   return passQuick(it);
@@ -1418,21 +1432,25 @@ function refresh(it){
     el.outerHTML=card(it,ctx)});
 }
 let rT=0;function scheduleRender(){clearTimeout(rT);rT=setTimeout(render,120)}
+/* Listening first: the best matches are heard first (6 at a time, the first 800 kB, 12 s at most each) and show as
+   they are heard, so results arrive one by one from the top. "Show them all now" skips the wait for this search. */
 function paintListen(){
   const box=$('#lprog');
-  if(!listening()||!st.q){box.hidden=true;return}
-  const cand=st.items.filter(it=>visLic(it)&&!($('#nv').checked&&hasVoice(it)));
+  if(!listening()||!st.q||st.showAll){box.hidden=true;return}
+  const cand=sorted(st.items.filter(it=>visLic(it)&&!($('#nv').checked&&hasVoice(it))&&passQuick(it)));
+  const rank=new Map(cand.map((it,i)=>[it,i]));
   queueAnalyse(cand.filter(it=>!it.an));
+  anQueue.sort((a,b)=>(rank.has(a)?rank.get(a):1e9)-(rank.has(b)?rank.get(b):1e9));
   const done=cand.filter(heardYet).length;
   box.hidden=!cand.length||done>=cand.length;
-  box.querySelector('i').style.width=(cand.length?done/cand.length*100:0)+'%';
-  box.querySelector('.txt').textContent=`Listening to the sounds found: ${done} of ${cand.length} heard`;
+  box.querySelector('i').style.width=(cand.length?Math.max(4,done/cand.length*100):0)+'%';
+  box.querySelector('.txt').textContent=done?`Listening, ${done} of ${cand.length} heard`:`Listening to the best matches…`;
 }
 function render(){
   const vis=sorted(st.items.filter(visible));st.list=vis;
   $('#anaAll').hidden=!vis.length||listening();
   const list=$('#list');
-  if(!vis.length&&listening()&&st.q&&st.items.some(it=>visLic(it)&&!heardYet(it))){list.innerHTML='<div class="skel"></div><div class="skel"></div><div class="skel"></div>';paintListen();return}
+  if(!vis.length&&waitHeard()&&st.q&&st.items.some(it=>visLic(it)&&!heardYet(it))){if(!list.querySelector('.skel.listen'))list.innerHTML='<div class="skel listen"></div><div class="skel listen"></div><div class="skel listen"></div>';paintListen();return}
   if(!vis.length){list.innerHTML=`<div class="empty">${st.q?'No free sound found with these filters. Try another word, or widen the filters.':'Search a word, or pick a place on the map. Shortcuts: <kbd>/</kbd> to search, <kbd>space</kbd> to play or pause.'}</div>`;return}
   // Results redraw as libraries answer: the focus stays on the same button of the same sound.
   const fa=document.activeElement,fc=fa&&fa.closest&&fa.closest('#list .card'),fk=fc&&[fc.dataset.u,fa.dataset.a];
@@ -1476,7 +1494,7 @@ async function run(reset){
   }));
 }
 function search(raw){
-  raw=raw.trim();if(!raw)return;$('#q').value=raw;
+  raw=raw.trim();if(!raw)return;st.showAll=false;$('#q').value=raw;
   const en=$('#tr').checked?toEn(raw):'';st.q={raw,en};
   $('#note').innerHTML=en?`Also searching in English: <b>${esc(en)}</b>`:'';
   const h=store.get('hist',[]).filter(x=>x!==raw);h.unshift(raw);store.set('hist',h.slice(0,8));renderHist();
@@ -2082,7 +2100,8 @@ document.addEventListener('click',async e=>{
 });
 function renderHist(){$('#hist').innerHTML=store.get('hist',[]).map(h=>`<button type="button" data-h="${esc(h)}">${esc(h)}</button>`).join('')}
 $('#hist').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b)search(b.dataset.h)});
-$('#f').addEventListener('submit',e=>{e.preventDefault();st.focusFirst=true;$('#q').blur();if(!$('#fPanel').hidden){$('#fPanel').hidden=true;$('#fTog').setAttribute('aria-expanded',false)}search($('#q').value)});
+$('#showAll').addEventListener('click',()=>{st.showAll=true;render();paintListen()});
+$('#f').addEventListener('submit',e=>{e.preventDefault();st.focusFirst=true;$('#q').blur();requestAnimationFrame(()=>$('.band.search').scrollIntoView({behavior:'smooth',block:'start'}));if(!$('#fPanel').hidden){$('#fPanel').hidden=true;$('#fTog').setAttribute('aria-expanded',false)}search($('#q').value)});
 /* Filters fold away under one button (with the number of filters changed from their default). */
 const FDEF={lic:'all',sort:'rel'},FCHK={nv:false,unk:true,auto:true,tr:true};
 function paintFilters(){
