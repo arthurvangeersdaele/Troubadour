@@ -14,6 +14,8 @@
  *             it keeps the finger's speed, bounces on the edges, then the gravity of its home brings it back.
  *             A press that does not move is a tap: it opens the place.
  *
+ * Ellipse   On a wide box the world is an ellipse, like a field of view: its edge is the wall, homes are drawn into
+ *             it (square to disc), and the nebula fades into the page around it.
  * The world is in CSS pixels of the box. Positions of lines and homes are given from 0 to 1 on a wide box;
  * a box taller than wide (a phone held upright) swaps x and y, so the same nebula stands up.
  * Fixed time step of 1/120 s; the loop sleeps when the box is hidden, off screen, or the page is in the
@@ -78,8 +80,17 @@
         const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
         if (rv < 0) { const jn = -(1 + this.bounce) * rv / it; a.vx -= jn * ia * nx; a.vy -= jn * ia * ny; b.vx += jn * ib * nx; b.vy += jn * ib * ny; }
       }
-      // The edges of the box.
-      for (const b of B) {
+      // The edges: an ellipse (wide boxes) or the box itself.
+      if (this.ellipse) for (const b of B) {
+        if (b.pinned && !b.held) continue;
+        const cx = this.w / 2, cy = this.h / 2, a = cx - Math.max(b.ext.l, b.ext.r), c = cy - Math.max(b.ext.t, b.ext.b);
+        const dx = b.x - cx, dy = b.y - cy, e = (dx * dx) / (a * a) + (dy * dy) / (c * c);
+        if (e <= 1) continue;
+        const k = 1 / Math.sqrt(e); b.x = cx + dx * k; b.y = cy + dy * k;       // back onto the wall
+        let nx = dx / (a * a), ny = dy / (c * c); const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+        const vn = b.vx * nx + b.vy * ny; if (vn > 0) { b.vx -= (1 + this.bounce) * vn * nx; b.vy -= (1 + this.bounce) * vn * ny; }
+      }
+      else for (const b of B) {
         if (b.pinned && !b.held) continue;
         const L = b.ext.l, R = b.ext.r, T = b.ext.t, D = b.ext.b;
         if (b.x < L) { b.x = L; if (b.vx < 0) b.vx = -b.vx * this.bounce; }
@@ -170,7 +181,7 @@
       const oldW = W, oldH = H;
       W = r.width; H = r.height; swap = H > W * 1.15; dpr = Math.min(2, devicePixelRatio || 1);
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
-      world.w = W; world.h = H;
+      world.w = W; world.h = H; world.ellipse = !swap && W >= 640; box.classList.toggle('ellipse', world.ellipse);
       const small = W < 640, orb = small ? 23 : 26, labY = small ? 36 : 40, labR = small ? 10 : 11;
       world.G = small ? 1.6e7 : 3.6e7; world.soft = small ? 70 : 90;
       for (const b of bodies) {
@@ -178,7 +189,11 @@
         b.r = orb + 8; b.ring = orb + 9;
         b.parts = [{ ox: 0, oy: 0, h: 0, r: orb + 8 }, { ox: 0, oy: labY, h: Math.max(0, hw - labR + 2), r: labR + 3 }];
         b.ext = { l: Math.max(orb + 6, hw + 4), r: Math.max(orb + 6, hw + 4), t: orb + 6, b: labY + labR + 4 };
-        const [hx, hy] = swap ? [b.home[1], b.home[0]] : b.home;
+        let [hx, hy] = swap ? [b.home[1], b.home[0]] : b.home;
+        if (world.ellipse) {   // square to disc, then a little inside the wall
+          const u = 2 * hx - 1, v = 2 * hy - 1, k = .84;
+          hx = .5 + k * u * Math.sqrt(1 - v * v / 2) / 2; hy = .5 + k * v * Math.sqrt(1 - u * u / 2) / 2;
+        }
         b.tx = hx * W; b.ty = hy * H;
         if (!oldW) { b.x = b.tx; b.y = b.ty; } else { b.x *= W / oldW; b.y *= H / oldH; }
       }
