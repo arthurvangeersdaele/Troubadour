@@ -89,7 +89,19 @@ form.sf{display:flex;gap:8px;flex-wrap:wrap;max-width:1240px}
 input[type=search],input[type=text],input[type=password],input.t{height:48px;font:inherit;font-size:16px;padding:0 14px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:9px;outline:0}
 form.sf input{flex:1 1 200px;min-width:0}
 form.sf .btn{height:48px}
-.ftog[aria-expanded="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.qf{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none;margin:10px -2px 0;padding:2px;max-width:1240px}
+.qf::-webkit-scrollbar{display:none}
+.qf .chip{flex:none;height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--muted);font:600 14px var(--font-ui);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.qf .chip:hover{border-color:var(--muted)}
+.qf .chip[aria-pressed="true"],.qf .ftog[aria-expanded="true"]{color:var(--text);border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.qf .chip.k-mus[aria-pressed="true"]{border-color:var(--music);box-shadow:0 0 0 1px var(--music) inset}
+.qf .chip.k-amb[aria-pressed="true"]{border-color:var(--amb);box-shadow:0 0 0 1px var(--amb) inset}
+.qf .chip.k-sfx[aria-pressed="true"]{border-color:var(--evt);box-shadow:0 0 0 1px var(--evt) inset}
+.qsep{flex:none;width:1px;height:24px;background:var(--line)}
+.lprog{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px;margin:0 0 10px}
+.lprog[hidden]{display:none}
+.lprog .bar{flex:0 1 200px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.lprog .bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
 .fcnt{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--accent);color:var(--on-z);font-size:12px;display:inline-grid;place-items:center;font-variant-numeric:tabular-nums}
 .fcnt[hidden]{display:none}
 .fpanel[hidden]{display:none}
@@ -314,10 +326,29 @@ em.ext{font-style:italic}
 .none{border-style:dashed;color:var(--muted)}
 .layer.sw,.pad.sw{touch-action:pan-y;transition:transform .25s ease-out,opacity .2s;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .sw.swiping{transition:none}
-.sw.arm{box-shadow:inset 0 0 0 1px var(--danger);border-color:var(--danger)}
 .sw.gone{opacity:0;transform:translateX(-110%)}
 .ksec .kmore{margin-left:auto;width:30px;height:30px}
 .khelp{margin:12px 0 0;color:var(--muted);font-size:13px}
+.ctx{position:fixed;z-index:30;background:var(--bar);border:1px solid var(--line);border-radius:16px;box-shadow:0 30px 80px var(--shadow);width:min(360px,calc(100vw - 24px));padding:14px 16px 10px;display:grid;gap:10px}
+.ctx[hidden]{display:none}
+#ctxScrim{z-index:29}#ctxScrim.open{opacity:1;visibility:visible}
+@media(max-width:699px){.ctx{left:12px!important;right:12px;top:auto!important;bottom:max(12px,env(safe-area-inset-bottom));width:auto}}
+.ctx h3{margin:0;font:600 16px/1.25 var(--font-ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctx .who{margin:-6px 0 0;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctx .licx{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.4}
+.ctx .licx b{display:block;margin-bottom:2px}
+.ctx .licx a{color:var(--accent)}
+.ctx .cacts{display:grid;gap:2px;margin:0 -8px}
+.ctx .cacts button,.ctx .cacts a{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 8px;border:0;border-radius:10px;background:transparent;color:var(--text);font:500 15px var(--font-ui);text-decoration:none;cursor:pointer;text-align:left;justify-content:flex-start;width:100%}
+.ctx .cacts button:hover,.ctx .cacts a:hover,.ctx .cacts :focus-visible{background:var(--card)}
+.ctx .cacts .danger{color:var(--danger)}
+.ctx .cacts svg{width:18px;height:18px;flex:none}
+@media(hover:none){.card,.sw,.xlc{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}
+#kitBody{position:relative}
+.sw{position:relative;z-index:1}
+.swbg{position:absolute;z-index:0;border-radius:12px;background:var(--danger);color:var(--on-danger,#fff);display:flex;align-items:center;justify-content:flex-end;gap:8px;padding-right:18px;font:600 15px var(--font-ui);opacity:.35;transition:opacity .15s;pointer-events:none}
+.swbg.arm{opacity:1}
+.swbg svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .kdropped{margin-top:14px;font-size:14px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .kdropped button{height:30px;padding:0 10px;border-radius:9px;border:1px dashed var(--line);background:transparent;color:var(--muted);font:inherit;font-size:13px;cursor:pointer}
 .kdropped button:hover{color:var(--text);border-color:var(--muted)}
@@ -445,9 +476,19 @@ body.page-libs .cartpop.warn{display:grid}
 <section class="band search v-search">
   <form class="sf" id="f">
     <input type="search" id="q" placeholder="rain, tavern, sword, wolf… (French works too)" autocomplete="off" aria-label="Search" required>
-    <button class="btn ftog" type="button" id="fTog" aria-expanded="false" aria-controls="fPanel"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span class="hide-s">Filters</span><span class="fcnt" id="fCnt" hidden></span></button>
     <button class="btn primary" type="submit" aria-label="Search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="hide-s">Search</span></button>
   </form>
+  <div class="qf" id="qf" role="toolbar" aria-label="Quick filters">
+    <button type="button" class="chip k-mus" data-ty="mus" aria-pressed="false">Music</button>
+    <button type="button" class="chip k-amb" data-ty="amb" aria-pressed="false">Ambiance</button>
+    <button type="button" class="chip k-sfx" data-ty="sfx" aria-pressed="false">Event</button>
+    <span class="qsep" aria-hidden="true"></span>
+    <button type="button" class="chip" data-len="s" aria-pressed="false">Under 10 s</button>
+    <button type="button" class="chip" data-len="m" aria-pressed="false">10 s to 1 min</button>
+    <button type="button" class="chip" data-len="l" aria-pressed="false">Over 1 min</button>
+    <span class="qsep" aria-hidden="true"></span>
+    <button class="chip ftog" type="button" id="fTog" aria-expanded="false" aria-controls="fPanel"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>More<span class="fcnt" id="fCnt" hidden></span></button>
+  </div>
   <div class="hist" id="hist"></div>
   <div class="fpanel" id="fPanel" hidden>
   <div class="label">Libraries</div>
@@ -462,26 +503,6 @@ body.page-libs .cartpop.warn{display:grid}
         <option value="pd">CC0 and public domain</option>
       </select>
     </label>
-    <label>Length
-      <select id="dur">
-        <option value="0-">any</option>
-        <option value="0-10">under 10 s</option>
-        <option value="10-60">10 s to 1 min</option>
-        <option value="60-300">1 to 5 min</option>
-        <option value="300-900">5 to 15 min</option>
-        <option value="900-">over 15 min</option>
-        <option value="60-">over 1 min (loops)</option>
-      </select>
-    </label>
-    <label>Kind
-      <select id="typ">
-        <option value="all">any</option>
-        <option value="mus">music</option>
-        <option value="amb">ambiance</option>
-        <option value="sfx">event</option>
-        <option value="voi">voice and audiobooks</option>
-      </select>
-    </label>
     <label>Sort
       <select id="sort">
         <option value="rel">best match</option>
@@ -493,7 +514,7 @@ body.page-libs .cartpop.warn{display:grid}
     </label>
     <label><input type="checkbox" id="nv"> no voice or speech</label>
     <label><input type="checkbox" id="unk" checked> keep sounds of unknown kind or length</label>
-    <label><input type="checkbox" id="auto"> listen to unsorted sounds to sort them</label>
+    <label><input type="checkbox" id="auto"> listen to every sound to sort and score it (slower: sounds show once heard)</label>
     <label><input type="checkbox" id="tr" checked> translate French words</label>
   </div>
   <details>
@@ -506,6 +527,7 @@ body.page-libs .cartpop.warn{display:grid}
 <main>
   <div id="vRes" class="v-search">
     <p class="note" id="note" hidden></p>
+    <div class="lprog" id="lprog" hidden role="status"><span class="bar"><i></i></span><span class="txt"></span></div>
     <div class="tools"><p id="status"></p><div class="tright"><button class="btn small" id="anaAll" type="button" hidden>Listen to sort the shown sounds</button></div></div>
     <div class="list" id="list"><div class="empty">Search a word, or pick a place on the map. Shortcuts: <kbd>/</kbd> to search, <kbd>space</kbd> to play or pause.</div></div>
     <button class="btn" id="more" type="button">Load more</button>
@@ -604,11 +626,13 @@ body.page-libs .cartpop.warn{display:grid}
   <div class="dlg-btns"><button class="btn" id="cCancel" type="button">Cancel</button><button class="btn primary" id="cKeep" type="button" disabled>Keep this part</button></div>
 </dialog>
 <div id="toast" role="status"></div>
+<div class="scrim" id="ctxScrim"></div>
+<div class="ctx" id="ctx" role="dialog" aria-modal="true" aria-labelledby="ctxTitle" hidden></div>
 <script type="text/plain" id="lame-src"></script>
 
 <script>
 {
-const $=s=>document.querySelector(s);
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const strip=h=>new DOMParser().parseFromString(String(h||''),'text/html').body.textContent.replace(/\s+/g,' ').trim();
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -922,7 +946,7 @@ function fixWav(b,n){
       if(id==='data'){const left=n-p-8;dv.setUint32(p+4,left-left%4,true);break}p+=8+sz+(sz&1)}}
   return b.buffer;
 }
-async function fetchHead(url,max=2500000){
+async function fetchHead(url,max=1500000){
   const r=await fetch(url);if(!r.ok)throw new Error('HTTP '+r.status);
   const rd=r.body.getReader(),parts=[];let n=0;
   while(n<max){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length}
@@ -1017,7 +1041,7 @@ function decide(F,dur){
   s.mus*=.35+.65*lin(F.harm,.15,.45);s.voi*=.3+.7*lin(F.harm,.2,.5);s.amb+=.25*(1-lin(F.harm,.15,.45))*lin(F.tonAct,.2,.5);
   const r=Object.entries(s).sort((a,b)=>b[1]-a[1]);let type=r[0][0];
   if(dur!=null&&dur<10&&type!=='voi')type='sfx';
-  return {type,sure:r[0][1]-r[1][1]>.12,F,v:2};
+  return {type,sure:r[0][1]-r[1][1]>.12,F,v:AN_V};
 }
 /* ---------- Quality KPIs (doc 261129_sound_quality_kpis): Health for every file, Table fit for its row ----------
    Measured on what the page could download (up to 2.5 MB): the native-rate buffer for defects, bandwidth, stereo
@@ -1110,12 +1134,12 @@ async function analyse(it){
     if(it.url){anCache[it.url]=r;const ks=Object.keys(anCache);if(ks.length>800)delete anCache[ks[0]];store.set('anCache',anCache)}}
   catch(e){it.an={state:'err',msg:/fetch|network|cors|failed|load/i.test(e.message)?'the library does not let this page listen':e.message}}
   savePackItem(it);refresh(it);if(st.kit)kitHeard(it);calHeard(it);
-  if($('#typ').value!=='all'||$('#nv').checked)scheduleRender();
+  if(QF.k.size||$('#nv').checked||listening())scheduleRender();
 }
 const anQueue=[];let anBusy=0;
 function queueAnalyse(list){for(const it of list)if(!it.an&&!anQueue.includes(it))anQueue.push(it);pump()}
-function pump(){while(anBusy<2&&anQueue.length){const it=anQueue.shift();anBusy++;analyse(it).finally(()=>{anBusy--;pump();anStatus()})}anStatus()}
-function anStatus(){const b=$('#anaAll'),n=anQueue.length+anBusy;b.textContent=n?`Listening, ${n} to go`:'Listen to sort the shown sounds';b.disabled=!!n}
+function pump(){while(anBusy<(listening()?4:2)&&anQueue.length){const it=anQueue.shift();anBusy++;analyse(it).finally(()=>{anBusy--;pump();anStatus()})}anStatus()}
+function anStatus(){if(listening())$('#anaAll').hidden=true;const b=$('#anaAll'),n=anQueue.length+anBusy;b.textContent=n?`Listening, ${n} to go`:'Listen to sort the shown sounds';b.disabled=!!n}
 function wmLen(md){
   if(!Array.isArray(md))return null;
   const f=md.find(m=>/^(length|playtime_seconds|duration)$/i.test(m.name));
@@ -1290,13 +1314,21 @@ function hasVoice(it){
   const t=(it.title+' '+(it.kw||'')).toLowerCase();
   return !NO_VOICE_KW.test(t)&&VOICE_KW.test(t);
 }
+/* Quick filters: kinds and lengths are chips; none chosen means all. A sound of unknown kind or length stays when
+   "keep sounds of unknown kind or length" is on. */
+const QF={k:new Set(),l:new Set()},LENS={s:[0,10],m:[10,60],l:[60,null]};
+const listening=()=>$('#auto').checked;
+const heardYet=it=>!!(it.an&&it.an.state!=='run');
 function visible(it){
+  if(listening()&&!heardYet(it))return false;
   if(!visLic(it))return false;
   if($('#nv').checked&&hasVoice(it))return false;
-  const [a,b]=$('#dur').value.split('-').map(x=>x===''?null:+x);
-  if(a||b!=null){if(it.dur==null){if(!$('#unk').checked)return false}else if(!(it.dur>=(a||0)&&(b==null||it.dur<b)))return false}
-  const t=$('#typ').value;if(t==='all')return true;
-  const ks=kinds(it);return ks.length?ks.includes(t):$('#unk').checked;
+  return passQuick(it);
+}
+function passQuick(it){
+  if(QF.l.size){if(it.dur==null){if(!$('#unk').checked)return false}else if(![...QF.l].some(k=>{const [a,b]=LENS[k];return it.dur>=a&&(b==null||it.dur<b)}))return false}
+  if(!QF.k.size)return true;
+  const ks=kinds(it);return ks.length?ks.some(k=>QF.k.has(k)):$('#unk').checked;
 }
 /* Best match: the sounds that hold the words searched come first, from best to worst. A word in the title counts
    most, then in the library's tags, then the author; whole words count more than parts; the whole phrase in the title
@@ -1386,10 +1418,21 @@ function refresh(it){
     el.outerHTML=card(it,ctx)});
 }
 let rT=0;function scheduleRender(){clearTimeout(rT);rT=setTimeout(render,120)}
+function paintListen(){
+  const box=$('#lprog');
+  if(!listening()||!st.q){box.hidden=true;return}
+  const cand=st.items.filter(it=>visLic(it)&&!($('#nv').checked&&hasVoice(it)));
+  queueAnalyse(cand.filter(it=>!it.an));
+  const done=cand.filter(heardYet).length;
+  box.hidden=!cand.length||done>=cand.length;
+  box.querySelector('i').style.width=(cand.length?done/cand.length*100:0)+'%';
+  box.querySelector('.txt').textContent=`Listening to the sounds found: ${done} of ${cand.length} heard`;
+}
 function render(){
   const vis=sorted(st.items.filter(visible));st.list=vis;
-  $('#anaAll').hidden=!vis.length;
+  $('#anaAll').hidden=!vis.length||listening();
   const list=$('#list');
+  if(!vis.length&&listening()&&st.q&&st.items.some(it=>visLic(it)&&!heardYet(it))){list.innerHTML='<div class="skel"></div><div class="skel"></div><div class="skel"></div>';paintListen();return}
   if(!vis.length){list.innerHTML=`<div class="empty">${st.q?'No free sound found with these filters. Try another word, or widen the filters.':'Search a word, or pick a place on the map. Shortcuts: <kbd>/</kbd> to search, <kbd>space</kbd> to play or pause.'}</div>`;return}
   // Results redraw as libraries answer: the focus stays on the same button of the same sound.
   const fa=document.activeElement,fc=fa&&fa.closest&&fa.closest('#list .card'),fk=fc&&[fc.dataset.u,fa.dataset.a];
@@ -1397,7 +1440,7 @@ function render(){
   if(fk){const c=list.querySelector(`.card[data-u="${CSS.escape(fk[0])}"]`),b=c&&(c.querySelector(`[data-a="${fk[1]}"]`)||c.querySelector('.pb.play'));b&&b.focus({preventScroll:true})}
   // After a search, the first result takes the focus (keyboard and screen readers land on it, the phone keyboard closes).
   if(st.focusFirst){const pb=list.querySelector('.card .pb.play');if(pb){st.focusFirst=false;pb.focus({preventScroll:true});pb.closest('.card').scrollIntoView({block:'center',behavior:'smooth'})}}
-  if($('#auto').checked)queueAnalyse(vis.filter(i=>!i.type).slice(0,40));
+  paintListen();
 }
 function renderStatus(){
   $('#status').innerHTML=Object.keys(st.stat).map(k=>`<span title="${esc(st.err[k]||'')}">${esc(SRC[k].name)}: <b>${esc(st.stat[k])}</b></span>`).join('');
@@ -1567,7 +1610,7 @@ function renderKit(){
   const dropped=kit.slots.map((s,i)=>[s,i]).filter(([s])=>s.drop);
   const i=KITS.indexOf(k),prev=KITS[(i-1+KITS.length)%KITS.length],next=KITS[(i+1)%KITS.length];
   $('#kitBody').innerHTML=sec('music','loops under the scene')+sec('ambience','loop together, set each level')+sec('events','tap a pad to hear it')+
-    `<p class="khelp">Swipe a sound left, or hold it, to remove it.</p>`+
+    `<p class="khelp">Swipe a sound left to remove it. Hold it for its licence, its credit and its page.</p>`+
     (dropped.length?`<div class="kdropped">Removed: ${dropped.map(([s,j])=>`<button type="button" data-k="back" data-i="${j}" title="Bring it back">${esc(s.q)}</button>`).join('')}</div>`:'')+
     `<nav class="knav" aria-label="Other places along the wire"><button class="btn" type="button" data-k="go" data-kit="${prev.id}">${ICON.prev}<span><small>Previous place</small>${esc(prev.title)}</span></button><button class="btn" type="button" data-k="go" data-kit="${next.id}"><span><small>Next place</small>${esc(next.title)}</span>${ICON.next}</button></nav>`;
 }
@@ -1626,25 +1669,27 @@ async function hitPad(sl,el){
 (()=>{
   let g=null;
   const body=()=>$('#kitBody');
+  window.kitRemove=el=>remove(el);
   const remove=(el)=>{const i=+el.dataset.i,sl=st.kit&&st.kit.slots[i];if(!sl)return;
     el.classList.add('gone');navigator.vibrate&&navigator.vibrate(12);
     setTimeout(()=>{stopVoice(sl.v,.6);sl.v=null;sl.on=false;sl.drop=true;renderKit()},180)};
   document.addEventListener('pointerdown',e=>{
     const el=e.target.closest&&e.target.closest('#kitBody .sw');if(!el||e.button>0||e.target.closest('input,select'))return;
-    g={el,id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,mode:'',t:setTimeout(()=>{if(g&&!g.mode){g.mode='hold';remove(el);g.ate=true}},600)};
+    g={el,id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,mode:'',t:0};
   });
   document.addEventListener('pointermove',e=>{
     if(!g||e.pointerId!==g.id)return;const dx=e.clientX-g.x,dy=e.clientY-g.y;
     if(!g.mode){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){clearTimeout(g.t);g=null;return}
-      if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)){g.mode='swipe';clearTimeout(g.t);g.el.classList.add('swiping');try{g.el.setPointerCapture(g.id)}catch(_){}}}
-    if(g&&g.mode==='swipe'){g.dx=Math.min(0,dx);g.el.style.transform=`translateX(${g.dx}px)`;g.el.classList.toggle('arm',g.dx<-g.el.offsetWidth/3)}
+      if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)){g.mode='swipe';clearTimeout(g.t);g.el.classList.add('swiping');try{g.el.setPointerCapture(g.id)}catch(_){}
+        const kb=body(),r=g.el.getBoundingClientRect(),br=kb.getBoundingClientRect(),bg=document.createElement('div');bg.className='swbg';
+        bg.style.cssText=`left:${r.left-br.left}px;top:${r.top-br.top+kb.scrollTop}px;width:${r.width}px;height:${r.height}px`;bg.innerHTML=`${ICON.trash}Remove`;kb.append(bg);g.bg=bg}}
+    if(g&&g.mode==='swipe'){g.dx=Math.min(0,dx);g.el.style.transform=`translateX(${g.dx}px)`;g.bg&&g.bg.classList.toggle('arm',g.dx<-g.el.offsetWidth/3)}
   });
   const end=e=>{if(!g||e.pointerId!==g.id)return;clearTimeout(g.t);const el=g.el;
     if(g.mode==='swipe'){g.ate=true;el.classList.remove('swiping');
-      if(g.dx<-el.offsetWidth/3){el.style.transform=`translateX(-110%)`;remove(el)}else{el.style.transform='';el.classList.remove('arm')}}
+      const bg=g.bg;if(g.dx<-el.offsetWidth/3){el.style.transform=`translateX(-110%)`;remove(el);setTimeout(()=>bg&&bg.remove(),220)}else{el.style.transform='';setTimeout(()=>bg&&bg.remove(),260)}}
     const ate=g.ate;g=null;if(ate){const kill=ev=>{ev.stopPropagation();ev.preventDefault()};addEventListener('click',kill,{capture:true,once:true});setTimeout(()=>removeEventListener('click',kill,{capture:true}),400)}};
-  document.addEventListener('pointerup',end);document.addEventListener('pointercancel',e=>{if(g&&e.pointerId===g.id){clearTimeout(g.t);g.el.style.transform='';g.el.classList.remove('swiping','arm');g=null}});
-  document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('#kitBody .sw'))e.preventDefault()});
+  document.addEventListener('pointerup',end);document.addEventListener('pointercancel',e=>{if(g&&e.pointerId===g.id){clearTimeout(g.t);g.el.style.transform='';g.el.classList.remove('swiping');g.bg&&g.bg.remove();g=null}});
   document.addEventListener('keydown',e=>{if(e.key!=='Delete'&&e.key!=='Backspace')return;const el=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#kitBody .sw');if(!el||e.target.closest('input,select'))return;e.preventDefault();remove(el)});
 })();
 $('#kit').addEventListener('click',async e=>{
@@ -1969,6 +2014,61 @@ function packReadme(title,bard,date,sounds){
 }
 const credit=it=>`“${it.origTitle||it.title}” by ${it.creator||'unknown author'}, ${normLic(it.lic)}, ${it.src}${it.via&&it.via.toLowerCase()!==String(it.src).toLowerCase()?' via '+it.via:''}: ${it.page}${it.edited?' (cut)':''}`;
 
+/* ---------- Hold a card: its licence, its credit, its page ----------
+   A long press (600 ms, still) on any sound card, kit sound or library opens a small menu; right click on a
+   computer does too. It also holds what the card can do there: add or remove from the pack, remove from the kit. */
+const ctxSt={};
+function ctxTarget(el){
+  const kitEl=el.closest('#kitBody .sw');
+  if(kitEl&&st.kit){const sl=st.kit.slots[+kitEl.dataset.i];const it=sl&&curOf(sl);return {it,kitEl,sl}}
+  const c=el.closest('.card[data-u]');if(c){const it=findItem(c.dataset.u,c);return it?{it,inCart:!!c.closest('#stoList')}:null}
+  const x=el.closest('.xlc');if(x){const lib=XLIBS.find(l=>l.n===x.querySelector('h3').textContent);return lib?{lib}:null}
+  return null;
+}
+function openCtx(t,x,y){
+  const m=$('#ctx');let h='';
+  if(t.lib){const g=licGuide(t.lib.l);
+    h=`<h3 id="ctxTitle">${esc(t.lib.n)}</h3><p class="who">${esc(t.lib.d)}</p>
+      <div class="licx"><b>${esc(t.lib.l)}</b>${esc(g.how)}${g.url?` <a href="${g.url}" target="_blank" rel="noopener">Read the licence</a>`:''}</div>
+      <div class="cacts"><a href="${esc(t.lib.u)}" target="_blank" rel="noopener">${ICON.ext}Open the site</a></div>`}
+  else if(t.it){const it=t.it,l=normLic(it.lic),g=licGuide(l),kept=inPack(it);
+    h=`<h3 id="ctxTitle" title="${esc(it.title)}">${esc(it.title)}</h3><p class="who">${it.creator?esc(it.creator):'Unknown author'}, ${esc(it.src)}${it.dur?', '+fmt(it.dur):''}</p>
+      <div class="licx"><b>${esc(l)}${recOk(it.lic)?'':', for your table only (not in the Recueil)'}</b>${esc(g.how)}${g.url?` <a href="${g.url}" target="_blank" rel="noopener">Read the licence</a>`:''}</div>
+      <div class="cacts">
+        <button type="button" data-c="cred">${ICON.cred}Copy the credit</button>
+        ${it.page?`<a href="${esc(it.page)}" target="_blank" rel="noopener">${ICON.ext}Open its original page</a>`:''}
+        ${t.kitEl?`<button type="button" class="danger" data-c="kit">${ICON.trash}Remove from the kit</button>`:t.inCart?`<button type="button" class="danger" data-c="pack">${ICON.trash}Remove from the pack</button>`:`<button type="button" data-c="pack">${kept?ICON.trash+'Take out of the pack':ICON.add+'Add to the pack'}</button>`}
+      </div>`}
+  else if(t.kitEl)h=`<h3 id="ctxTitle">Nothing found here</h3><div class="cacts"><button type="button" class="danger" data-c="kit">${ICON.trash}Remove from the kit</button></div>`;
+  else return;
+  Object.assign(ctxSt,t,{ret:document.activeElement});
+  m.innerHTML=h;m.hidden=false;$('#ctxScrim').classList.add('open');navigator.vibrate&&navigator.vibrate(10);
+  const r=m.getBoundingClientRect();m.style.left=Math.max(12,Math.min(x,innerWidth-r.width-12))+'px';m.style.top=Math.max(12,Math.min(y,innerHeight-r.height-12))+'px';
+  (m.querySelector('.cacts button,.cacts a')||m).focus({preventScroll:true});
+}
+function closeCtx(){const m=$('#ctx');if(m.hidden)return;m.hidden=true;$('#ctxScrim').classList.remove('open');ctxSt.ret&&ctxSt.ret.focus&&ctxSt.ret.focus({preventScroll:true})}
+$('#ctxScrim').addEventListener('click',closeCtx);
+$('#ctx').addEventListener('click',async e=>{
+  if(e.target.closest('a')){setTimeout(closeCtx,50);return}
+  const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c,it=ctxSt.it;closeCtx();
+  if(c==='cred'){await copy(credit(it));toast('Credit copied.')}
+  else if(c==='pack'){togglePack(it);if(cartOpen())renderPack()}
+  else if(c==='kit'&&ctxSt.kitEl)window.kitRemove(ctxSt.kitEl);
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ctx').hidden){e.preventDefault();e.stopImmediatePropagation();closeCtx()}},true);
+(()=>{
+  const SEL='.card[data-u],#kitBody .sw,.xlc';let h=null;
+  document.addEventListener('pointerdown',e=>{
+    const el=e.target.closest&&e.target.closest(SEL);if(!el||e.button>0||e.target.closest('input,select,textarea'))return;
+    h={id:e.pointerId,x:e.clientX,y:e.clientY,el,t:setTimeout(()=>{const t=ctxTarget(el);if(!t)return;h.fired=true;openCtx(t,h.x,h.y)},600)};
+  });
+  document.addEventListener('pointermove',e=>{if(h&&e.pointerId===h.id&&Math.hypot(e.clientX-h.x,e.clientY-h.y)>10){clearTimeout(h.t);h=null}});
+  const up=e=>{if(!h||e.pointerId!==h.id)return;clearTimeout(h.t);
+    if(h.fired){const kill=ev=>{ev.stopPropagation();ev.preventDefault()};addEventListener('click',kill,{capture:true,once:true});setTimeout(()=>removeEventListener('click',kill,{capture:true}),400)}h=null};
+  document.addEventListener('pointerup',up);document.addEventListener('pointercancel',e=>{if(h&&e.pointerId===h.id){clearTimeout(h.t);h=null}});
+  document.addEventListener('contextmenu',e=>{const el=e.target.closest&&e.target.closest(SEL);if(!el||e.target.closest('input,textarea'))return;e.preventDefault();
+    if(h&&h.fired)return;const t=ctxTarget(el);if(t)openCtx(t,e.clientX,e.clientY)});
+})();
 /* ---------- Events ---------- */
 const findItem=(u,el)=>{const s=el&&el.closest('[data-slot]');if(s&&st.kit){const sl=st.kit.slots[+s.dataset.slot];return sl&&sl.cands[sl.pick]}
   return (el&&el.closest('#stoList')?favs.find(x=>x.uid===u):null)||st.items.find(x=>x.uid===u)||favs.find(x=>x.uid===u)};
@@ -1984,7 +2084,7 @@ function renderHist(){$('#hist').innerHTML=store.get('hist',[]).map(h=>`<button 
 $('#hist').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b)search(b.dataset.h)});
 $('#f').addEventListener('submit',e=>{e.preventDefault();st.focusFirst=true;$('#q').blur();search($('#q').value)});
 /* Filters fold away under one button (with the number of filters changed from their default). */
-const FDEF={lic:'all',dur:'0-',typ:'all',sort:'rel'},FCHK={nv:false,unk:true,auto:false,tr:true};
+const FDEF={lic:'all',sort:'rel'},FCHK={nv:false,unk:true,auto:true,tr:true};
 function paintFilters(){
   let n=Object.entries(FDEF).filter(([k,v])=>$('#'+k).value!==v).length+Object.entries(FCHK).filter(([k,v])=>$('#'+k).checked!==v).length;
   const c=$('#fCnt');c.hidden=!n;c.textContent=n;$('#fTog').setAttribute('aria-label',n?`Filters, ${n} changed`:'Filters');
@@ -1994,8 +2094,11 @@ $('#fTog').addEventListener('click',()=>setFilters($('#fPanel').hidden));
 $('#fPanel').addEventListener('change',paintFilters);
 setFilters(store.get('filtersOpen',false));paintFilters();
 $('#more').addEventListener('click',()=>run(false));
-['lic','dur','typ','sort','unk','nv'].forEach(id=>$('#'+id).addEventListener('change',()=>{render();if(st.kit&&id==='nv'){stopMix();st.kit.slots.forEach(x=>x.pick=0);renderKit()}store.set('flt',{lic:$('#lic').value,dur:$('#dur').value,typ:$('#typ').value,sort:$('#sort').value,unk:$('#unk').checked,nv:$('#nv').checked})}));
-$('#auto').addEventListener('change',()=>{store.set('auto',$('#auto').checked);if($('#auto').checked)render()});
+['lic','sort','unk','nv'].forEach(id=>$('#'+id).addEventListener('change',()=>{render();if(st.kit&&id==='nv'){stopMix();st.kit.slots.forEach(x=>x.pick=0);renderKit()}store.set('flt',{lic:$('#lic').value,sort:$('#sort').value,unk:$('#unk').checked,nv:$('#nv').checked})}));
+function paintQuick(){$$('#qf [data-ty]').forEach(b=>b.setAttribute('aria-pressed',QF.k.has(b.dataset.ty)));$$('#qf [data-len]').forEach(b=>b.setAttribute('aria-pressed',QF.l.has(b.dataset.len)));store.set('qf',{k:[...QF.k],l:[...QF.l]})}
+$('#qf').addEventListener('click',e=>{const b=e.target.closest('[data-ty],[data-len]');if(!b)return;const set=b.dataset.ty?QF.k:QF.l,v=b.dataset.ty||b.dataset.len;set.has(v)?set.delete(v):set.add(v);paintQuick();render()});
+{const q=store.get('qf',null);if(q){(q.k||[]).forEach(k=>QF.k.add(k));(q.l||[]).forEach(k=>QF.l.add(k))}}
+$('#auto').addEventListener('change',()=>{store.set('listen',$('#auto').checked);render();paintFilters()});
 $('#tr').addEventListener('change',()=>store.set('tr',$('#tr').checked));
 $('#anaAll').addEventListener('click',()=>{const todo=st.list.filter(i=>!i.an||i.an.state==='err').slice(0,40);if(!todo.length){toast('Every shown sound is sorted already.');return}todo.forEach(i=>{if(i.an&&i.an.state==='err')i.an=null});queueAnalyse(todo)});
 
@@ -2231,8 +2334,8 @@ $('#keys').addEventListener('click',async e=>{
 
 /* ---------- Start ---------- */
 ['pprev','pplay','pnext','ploop','pclose','cutX'].forEach((id,i)=>$('#'+id).innerHTML=[ICON.prev,ICON.play,ICON.next,ICON.loop,ICON.close,ICON.close][i]);
-const flt=store.get('flt',null);if(flt){['lic','dur','typ','sort'].forEach(k=>{if(flt[k]&&[...$('#'+k).options].some(o=>o.value===flt[k]))$('#'+k).value=flt[k]});$('#unk').checked=flt.unk!==false;$('#nv').checked=!!flt.nv}
-$('#auto').checked=store.get('auto',false);$('#tr').checked=store.get('tr',true);
+const flt=store.get('flt',null);if(flt){['lic','sort'].forEach(k=>{if(flt[k]&&[...$('#'+k).options].some(o=>o.value===flt[k]))$('#'+k).value=flt[k]});$('#unk').checked=flt.unk!==false;$('#nv').checked=!!flt.nv}
+$('#auto').checked=store.get('listen',true);paintQuick();$('#tr').checked=store.get('tr',true);
 favs.forEach(f=>{if(!f.row)f.row=defaultRow(f);if(!f.loop)f.loop=defaultLoop(f.row)});savePack();
 drawMap();renderSources();renderKeys();renderHist();
 $('#kitClose').innerHTML=ICON.close;$('#cartClose').innerHTML=ICON.close;paintCount();
