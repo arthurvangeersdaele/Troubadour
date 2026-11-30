@@ -485,7 +485,29 @@ body.page-libs .cartpop.warn{display:grid}
 .calkinds button{height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font:600 15px var(--font-ui);cursor:pointer;white-space:nowrap}
 .calkinds button[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
 .calkinds small{color:var(--muted);font-weight:500;margin-left:6px;font-variant-numeric:tabular-nums}
-.calmarks{display:grid;grid-template-columns:repeat(3,1fr) auto;gap:8px}
+.calmarks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.calkind{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.calkind .btn{height:56px;justify-content:center;font-size:16px;gap:8px}
+.calkind .btn i{width:10px;height:10px;border-radius:50%;background:var(--z);flex:none}
+.calkind .btn.none i{background:var(--muted)}
+/* While rating, the card does not show its scores, and before the kind is given, not what the library or the page
+   think it is */
+#calCard .badge.q,.calblind .badge.kblend,.calblind .badge[class*=" t-"]{display:none}.calblind .card{--z:var(--accent)}
+.calq{margin:0;font:600 18px/1.3 var(--font-ui)}
+.calcmp{margin:0;font-size:14px;color:var(--muted)}.calcmp b{color:var(--text)}.calcmp.miss b{color:var(--danger)}
+.calswipe{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .25s,opacity .25s}
+.calswipe.drag{transition:none}
+.calswipe .stamp{position:absolute;z-index:2;top:10px;padding:4px 10px;border:2px solid;border-radius:8px;font:800 16px var(--font-ui);letter-spacing:.5px;opacity:0;pointer-events:none;background:var(--bg)}
+.calswipe .stamp.r{right:10px;color:var(--amb)}.calswipe .stamp.u{left:50%;transform:translateX(-50%);color:var(--accent)}.calswipe .stamp.l{left:10px;color:var(--danger)}
+.calmarks .btn.bad{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 45%,var(--line))}
+.calwhy{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+.calwhy[hidden]{display:none}
+.calwhy>div{width:min(560px,100%);max-height:88vh;overflow-y:auto;background:var(--bar);border:1px solid var(--line);border-radius:16px 16px 0 0;padding:16px 16px max(16px,env(safe-area-inset-bottom));display:grid;gap:10px}
+@media(min-width:700px){.calwhy{align-items:center}.calwhy>div{border-radius:16px}}
+.calwhy h3{margin:0;font:700 20px var(--font-title)}
+.calwhy label{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:var(--card)}
+.calwhy label:has(:checked){border-color:var(--danger);box-shadow:0 0 0 1px var(--danger) inset}
+.calwhy input{accent-color:var(--danger);width:18px;height:18px}
 .calmarks .btn{height:52px;justify-content:center;font-size:16px}
 .calprog{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.calprog i{display:block;height:100%;background:var(--accent)}
 .calres table{width:100%;border-collapse:collapse;font-size:14px}
@@ -610,11 +632,16 @@ body.page-libs .cartpop.warn{display:grid}
 <section class="cal" id="cal" hidden aria-labelledby="calTitle">
   <div class="calbox">
     <div class="calhead"><h2 id="calTitle">Rate by ear</h2><button class="ico" type="button" id="calClose" aria-label="Close"></button></div>
-    <p class="note" id="calIntro">Listen, then say how well each sound would work at your table in its row. Your marks tune the Fit score: about 50 per kind is enough. Keys: <kbd>1</kbd> good, <kbd>2</kbd> fair, <kbd>3</kbd> bad, <kbd>S</kbd> skip, <kbd>space</kbd> play.</p>
+    <p class="note" id="calIntro">Each sound comes from the kits’ searches. First say what it is, then how good it is as that. Swipe the card: right excellent, up OK, left bad. A bad sound asks what was wrong. Your answers check the page’s listening and tune the Fit score: about 50 per kind is enough. Keys: <kbd>1</kbd> music, <kbd>2</kbd> ambiance, <kbd>3</kbd> event, <kbd>4</kbd> unusable, then <kbd>→</kbd> <kbd>↑</kbd> <kbd>←</kbd>, <kbd>space</kbd> play.</p>
     <div class="calkinds" id="calKinds"></div>
     <div id="calStage"></div>
     <div class="calres" id="calRes"></div>
   </div>
+  <div class="calwhy" id="calWhy" hidden role="dialog" aria-modal="true" aria-labelledby="calWhyT"><div>
+    <h3 id="calWhyT">What was wrong?</h3><p class="note" id="calWhyN" style="margin:0">Tick everything that applies.</p>
+    <div id="calWhyL" style="display:grid;gap:6px"></div>
+    <button class="btn primary" type="button" id="calWhyOk" disabled>Save</button>
+  </div></div>
 </section>
 <footer>Sounds come from Openverse, Freesound, Jamendo, Incompetech, SFXMint, Wikimedia Commons, Internet Archive, Europeana, NASA and xeno-canto, each under its own licence: check it on the original page before you share a tale. Cut parts are encoded with LAME (lamejs, LGPL, lame.sourceforge.net). <a href="#rate">Rate sounds by ear</a> to tune the quality scores.</footer>
 
@@ -2554,75 +2581,149 @@ document.addEventListener('drop',e=>{
 });
 renderXl();
 /* ---------- Rate by ear ----------
-   Pools about 60 sounds per row from the kits' searches, plays them one by one, keeps the troubadour's mark (good 3,
-   fair 2, bad 1) with every KPI measured, and shows how far the Fit score agrees (Spearman), KPI by KPI. */
-const CAL=store.get('calib',{}),calSt={row:null,pool:[],i:0,busy:false};
+   Pools sounds from every kit's searches (music, ambiance and events together) and plays them one by one. For each:
+   1. the troubadour says what it is: music, ambiance, event, or unusable (none of the three); the page's own listening
+      is then shown beside it, so both learn where it hears wrong;
+   2. in the kind given, how good it is: swipe right excellent (3), up OK (2), left bad (1); a bad or unusable sound
+      asks what was wrong, among fixed reasons.
+   Nothing can be skipped. Each answer keeps every KPI measured, and the results show how far the Fit score agrees
+   with the ear (Spearman), KPI by KPI, and how often the page heard the kind right. */
+const CAL=store.get('calib',{}),calSt={pool:[],i:0,step:'kind',kind:null};
 function spearman(xs,ys){const n=xs.length;if(n<5)return null;
   const rk=a=>{const o=a.map((v,i)=>[v,i]).sort((x,y)=>x[0]-y[0]),r=new Array(n);for(let i=0;i<n;){let j=i;while(j+1<n&&o[j+1][0]===o[i][0])j++;for(let k=i;k<=j;k++)r[o[k][1]]=(i+j)/2;i=j+1}return r};
   const a=rk(xs),b=rk(ys),ma=a.reduce((x,y)=>x+y,0)/n,mb=b.reduce((x,y)=>x+y,0)/n;let c=0,va=0,vb=0;
   for(let i=0;i<n;i++){c+=(a[i]-ma)*(b[i]-mb);va+=(a[i]-ma)**2;vb+=(b[i]-mb)**2}return va&&vb?c/Math.sqrt(va*vb):null}
-const calMarks=row=>Object.values(CAL).filter(c=>c.row===row&&c.fit!=null);
-function calKinds(){$('#calKinds').innerHTML=['music','ambience','events'].map(r=>`<button type="button" data-row="${r}" aria-pressed="${calSt.row===r}">${ROWS[r]}<small>${calMarks(r).length}/50</small></button>`).join('')}
-async function calStart(row){
-  calSt.row=row;calSt.pool=[];calSt.i=0;calKinds();$('#calStage').innerHTML='<p class="note">Gathering sounds from the kits’ searches…</p>';
-  const seen=new Set(),all=[];
-  await Promise.all(KITS.flatMap(k=>k.slots.filter(([r])=>r===row).map(([r,q])=>q)).map(async q=>{
+const CAL_ROWS=['music','ambience','events'],KIND_ROW={mus:'music',amb:'ambience',sfx:'events',voi:'none'};
+const KIND_NAME={music:'music',ambience:'an ambiance',events:'an event',none:'unusable'},AUTO_NAME={mus:'music',amb:'an ambiance',sfx:'an event',voi:'a voice'};
+const calMarks=row=>Object.values(CAL).filter(c=>c.row===row&&c.fit!=null&&c.mark);
+const WHY={
+  common:[['noise','Poor sound: noise, hiss, crackle or distortion'],['level','Volume problems: too quiet, too loud, or jumps'],['cut','Cut badly: abrupt start or end'],['voice','A voice or lyrics in it'],['modern','Modern or out of place for a fantasy table'],['mood','Wrong mood']],
+  music:[['loop','Does not loop: the end and the start do not join'],['busy','Too busy or too present to talk over'],['dull','Dull or repetitive'],['short','Too short']],
+  ambience:[['loop','Does not loop: the end and the start do not join'],['events','Single sounds stand out and catch the ear'],['thin','Too thin, almost silent'],['short','Too short']],
+  events:[['weak','Weak, not clear or punchy'],['many','Several sounds in one'],['tail','Too long, or a long tail'],['notwhat','Does not sound like what it is meant to be']],
+  none:[['voice','Speech, a voice or a single word'],['silent','Silent or almost'],['broken','Broken or glitched file'],['jingle','A jingle, advert or sound logo'],['test','A test tone, beep or measurement'],['other','Something else that fits no kind']]};
+function calKinds(){$('#calKinds').innerHTML=CAL_ROWS.map(r=>`<span class="chip" style="cursor:default">${ROWS[r]} <small style="color:var(--muted)">${calMarks(r).length}/50</small></span>`).join('')+
+  `<button class="btn small" type="button" id="calGo">${calSt.pool.length?'New pool':'Start'}</button>`}
+async function calStart(){
+  calSt.pool=[];calSt.i=0;calSt.step='kind';calKinds();$('#calStage').innerHTML='<p class="note">Gathering sounds from the kits’ searches…</p>';
+  const seen=new Set(),all=[],tok=calSt.tok={};
+  await Promise.all(CAL_ROWS.flatMap(row=>[...new Set(KITS.flatMap(k=>k.slots.filter(([r])=>r===row).map(([r,q])=>q)))].map(q=>[row,q])).map(async([row,q])=>{
     const got=[];await Promise.all(kitLibs(row).map(async sx=>{try{const r=await SRC[sx].search({raw:q,en:''},1,keyOf(sx));mergeInto(got,seen,r.items,sx)}catch(e){}}));
-    // A spread, not only the best: the first two, a middle one and a late one of each search.
-    const pick=[0,1,Math.floor(got.length/2),got.length-1].filter((v,i,a)=>v>=0&&a.indexOf(v)===i).map(i=>got[i]).filter(Boolean);
-    all.push(...pick.map(it=>({it,q})))}));
-  if(calSt.row!==row)return;
+    // A spread, not only the best: the first, a middle one and a late one of each search.
+    const pick=[0,Math.floor(got.length/2),got.length-1].filter((v,i,a)=>v>=0&&a.indexOf(v)===i).map(i=>got[i]).filter(Boolean);
+    all.push(...pick.map(it=>({it,q,row})))}));
+  if(calSt.tok!==tok)return;
   calSt.pool=all.filter(x=>x.it.url&&!CAL[x.it.url]).sort(()=>Math.random()-.5);
-  calSt.pool.slice(0,4).forEach(x=>queueAnalyse([x.it]));calShow();
+  calSt.pool.slice(0,4).forEach(x=>queueAnalyse([x.it]));calKinds();calShow();
 }
 function calShow(){
-  const x=calSt.pool[calSt.i],done=calMarks(calSt.row).length;
-  if(!x){$('#calStage').innerHTML=`<p class="note">No more sounds in this pool. ${done<50?'Open the kind again for a new pool.':''}</p>`;calResults();return}
+  const x=calSt.pool[calSt.i];
+  if(!x){$('#calStage').innerHTML=`<p class="note">${calSt.pool.length?'No more sounds in this pool. Start a new pool for more.':'Press Start to gather sounds.'}</p>`;calResults();return}
   calSt.pool.slice(calSt.i+1,calSt.i+4).forEach(y=>queueAnalyse([y.it]));
-  const it=x.it,fit=fitOf(it,calSt.row);
-  // A sound the page cannot hear would not count: it is passed over.
-  if(it.an&&it.an.state==='err'){calSt.i++;return calShow()}
-  if(!it.an)queueAnalyse([it]);const wait=fit==null;
-  $('#calStage').innerHTML=`<div class="calprog"><i style="width:${Math.min(100,done/50*100)}%"></i></div>
-    <div id="calCard">${card(it,{row:calSt.row})}</div>
-    <p class="note" style="margin:0">Searched for “${esc(x.q)}”, for the ${ROWS[calSt.row].toLowerCase()} row. ${wait?'The page is measuring it, the marks open in a moment.':'Measured. Its scores stay hidden until you mark it.'}</p>
-    <div class="calmarks"><button class="btn" data-m="3"${wait?' disabled':''}>1 · Good</button><button class="btn" data-m="2"${wait?' disabled':''}>2 · Fair</button><button class="btn" data-m="1"${wait?' disabled':''}>3 · Bad</button><button class="btn" data-m="0">Skip</button></div>`;
-  $('#calCard .badge.q')&&$('#calCard').querySelectorAll('.badge.q').forEach(b=>b.remove());
+  const it=x.it;
+  // A sound the page cannot hear cannot be compared: it is passed over (this is not a skip of yours).
+  if(it.an&&it.an.state==='err'){calSt.i++;calSt.step='kind';return calShow()}
+  if(!it.an)queueAnalyse([it]);
+  const heard=it.an&&it.an.state==='ok'?it.an:null,done=Object.values(CAL).filter(c=>c.mark!=null).length;
+  let html=`<div class="calprog"><i style="width:${Math.min(100,done/150*100)}%"></i></div>`;
+  if(calSt.step==='kind'){
+    html+=`<div id="calCard" class="calblind">${card(it,{})}</div>
+    <p class="calq">What is it?</p>
+    <div class="calkind"><button class="btn" style="--z:var(--music)" data-k="music"><i></i>1 · Music</button><button class="btn" style="--z:var(--amb)" data-k="ambience"><i></i>2 · Ambiance</button><button class="btn" style="--z:var(--evt)" data-k="events"><i></i>3 · Event</button><button class="btn none" data-k="none"><i></i>4 · Unusable</button></div>`;
+  }else{
+    const k=calSt.kind,auto=heard?KIND_ROW[heard.type]:null,fit=fitOf(it,k),wait=fit==null;
+    const cmp=!heard?'The page is still listening to it.':auto===k?`The page heard ${AUTO_NAME[heard.type]} too.`:`You said ${KIND_NAME[k]}, the page heard <b>${AUTO_NAME[heard.type]}</b>.`;
+    html+=`<p class="calcmp${heard&&auto!==k?' miss':''}">${cmp}</p>
+    <div class="calswipe" id="calCard"><span class="stamp r">EXCELLENT</span><span class="stamp u">OK</span><span class="stamp l">BAD</span>${card(it,{row:k})}</div>
+    <p class="calq">How good is it as ${KIND_NAME[k]}?</p>
+    <p class="note" style="margin:0">${wait?'The page is measuring it, the marks open in a moment.':'Swipe the card, or:'}</p>
+    <div class="calmarks"><button class="btn bad" data-m="1"${wait?' disabled':''}>← Bad</button><button class="btn" data-m="2"${wait?' disabled':''}>↑ OK</button><button class="btn" data-m="3"${wait?' disabled':''}>→ Excellent</button></div>`;
+  }
+  $('#calStage').innerHTML=html;
+  $('#calCard').querySelectorAll('.badge.q').forEach(b=>b.remove());
   if(calSt.played!==it){calSt.played=it;play(it)}calResults();
 }
+function calKind(k){const x=calSt.pool[calSt.i];if(!x||calSt.step!=='kind')return;calSt.kind=k;
+  if(k==='none')return calWhy();
+  calSt.step='mark';calShow()}
 function calMark(m){
-  const x=calSt.pool[calSt.i];if(!x)return;const it=x.it;
-  if(m&&fitOf(it,calSt.row)==null)return;
-  if(m){const a=it.an&&it.an.state==='ok'?it.an:null;
-    CAL[it.url]={row:calSt.row,mark:m,title:it.title,src:it.src,q:x.q,dur:it.dur,type:it.type||'',heard:a?a.type:'',fit:a&&a.q?a.q.fit[calSt.row]:null,health:a&&a.q?(calSt.row==='ambience'?a.q.healthAmb:a.q.health):null,kpi:a&&a.q?{...a.q.H,...(calSt.row==='music'?a.q.M:calSt.row==='ambience'?a.q.A:a.q.E)}:null,facts:a&&a.q?a.q.facts:null,capped:!!(a&&a.q&&a.q.gateFail),F:a?a.F:null,at:Date.now()};
-    store.set('calib',CAL)}
-  audio.pause();calSt.i++;calKinds();calShow();
+  const x=calSt.pool[calSt.i];if(!x||calSt.step!=='mark')return;
+  if(fitOf(x.it,calSt.kind)==null)return false;
+  if(m===1)return calWhy(),true;
+  calSave(m,[]);return true;
 }
+function calSave(m,why){
+  const x=calSt.pool[calSt.i],it=x.it,k=calSt.kind,a=it.an&&it.an.state==='ok'?it.an:null,q=a&&a.q;
+  CAL[it.url]={row:k,mark:k==='none'?0:m,why,auto:a?a.type:'',autoRow:a?KIND_ROW[a.type]:'',agree:a?KIND_ROW[a.type]===k:null,p:a&&a.p||null,pv:a&&a.pv!=null?a.pv:null,
+    asked:x.row,title:it.title,src:it.src,q:x.q,dur:it.dur,type:it.type||'',heard:a?a.type:'',
+    fit:q&&k!=='none'?q.fit[k]:null,health:q&&k!=='none'?(k==='ambience'?q.healthAmb:q.health):null,
+    kpi:q&&k!=='none'?{...q.H,...(k==='music'?q.M:k==='ambience'?q.A:q.E)}:null,facts:q?q.facts:null,capped:!!(q&&q.gateFail),F:a?a.F:null,at:Date.now()};
+  store.set('calib',CAL);audio.pause();calSt.i++;calSt.step='kind';calSt.kind=null;calKinds();calShow();
+}
+function calWhy(){
+  const k=calSt.kind,list=[...WHY[k],...(k==='none'?[]:WHY.common)];
+  $('#calWhyT').textContent=k==='none'?'Why is it unusable?':`What was wrong with it as ${KIND_NAME[k]}?`;
+  $('#calWhyL').innerHTML=list.map(([id,t])=>`<label><input type="checkbox" value="${id}"> ${esc(t)}</label>`).join('');
+  $('#calWhyOk').disabled=true;$('#calWhy').hidden=false;$('#calWhyL input')?.focus();
+}
+$('#calWhyL').addEventListener('change',()=>{$('#calWhyOk').disabled=!$('#calWhyL').querySelector(':checked')});
+$('#calWhyOk').addEventListener('click',()=>{const why=[...$('#calWhyL').querySelectorAll(':checked')].map(i=>i.value);if(!why.length)return;$('#calWhy').hidden=true;calSave(1,why)});
+/* Swipe on the card while marking: right excellent, up OK, left bad. A small move stays a tap (play, menu). */
+(()=>{let sx=0,sy=0,el=null,on=false,id=null;
+  const stamp=(dx,dy)=>{if(!el)return;const r=Math.max(0,dx)/90,l=Math.max(0,-dx)/90,u=Math.max(0,-dy)/90,m=Math.abs(dx)>Math.abs(-dy);
+    el.querySelector('.stamp.r').style.opacity=m?Math.min(1,r):0;el.querySelector('.stamp.l').style.opacity=m?Math.min(1,l):0;el.querySelector('.stamp.u').style.opacity=m?0:Math.min(1,u)};
+  $('#calStage').addEventListener('pointerdown',e=>{if(calSt.step!=='mark')return;const c=e.target.closest('#calCard');if(!c||$('#calStage .calmarks .btn[disabled]'))return;el=c;sx=e.clientX;sy=e.clientY;on=false;id=e.pointerId});
+  addEventListener('pointermove',e=>{if(!el||e.pointerId!==id)return;const dx=e.clientX-sx,dy=e.clientY-sy;
+    if(!on&&Math.hypot(dx,dy)>12){on=true;el.classList.add('drag');try{el.setPointerCapture(id)}catch(_){}}
+    if(on){el.style.transform=`translate(${dx}px,${Math.min(dy,30)}px) rotate(${dx/20}deg)`;stamp(dx,dy)}});
+  const end=e=>{if(!el||e.pointerId!==id)return;const c=el,dx=e.clientX-sx,dy=e.clientY-sy;el=null;c.classList.remove('drag');if(!on)return;
+    const m=Math.abs(dx)>Math.abs(dy)?(dx>90?3:dx<-90?1:0):(dy<-90?2:0);
+    if(!m){c.style.transform='';stamp(0,0);return}
+    c.style.transform=m===3?'translate(120%,0) rotate(12deg)':m===1?'translate(-120%,0) rotate(-12deg)':'translate(0,-120%)';c.style.opacity=0;
+    // The tap that ends a swipe must not also press a button of the card
+    const kill=ev=>{ev.stopPropagation();ev.preventDefault()};addEventListener('click',kill,{capture:true,once:true});setTimeout(()=>removeEventListener('click',kill,{capture:true}),400);setTimeout(()=>{if(calMark(m)===false){c.style.transform='';c.style.opacity=''}},180)};
+  addEventListener('pointerup',end);addEventListener('pointercancel',e=>{if(el&&e.pointerId===id){el.style.transform='';stamp(0,0);el.classList.remove('drag');el=null}});
+})();
 function calResults(){
-  const row=calSt.row;if(!row){$('#calRes').innerHTML='';return}
-  const ms=calMarks(row).filter(c=>c.fit!=null).map(c=>{if(row!=='ambience'||!c.kpi||!c.F)return c;
-    const A={...c.kpi,act:kp(c.F.actF,.97,.6),gentle:kp(c.F.lvl,-30,-12)},f=ambFit(A);return {...c,kpi:A,fit:c.health!=null&&c.fit<=40&&f>40&&c.capped?40:f}});const rho=spearman(ms.map(c=>c.mark),ms.map(c=>c.fit));
-  const keys=[...new Set(ms.flatMap(c=>c.kpi?Object.keys(c.kpi):[]))];
-  const rows=keys.map(k=>{const l=ms.filter(c=>c.kpi&&c.kpi[k]!=null);return [k,spearman(l.map(c=>c.mark),l.map(c=>c.kpi[k])),l.length]}).filter(r=>r[1]!=null).sort((a,b)=>b[1]-a[1]);
+  const all=Object.values(CAL).filter(c=>c.mark!=null&&c.row);
+  const cmp=all.filter(c=>c.agree!=null),ok=cmp.filter(c=>c.agree).length;
+  const per=r=>{const l=cmp.filter(c=>c.row===r);return l.length?`${Math.round(l.filter(c=>c.agree).length/l.length*100)} % of ${l.length}`:'–'};
+  const conf={};cmp.filter(c=>!c.agree).forEach(c=>{const k=`${KIND_NAME[c.row]} heard as ${AUTO_NAME[c.auto]||c.auto}`;conf[k]=(conf[k]||0)+1});
+  const reasons={};all.forEach(c=>(c.why||[]).forEach(w=>{const k=c.row+':'+w;reasons[k]=(reasons[k]||0)+1}));
+  const lbl=k=>{const [r,w]=k.split(':');const t=[...(WHY[r]||[]),...WHY.common].find(x=>x[0]===w);return (r==='none'?'Unusable':ROWS[r])+': '+(t?t[1]:w)};
   const f=v=>v==null?'–':v.toFixed(2);
-  $('#calRes').innerHTML=`<div class="label">Agreement, ${ROWS[row].toLowerCase()}</div>
-    <p style="margin:4px 0 8px">${ms.length} marked sounds the page could hear. Fit against your ear: <b>${f(rho)}</b> ${rho==null?'(needs 5 marks)':rho>=.6?'(the goal of 0.6 is reached)':'(the goal is 0.6)'}.</p>
-    ${rows.length?`<table><tr><th>Measure</th><th>Agreement</th><th>Sounds</th></tr>${rows.map(([k,r,n])=>`<tr><td>${esc(QL[k]||k)}</td><td>${f(r)}</td><td>${n}</td></tr>`).join('')}</table>`:''}
-    <div class="row-btns" style="margin-top:12px"><button class="btn small" type="button" id="calExport">Download my marks</button><button class="btn small danger" type="button" id="calClear">Forget the ${ROWS[row].toLowerCase()} marks</button></div>`;
+  let html=`<div class="label">The page’s listening against your ear</div>
+    <p style="margin:4px 0 8px">${cmp.length?`It heard the kind you gave in <b>${Math.round(ok/cmp.length*100)} %</b> of ${cmp.length} sounds (music ${per('music')}, ambiance ${per('ambience')}, event ${per('events')}, unusable ${per('none')}).`:'Nothing compared yet.'}</p>
+    ${Object.keys(conf).length?`<table><tr><th>Heard wrong</th><th>Sounds</th></tr>${Object.entries(conf).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<tr><td>${esc(k)}</td><td>${n}</td></tr>`).join('')}</table>`:''}`;
+  for(const row of CAL_ROWS){
+    const ms=calMarks(row).map(c=>{if(row!=='ambience'||!c.kpi||!c.F)return c;
+      const A={...c.kpi,act:kp(c.F.actF,.97,.6),gentle:kp(c.F.lvl,-30,-12)},fa=ambFit(A);return {...c,kpi:A,fit:c.health!=null&&c.fit<=40&&fa>40&&c.capped?40:fa}});
+    if(!ms.length)continue;const rho=spearman(ms.map(c=>c.mark),ms.map(c=>c.fit));
+    const keys=[...new Set(ms.flatMap(c=>c.kpi?Object.keys(c.kpi):[]))];
+    const rows=keys.map(k=>{const l=ms.filter(c=>c.kpi&&c.kpi[k]!=null);return [k,spearman(l.map(c=>c.mark),l.map(c=>c.kpi[k])),l.length]}).filter(r=>r[1]!=null).sort((a,b)=>b[1]-a[1]);
+    html+=`<div class="label" style="margin-top:14px">Fit score against your marks, ${ROWS[row].toLowerCase()}</div>
+    <p style="margin:4px 0 8px">${ms.length} marked. Agreement: <b>${f(rho)}</b> ${rho==null?'(needs 5 marks)':rho>=.6?'(the goal of 0.6 is reached)':'(the goal is 0.6)'}.</p>
+    ${rows.length?`<details><summary>Measure by measure</summary><table><tr><th>Measure</th><th>Agreement</th><th>Sounds</th></tr>${rows.map(([k,r,n])=>`<tr><td>${esc(QL[k]||k)}</td><td>${f(r)}</td><td>${n}</td></tr>`).join('')}</table></details>`:''}`;
+  }
+  if(Object.keys(reasons).length)html+=`<div class="label" style="margin-top:14px">What was wrong</div><table><tr><th>Reason</th><th>Sounds</th></tr>${Object.entries(reasons).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<tr><td>${esc(lbl(k))}</td><td>${n}</td></tr>`).join('')}</table>`;
+  html+=`<div class="row-btns" style="margin-top:12px"><button class="btn small" type="button" id="calExport">Download my answers</button><button class="btn small danger" type="button" id="calClear">Forget all my answers</button></div>`;
+  $('#calRes').innerHTML=all.length?html:'';
 }
-function openCal(){$('#cal').hidden=false;document.body.style.overflow='hidden';calKinds();if(!calSt.row)$('#calStage').innerHTML='<p class="note">Pick a kind to start.</p>';calResults()}
-function closeCal(){$('#cal').hidden=true;document.body.style.overflow='';audio.pause();if(location.hash==='#rate')try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+function openCal(){$('#cal').hidden=false;document.body.style.overflow='hidden';calKinds();calShow()}
+function closeCal(){$('#cal').hidden=true;$('#calWhy').hidden=true;document.body.style.overflow='';audio.pause();if(location.hash==='#rate')try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
 $('#calClose').innerHTML=ICON.close;$('#calClose').addEventListener('click',closeCal);
-$('#calKinds').addEventListener('click',e=>{const b=e.target.closest('[data-row]');if(b)calStart(b.dataset.row)});
-$('#calStage').addEventListener('click',e=>{const m=e.target.closest('[data-m]');if(m)calMark(+m.dataset.m)});
+$('#calKinds').addEventListener('click',e=>{if(e.target.closest('#calGo'))calStart()});
+$('#calStage').addEventListener('click',e=>{const k=e.target.closest('[data-k]');if(k)return calKind(k.dataset.k);const m=e.target.closest('[data-m]');if(m)calMark(+m.dataset.m)});
 $('#calRes').addEventListener('click',e=>{
   if(e.target.closest('#calExport'))saveBlob(new Blob([JSON.stringify(CAL,null,1)],{type:'application/json'}),`${today()}_sound_finder_marks.json`);
-  if(e.target.closest('#calClear')&&confirm(`Forget your ${ROWS[calSt.row].toLowerCase()} marks?`)){for(const k of Object.keys(CAL))if(CAL[k].row===calSt.row)delete CAL[k];store.set('calib',CAL);calKinds();calResults()}});
+  if(e.target.closest('#calClear')&&confirm('Forget all your answers?')){for(const k of Object.keys(CAL))delete CAL[k];store.set('calib',CAL);calKinds();calResults()}});
 document.addEventListener('keydown',e=>{if($('#cal').hidden||(e.target.closest&&e.target.closest('input,select,textarea')))return;
-  const m={'1':3,'2':2,'3':1,s:0,S:0}[e.key];if(m!=null&&calSt.pool[calSt.i]){e.preventDefault();e.stopImmediatePropagation();calMark(m)}
-  else if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();closeCal()}},true);
+  if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!$('#calWhy').hidden){$('#calWhy').hidden=true;return}closeCal();return}
+  if(!$('#calWhy').hidden||!calSt.pool[calSt.i])return;
+  const k=calSt.step==='kind'?{'1':'music','2':'ambience','3':'events','4':'none'}[e.key]:null,m=calSt.step==='mark'?{ArrowRight:3,ArrowUp:2,ArrowLeft:1}[e.key]:null;
+  if(k){e.preventDefault();e.stopImmediatePropagation();calKind(k)}else if(m){e.preventDefault();e.stopImmediatePropagation();calMark(m)}},true);
 // While rating, a sound heard late updates the note under it.
-function calHeard(it){const x=calSt.pool[calSt.i];if(!$('#cal').hidden&&x&&x.it===it)calShow()}
+function calHeard(it){const x=calSt.pool[calSt.i];if(!$('#cal').hidden&&x&&x.it===it&&$('#calWhy').hidden)calShow()}
 /* ---------- Two pages: Search and kits / Other libraries (tabs under the bar, #libraries) ----------
    Other libraries cannot feed the pack, so the cart button is greyed there and says why. */
 function setPage(v,push){
