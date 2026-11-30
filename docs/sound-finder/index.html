@@ -2082,17 +2082,18 @@ document.addEventListener('click',async e=>{
 });
 function renderHist(){$('#hist').innerHTML=store.get('hist',[]).map(h=>`<button type="button" data-h="${esc(h)}">${esc(h)}</button>`).join('')}
 $('#hist').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b)search(b.dataset.h)});
-$('#f').addEventListener('submit',e=>{e.preventDefault();st.focusFirst=true;$('#q').blur();search($('#q').value)});
+$('#f').addEventListener('submit',e=>{e.preventDefault();st.focusFirst=true;$('#q').blur();if(!$('#fPanel').hidden){$('#fPanel').hidden=true;$('#fTog').setAttribute('aria-expanded',false)}search($('#q').value)});
 /* Filters fold away under one button (with the number of filters changed from their default). */
 const FDEF={lic:'all',sort:'rel'},FCHK={nv:false,unk:true,auto:true,tr:true};
 function paintFilters(){
   let n=Object.entries(FDEF).filter(([k,v])=>$('#'+k).value!==v).length+Object.entries(FCHK).filter(([k,v])=>$('#'+k).checked!==v).length;
   const c=$('#fCnt');c.hidden=!n;c.textContent=n;$('#fTog').setAttribute('aria-label',n?`Filters, ${n} changed`:'Filters');
 }
-function setFilters(open){$('#fPanel').hidden=!open;$('#fTog').setAttribute('aria-expanded',open);store.set('filtersOpen',open)}
+// The extra filters open on demand and fold again at each search, so the results show (the chips stay).
+function setFilters(open){$('#fPanel').hidden=!open;$('#fTog').setAttribute('aria-expanded',open)}
 $('#fTog').addEventListener('click',()=>setFilters($('#fPanel').hidden));
 $('#fPanel').addEventListener('change',paintFilters);
-setFilters(store.get('filtersOpen',false));paintFilters();
+setFilters(false);paintFilters();
 $('#more').addEventListener('click',()=>run(false));
 ['lic','sort','unk','nv'].forEach(id=>$('#'+id).addEventListener('change',()=>{render();if(st.kit&&id==='nv'){stopMix();st.kit.slots.forEach(x=>x.pick=0);renderKit()}store.set('flt',{lic:$('#lic').value,sort:$('#sort').value,unk:$('#unk').checked,nv:$('#nv').checked})}));
 function paintQuick(){$$('#qf [data-ty]').forEach(b=>b.setAttribute('aria-pressed',QF.k.has(b.dataset.ty)));$$('#qf [data-len]').forEach(b=>b.setAttribute('aria-pressed',QF.l.has(b.dataset.len)));store.set('qf',{k:[...QF.k],l:[...QF.l]})}
