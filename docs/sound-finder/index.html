@@ -9,7 +9,10 @@
   (function(){var last=0;
     ['gesturestart','gesturechange'].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault()},{passive:false})});
     document.addEventListener('touchmove',function(e){if(e.touches.length>1)e.preventDefault()},{passive:false});
-    document.addEventListener('touchend',function(e){var n=Date.now();if(n-last<300&&!(e.target.closest&&e.target.closest('input,textarea,select')))e.preventDefault();last=n},{passive:false});
+    // A quick second tap on a control is a real tap (several reasons ticked in a row): it keeps its click, and
+    // touch-action stops the double-tap zoom there. Elsewhere a quick second tap is cancelled.
+    document.addEventListener('touchend',function(e){var n=Date.now();if(n-last<300&&!(e.target.closest&&e.target.closest('input,textarea,select,button,a,label,[role=button]')))e.preventDefault();last=n},{passive:false});
+    document.documentElement.style.touchAction='manipulation';
   })();
 </script>
 <style>html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}</style>
@@ -475,44 +478,89 @@ body.page-libs .cartpop.warn{display:grid}
 .dr-z small{font-size:13px;color:var(--muted)}
 .dr-z.hot{background:color-mix(in srgb,var(--z) 28%,transparent);border-style:solid;box-shadow:0 0 0 3px color-mix(in srgb,var(--z) 30%,transparent)}
 .cdrop .dr-hint{margin:2px;text-align:center;font-size:13px;color:var(--muted)}
-/* Rate by ear (#rate): the troubadour's marks against the Fit score (KPI doc, section 3). */
-.cal{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;padding:max(12px,env(safe-area-inset-top)) 16px 24px}
-.cal[hidden]{display:none}
-.calbox{max-width:640px;margin:0 auto;display:grid;gap:14px}
-.calhead{display:flex;align-items:center;justify-content:space-between}
-.calhead h2{margin:0;font:700 26px/1.1 var(--font-title);letter-spacing:.4px}
-.calkinds{display:flex;gap:6px;flex-wrap:wrap}
-.calkinds button{height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font:600 15px var(--font-ui);cursor:pointer;white-space:nowrap}
-.calkinds button[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
-.calkinds small{color:var(--muted);font-weight:500;margin-left:6px;font-variant-numeric:tabular-nums}
-.calmarks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.calkind{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-.calkind .btn{height:56px;justify-content:center;font-size:16px;gap:8px}
-.calkind .btn i{width:10px;height:10px;border-radius:50%;background:var(--z);flex:none}
-.calkind .btn.none i{background:var(--muted)}
-/* While rating, the card does not show its scores, and before the kind is given, not what the library or the page
-   think it is */
-#calCard .badge.q,.calblind .badge.kblend,.calblind .badge[class*=" t-"]{display:none}.calblind .card{--z:var(--accent)}
-.calq{margin:0;font:600 18px/1.3 var(--font-ui)}
-.calcmp{margin:0;font-size:14px;color:var(--muted)}.calcmp b{color:var(--text)}.calcmp.miss b{color:var(--danger)}
-.calswipe{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .25s,opacity .25s}
-.calswipe.drag{transition:none}
-.calswipe .stamp{position:absolute;z-index:2;top:10px;padding:4px 10px;border:2px solid;border-radius:8px;font:800 16px var(--font-ui);letter-spacing:.5px;opacity:0;pointer-events:none;background:var(--bg)}
-.calswipe .stamp.r{right:10px;color:var(--amb)}.calswipe .stamp.u{left:50%;transform:translateX(-50%);color:var(--accent)}.calswipe .stamp.l{left:10px;color:var(--danger)}
-.calmarks .btn.bad{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 45%,var(--line))}
-.calwhy{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
-.calwhy[hidden]{display:none}
-.calwhy>div{width:min(560px,100%);max-height:88vh;overflow-y:auto;background:var(--bar);border:1px solid var(--line);border-radius:16px 16px 0 0;padding:16px 16px max(16px,env(safe-area-inset-bottom));display:grid;gap:10px}
-@media(min-width:700px){.calwhy{align-items:center}.calwhy>div{border-radius:16px}}
-.calwhy h3{margin:0;font:700 20px var(--font-title)}
-.calwhy label{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:var(--card)}
-.calwhy label:has(:checked){border-color:var(--danger);box-shadow:0 0 0 1px var(--danger) inset}
-.calwhy input{accent-color:var(--danger);width:18px;height:18px}
-.calmarks .btn{height:52px;justify-content:center;font-size:16px}
-.calprog{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.calprog i{display:block;height:100%;background:var(--accent)}
-.calres table{width:100%;border-collapse:collapse;font-size:14px}
-.calres td,.calres th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;font-variant-numeric:tabular-nums}
-.calres th{color:var(--muted);font-weight:600;font-size:13px}
+/* Rate by ear (#rate). A deliberate exception to the graphic charter (Arthur, 30 Nov.): the layout of a swipe app
+   (one big card, a stack behind, round buttons) and of a live quiz (coloured answer tiles, results as bars). Only
+   Troubadour's colours are kept. */
+.rb{position:fixed;inset:0;z-index:20;background:radial-gradient(120% 70% at 50% -10%,color-mix(in srgb,var(--rk,var(--gold)) 16%,transparent),transparent 60%),var(--bg);display:flex;flex-direction:column;padding:max(8px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom));overflow:hidden;--rk:var(--gold);transition:background .4s}
+.rb[hidden]{display:none}
+.rb.k-music{--rk:var(--music)}.rb.k-ambience{--rk:var(--amb)}.rb.k-events{--rk:var(--evt)}.rb.k-none{--rk:var(--muted)}
+.rb-top{display:flex;align-items:center;justify-content:space-between;gap:10px;height:48px;max-width:520px;width:100%;margin:0 auto}
+.rb-ico{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--text);display:grid;place-items:center;cursor:pointer}
+.rb-ico svg{width:20px;height:20px}
+.rb-count{display:flex;gap:10px;align-items:center;font:700 14px var(--font-ui);font-variant-numeric:tabular-nums;color:var(--muted)}
+.rb-count span{display:inline-flex;align-items:center;gap:5px}.rb-count i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.rb-stage{flex:1;min-height:0;position:relative;max-width:520px;width:100%;margin:8px auto 12px}
+.rb-card{position:absolute;inset:0;border-radius:24px;overflow:hidden;background:linear-gradient(165deg,color-mix(in srgb,var(--ck,var(--gold)) 30%,var(--card)),var(--card) 55%,color-mix(in srgb,var(--bg) 70%,var(--card)));border:1px solid color-mix(in srgb,var(--ck,var(--gold)) 35%,var(--line));box-shadow:0 18px 40px var(--shadow);display:flex;flex-direction:column;touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .32s}
+.rb-card.drag{transition:none}
+.rb-card.ghost{transform:translateY(14px) scale(.95);opacity:.55;pointer-events:none}.rb-card.ghost.g2{transform:translateY(28px) scale(.9);opacity:.3}
+.rb-card.in{animation:rbin .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes rbin{from{transform:translateY(14px) scale(.95);opacity:.55}}
+.rb-card[data-k=music]{--ck:var(--music)}.rb-card[data-k=ambience]{--ck:var(--amb)}.rb-card[data-k=events]{--ck:var(--evt)}.rb-card[data-k=none]{--ck:var(--muted)}
+.rb-art{flex:1;min-height:90px;display:flex;align-items:center;justify-content:center;gap:4px;padding:28px 22px 0}
+.rb-art b{flex:1;max-width:9px;border-radius:5px;background:linear-gradient(to top,color-mix(in srgb,var(--ck,var(--gold)) 85%,#fff 0%),color-mix(in srgb,var(--ck,var(--gold)) 40%,transparent));height:calc(var(--h) * 100%);max-height:150px;transform-origin:50% 50%;transform:scaleY(.35);transition:transform .4s}
+.rb-card.playing .rb-art b{animation:rbeq calc(.55s + var(--d) * .6s) ease-in-out infinite alternate;animation-delay:calc(var(--d) * -1s)}
+@keyframes rbeq{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
+@media(prefers-reduced-motion:reduce){.rb-card.playing .rb-art b{animation:none;transform:scaleY(.8)}}
+.rb-play{position:absolute;top:50%;left:50%;width:76px;height:76px;margin:-62px 0 0 -38px;border-radius:50%;border:0;background:var(--ck,var(--gold));color:var(--gold-ink);display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 24px color-mix(in srgb,var(--ck,var(--gold)) 45%,transparent)}
+.rb-play svg{width:32px;height:32px}
+.rb-info{padding:16px 20px 18px;display:grid;gap:6px;background:linear-gradient(to top,color-mix(in srgb,var(--bg) 80%,transparent),transparent)}
+.rb-info h2{margin:0;font:800 24px/1.15 var(--font-ui);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.rb-info p{margin:0;color:var(--muted);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rb-tags{display:flex;gap:6px;flex-wrap:wrap}.rb-tags span{padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--text) 10%,transparent);font:600 12px var(--font-ui)}
+.rb-tags .rk{background:var(--ck);color:var(--gold-ink)}
+.rb-time{height:4px;background:color-mix(in srgb,var(--text) 12%,transparent)}.rb-time i{display:block;height:100%;width:0;background:var(--ck,var(--gold))}
+.rb-verdict{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:center;pointer-events:none}
+.rb-verdict span{padding:6px 12px;border-radius:999px;background:color-mix(in srgb,var(--bg) 85%,transparent);font:700 13px var(--font-ui);border:1px solid var(--line)}
+.rb-verdict .ok{color:var(--amb);border-color:var(--amb)}.rb-verdict .miss{color:var(--danger);border-color:var(--danger)}
+.rb-stamp{position:absolute;top:60px;padding:6px 14px;border:4px solid;border-radius:10px;font:900 30px/1 var(--font-ui);letter-spacing:2px;opacity:0;pointer-events:none;z-index:3}
+.rb-stamp.r{left:22px;color:var(--gold);transform:rotate(-16deg)}.rb-stamp.l{right:22px;color:var(--danger);transform:rotate(16deg)}.rb-stamp.u{left:50%;top:auto;bottom:130px;color:var(--amb);transform:translateX(-50%) rotate(-6deg)}
+.rb-wait{position:absolute;left:50%;top:18px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;padding:6px 12px;border-radius:999px;background:color-mix(in srgb,var(--bg) 85%,transparent);font:600 13px var(--font-ui);z-index:2}
+.rb-panel{max-width:520px;width:100%;margin:0 auto;display:grid;gap:10px}
+.rb-q{margin:0;text-align:center;font:800 20px/1.2 var(--font-ui)}
+.rb-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rb-tile{position:relative;height:64px;border:0;border-radius:14px;background:var(--tc);color:var(--gold-ink);font:800 17px var(--font-ui);display:flex;align-items:center;gap:10px;padding:0 14px;cursor:pointer;box-shadow:0 4px 0 color-mix(in srgb,var(--tc) 60%,#000);transition:transform .12s,opacity .3s,box-shadow .12s}
+.rb-tile:active{transform:translateY(3px);box-shadow:0 1px 0 color-mix(in srgb,var(--tc) 60%,#000)}
+.rb-tile kbd{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:color-mix(in srgb,#fff 35%,transparent);font:800 14px var(--font-ui);border:0;color:inherit}
+.rb-tile[data-k=music]{--tc:var(--music)}.rb-tile[data-k=ambience]{--tc:var(--amb)}.rb-tile[data-k=events]{--tc:var(--evt)}.rb-tile[data-k=none]{--tc:color-mix(in srgb,var(--muted) 70%,var(--card))}
+.rb-tiles.done .rb-tile{opacity:.35;transform:scale(.97)}.rb-tiles.done .rb-tile.pick{opacity:1;transform:scale(1.02);outline:3px solid var(--text);outline-offset:2px}
+.rb-poll{display:grid;gap:6px}
+.rb-poll div{position:relative;height:34px;border-radius:10px;background:color-mix(in srgb,var(--text) 7%,transparent);overflow:hidden;display:flex;align-items:center;padding:0 12px;font:700 14px var(--font-ui)}
+.rb-poll div i{position:absolute;inset:0 auto 0 0;width:0;background:var(--tc);opacity:.85;transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.rb-poll div span{position:relative;flex:1}.rb-poll div em{position:relative;font-style:normal;font-variant-numeric:tabular-nums}
+.rb-poll div.lead{outline:2px solid var(--tc)}.rb-poll div.you span::after{content:"  ← you";color:var(--muted);font-weight:600}
+.rb-acts{display:flex;justify-content:center;align-items:center;gap:22px;padding:4px 0}
+.rb-act{flex:none;padding:0;border-radius:50%;background:var(--card);border:2px solid var(--ac);color:var(--ac);display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 18px var(--shadow);transition:transform .12s,background .2s,color .2s}
+.rb-act:active,.rb-act.hit{transform:scale(.9);background:var(--ac);color:var(--on-z)}
+.rb-act[disabled]{opacity:.35;cursor:default}
+.rb-act.bad{--ac:var(--danger);width:68px;height:68px}.rb-act.ok{--ac:var(--amb);width:54px;height:54px}.rb-act.best{--ac:var(--gold);width:68px;height:68px}
+.rb-act svg{width:46%;height:46%;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.rb-act.best svg{fill:currentColor;stroke:none}
+.rb-actl{display:flex;justify-content:center;gap:22px;font:600 12px var(--font-ui);color:var(--muted)}.rb-actl span{width:68px;text-align:center}.rb-actl span:nth-child(2){width:54px}
+.rb-start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:20px}
+.rb-start h2{margin:0;font:900 34px/1.05 var(--font-ui)}.rb-start p{margin:0;color:var(--muted);max-width:380px;line-height:1.45}
+.rb-go{height:56px;padding:0 34px;border:0;border-radius:999px;background:linear-gradient(135deg,var(--gold),var(--gold-hot));color:var(--gold-ink);font:800 18px var(--font-ui);cursor:pointer;box-shadow:0 8px 24px var(--gold-glow)}
+.rb-sheet{position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+.rb-sheet[hidden]{display:none}
+.rb-sheet>div{width:min(560px,100%);max-height:90%;overflow-y:auto;background:var(--bar);border-radius:22px 22px 0 0;padding:18px 16px max(16px,env(safe-area-inset-bottom));display:grid;gap:10px;animation:rbup .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes rbup{from{transform:translateY(40%);opacity:0}}
+@media(min-width:700px){.rb-sheet{align-items:center}.rb-sheet>div{border-radius:22px}}
+.rb-sheet h3{margin:0;font:800 22px/1.2 var(--font-ui)}
+.rb-why{display:grid;gap:8px}
+.rb-why button{min-height:52px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--text);font:600 15px/1.3 var(--font-ui);display:flex;align-items:center;gap:12px;padding:8px 12px;text-align:left;cursor:pointer}
+.rb-why button kbd{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:color-mix(in srgb,var(--text) 10%,transparent);border:0;font:800 13px var(--font-ui);color:inherit}
+.rb-why button[aria-pressed=true]{border-color:var(--danger);background:color-mix(in srgb,var(--danger) 14%,var(--card))}.rb-why button[aria-pressed=true] kbd{background:var(--danger);color:var(--on-z)}
+.rb-send{position:sticky;bottom:0;box-shadow:0 -10px 16px var(--bar);height:54px;border:0;border-radius:14px;background:var(--danger);color:var(--on-z);font:800 17px var(--font-ui);cursor:pointer}.rb-send[disabled]{background:color-mix(in srgb,var(--danger) 30%,var(--card));color:color-mix(in srgb,var(--on-z) 60%,transparent);cursor:default}
+.rb-stats{display:grid;gap:16px}
+.rb-big{display:flex;align-items:center;gap:16px}
+.rb-ring{width:96px;height:96px;border-radius:50%;flex:none;display:grid;place-items:center;background:conic-gradient(var(--amb) calc(var(--v) * 1%),color-mix(in srgb,var(--text) 10%,transparent) 0);font:900 24px var(--font-ui);font-variant-numeric:tabular-nums;position:relative}
+.rb-ring::before{content:"";position:absolute;inset:10px;border-radius:50%;background:var(--bar)}.rb-ring b{position:relative}
+.rb-h{margin:0;font:800 12px var(--font-ui);letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
+.rb-bars{display:grid;gap:6px}.rb-bars div{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font:600 14px var(--font-ui)}
+.rb-bars div i{grid-column:1/-1;height:10px;border-radius:5px;background:color-mix(in srgb,var(--text) 8%,transparent);position:relative;overflow:hidden}
+.rb-bars div i::after{content:"";position:absolute;inset:0 auto 0 0;width:calc(var(--v) * 1%);background:var(--tc,var(--gold));border-radius:5px}
+.rb-bars div i.goal::before{content:"";position:absolute;top:-2px;bottom:-2px;left:80%;width:2px;background:var(--text);z-index:1}
+.rb-bars em{font-style:normal;color:var(--muted);font-variant-numeric:tabular-nums}
+.rb-stats table{width:100%;border-collapse:collapse;font-size:14px}.rb-stats td,.rb-stats th{padding:5px 4px;border-bottom:1px solid var(--line);text-align:left}
+.rb-stats .row-btns{display:flex;gap:8px;flex-wrap:wrap}
 .cempty{text-align:center;padding:40px 10px;color:var(--muted)}
 .cempty svg{width:44px;height:44px;color:var(--line);margin-bottom:8px}
 .cempty .row-btns{justify-content:center}
@@ -629,18 +677,18 @@ body.page-libs .cartpop.warn{display:grid}
   </section>
 </main>
 
-<section class="cal" id="cal" hidden aria-labelledby="calTitle">
-  <div class="calbox">
-    <div class="calhead"><h2 id="calTitle">Rate by ear</h2><button class="ico" type="button" id="calClose" aria-label="Close"></button></div>
-    <p class="note" id="calIntro">Each sound comes from the kits’ searches. First say what it is, then how good it is as that. Swipe the card: right excellent, up OK, left bad. A bad sound asks what was wrong. Your answers check the page’s listening and tune the Fit score: about 50 per kind is enough. Keys: <kbd>1</kbd> music, <kbd>2</kbd> ambiance, <kbd>3</kbd> event, <kbd>4</kbd> unusable, then <kbd>→</kbd> <kbd>↑</kbd> <kbd>←</kbd>, <kbd>space</kbd> play.</p>
-    <div class="calkinds" id="calKinds"></div>
-    <div id="calStage"></div>
-    <div class="calres" id="calRes"></div>
-  </div>
-  <div class="calwhy" id="calWhy" hidden role="dialog" aria-modal="true" aria-labelledby="calWhyT"><div>
-    <h3 id="calWhyT">What was wrong?</h3><p class="note" id="calWhyN" style="margin:0">Tick everything that applies.</p>
-    <div id="calWhyL" style="display:grid;gap:6px"></div>
-    <button class="btn primary" type="button" id="calWhyOk" disabled>Save</button>
+<section class="rb" id="cal" hidden aria-label="Rate by ear">
+  <header class="rb-top"><button class="rb-ico" type="button" id="calClose" aria-label="Close"></button><div class="rb-count" id="rbCount"></div><button class="rb-ico" type="button" id="rbStatsBtn" aria-label="Your results"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></button></header>
+  <div class="rb-stage" id="rbStage"></div>
+  <div class="rb-panel" id="rbPanel"></div>
+  <div class="rb-sheet" id="calWhy" hidden role="dialog" aria-modal="true" aria-labelledby="calWhyT"><div>
+    <h3 id="calWhyT">What was wrong?</h3><p class="note" style="margin:0">Pick everything that applies.</p>
+    <div class="rb-why" id="calWhyL"></div>
+    <button class="rb-send" type="button" id="calWhyOk" disabled>Send</button>
+  </div></div>
+  <div class="rb-sheet" id="rbStats" hidden role="dialog" aria-modal="true" aria-labelledby="rbStatsT"><div>
+    <div style="display:flex;justify-content:space-between;align-items:center"><h3 id="rbStatsT">Your results</h3><button class="rb-ico" type="button" id="rbStatsX" aria-label="Close"></button></div>
+    <div class="rb-stats" id="calRes"></div>
   </div></div>
 </section>
 <footer>Sounds come from Openverse, Freesound, Jamendo, Incompetech, SFXMint, Wikimedia Commons, Internet Archive, Europeana, NASA and xeno-canto, each under its own licence: check it on the original page before you share a tale. Cut parts are encoded with LAME (lamejs, LGPL, lame.sourceforge.net). <a href="#rate">Rate sounds by ear</a> to tune the quality scores.</footer>
@@ -2581,13 +2629,13 @@ document.addEventListener('drop',e=>{
 });
 renderXl();
 /* ---------- Rate by ear ----------
-   Pools sounds from every kit's searches (music, ambiance and events together) and plays them one by one. For each:
-   1. the troubadour says what it is: music, ambiance, event, or unusable (none of the three); the page's own listening
-      is then shown beside it, so both learn where it hears wrong;
-   2. in the kind given, how good it is: swipe right excellent (3), up OK (2), left bad (1); a bad or unusable sound
+   Pools sounds from every kit's searches (music, ambiance and events together) and shows them one card at a time.
+   1. The troubadour says what it is: music, ambiance, event, or unusable (none of the three). The page's own
+      listening is then shown as a poll, so both learn where it hears wrong.
+   2. In the kind given, how good it is: swipe right excellent (3), up OK (2), left bad (1). A bad or unusable sound
       asks what was wrong, among fixed reasons.
-   Nothing can be skipped. Each answer keeps every KPI measured, and the results show how far the Fit score agrees
-   with the ear (Spearman), KPI by KPI, and how often the page heard the kind right. */
+   Nothing can be skipped. Each answer keeps every KPI measured; the results show how often the page heard the kind
+   right, how far the Fit score agrees with the ear (Spearman), KPI by KPI, and the reasons given. */
 const CAL=store.get('calib',{}),calSt={pool:[],i:0,step:'kind',kind:null};
 function spearman(xs,ys){const n=xs.length;if(n<5)return null;
   const rk=a=>{const o=a.map((v,i)=>[v,i]).sort((x,y)=>x[0]-y[0]),r=new Array(n);for(let i=0;i<n;){let j=i;while(j+1<n&&o[j+1][0]===o[i][0])j++;for(let k=i;k<=j;k++)r[o[k][1]]=(i+j)/2;i=j+1}return r};
@@ -2595,6 +2643,7 @@ function spearman(xs,ys){const n=xs.length;if(n<5)return null;
   for(let i=0;i<n;i++){c+=(a[i]-ma)*(b[i]-mb);va+=(a[i]-ma)**2;vb+=(b[i]-mb)**2}return va&&vb?c/Math.sqrt(va*vb):null}
 const CAL_ROWS=['music','ambience','events'],KIND_ROW={mus:'music',amb:'ambience',sfx:'events',voi:'none'};
 const KIND_NAME={music:'music',ambience:'an ambiance',events:'an event',none:'unusable'},AUTO_NAME={mus:'music',amb:'an ambiance',sfx:'an event',voi:'a voice'};
+const TILE=[['music','Music','A'],['ambience','Ambiance','B'],['events','Event','C'],['none','Unusable','D']],TC={music:'var(--music)',ambience:'var(--amb)',events:'var(--evt)',none:'var(--muted)'};
 const calMarks=row=>Object.values(CAL).filter(c=>c.row===row&&c.fit!=null&&c.mark);
 const WHY={
   common:[['noise','Poor sound: noise, hiss, crackle or distortion'],['level','Volume problems: too quiet, too loud, or jumps'],['cut','Cut badly: abrupt start or end'],['voice','A voice or lyrics in it'],['modern','Modern or out of place for a fantasy table'],['mood','Wrong mood']],
@@ -2602,10 +2651,12 @@ const WHY={
   ambience:[['loop','Does not loop: the end and the start do not join'],['events','Single sounds stand out and catch the ear'],['thin','Too thin, almost silent'],['short','Too short']],
   events:[['weak','Weak, not clear or punchy'],['many','Several sounds in one'],['tail','Too long, or a long tail'],['notwhat','Does not sound like what it is meant to be']],
   none:[['voice','Speech, a voice or a single word'],['silent','Silent or almost'],['broken','Broken or glitched file'],['jingle','A jingle, advert or sound logo'],['test','A test tone, beep or measurement'],['other','Something else that fits no kind']]};
-function calKinds(){$('#calKinds').innerHTML=CAL_ROWS.map(r=>`<span class="chip" style="cursor:default">${ROWS[r]} <small style="color:var(--muted)">${calMarks(r).length}/50</small></span>`).join('')+
-  `<button class="btn small" type="button" id="calGo">${calSt.pool.length?'New pool':'Start'}</button>`}
+const RB_SVG={x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',up:'<svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',star:'<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>'};
+function calKinds(){const n=r=>Object.values(CAL).filter(c=>c.row===r&&c.mark!=null).length;
+  $('#rbCount').innerHTML=[...CAL_ROWS,'none'].map(r=>`<span title="${r==='none'?'Unusable':ROWS[r]}" style="--c:${TC[r]}"><i></i>${n(r)}</span>`).join('')}
 async function calStart(){
-  calSt.pool=[];calSt.i=0;calSt.step='kind';calKinds();$('#calStage').innerHTML='<p class="note">Gathering sounds from the kits’ searches…</p>';
+  calSt.pool=[];calSt.i=0;calSt.step='kind';calKinds();
+  $('#rbStage').innerHTML='<div class="rb-start"><span class="ldr" style="width:44px;height:44px;border-width:4px"></span><p>Gathering sounds from the kits’ searches…</p></div>';$('#rbPanel').innerHTML='';
   const seen=new Set(),all=[],tok=calSt.tok={};
   await Promise.all(CAL_ROWS.flatMap(row=>[...new Set(KITS.flatMap(k=>k.slots.filter(([r])=>r===row).map(([r,q])=>q)))].map(q=>[row,q])).map(async([row,q])=>{
     const got=[];await Promise.all(kitLibs(row).map(async sx=>{try{const r=await SRC[sx].search({raw:q,en:''},1,keyOf(sx));mergeInto(got,seen,r.items,sx)}catch(e){}}));
@@ -2614,41 +2665,52 @@ async function calStart(){
     all.push(...pick.map(it=>({it,q,row})))}));
   if(calSt.tok!==tok)return;
   calSt.pool=all.filter(x=>x.it.url&&!CAL[x.it.url]).sort(()=>Math.random()-.5);
-  calSt.pool.slice(0,4).forEach(x=>queueAnalyse([x.it]));calKinds();calShow();
+  calSt.pool.slice(0,4).forEach(x=>queueAnalyse([x.it]));calShow(true);
 }
-function calShow(){
-  const x=calSt.pool[calSt.i];
-  if(!x){$('#calStage').innerHTML=`<p class="note">${calSt.pool.length?'No more sounds in this pool. Start a new pool for more.':'Press Start to gather sounds.'}</p>`;calResults();return}
+const rbBars=uid=>{let h=0;for(const c of uid)h=(h*31+c.charCodeAt(0))>>>0;return Array.from({length:26},(_,i)=>{h=(h*1103515245+12345)>>>0;const v=.25+(h%1000)/1000*.75;return `<b style="--h:${(v*(.6+.4*Math.sin(i/26*Math.PI))).toFixed(2)};--d:${((h>>10)%100/100).toFixed(2)}"></b>`}).join('')};
+function rbCard(it,k){const heard=it.an&&it.an.state==='ok'?it.an:null,auto=heard?KIND_ROW[heard.type]:null,wait=k&&fitOf(it,k)==null;
+  return `<article class="rb-card in" id="rbCard"${k?` data-k="${k}"`:''}>
+    <span class="rb-stamp r">EXCELLENT</span><span class="rb-stamp l">BAD</span><span class="rb-stamp u">OK</span>
+    ${k&&heard?`<div class="rb-verdict"><span class="${auto===k?'ok':'miss'}">${auto===k?'✓ The page heard it too':'✗ The page heard '+AUTO_NAME[heard.type]}</span></div>`:k&&wait?'<div class="rb-wait"><span class="ldr" style="width:14px;height:14px;border-width:2px"></span> The page is measuring it</div>':''}
+    <div class="rb-art">${rbBars(it.uid||it.url)}</div>
+    <button class="rb-play" type="button" id="rbPlay" aria-label="Play">${ICON.play}</button>
+    <div class="rb-info"><h2>${esc(it.title||'Untitled')}</h2><p>${esc(it.creator||'Unknown author')}, ${esc(it.src||'')}</p>
+      <div class="rb-tags">${k?`<span class="rk">${k==='none'?'Unusable':ROWS[k]}</span>`:''}<span>${esc(licName(it))}</span>${it.dur?`<span>${fmt(it.dur)}</span>`:''}</div></div>
+    <div class="rb-time"><i id="rbTime"></i></div></article>`}
+const licName=it=>normLic(it.lic)||'Licence on its page';
+function calShow(fresh){
+  const x=calSt.pool[calSt.i];$('#cal').className='rb'+(calSt.step==='mark'&&calSt.kind?' k-'+calSt.kind:'');
+  if(!x){$('#rbStage').innerHTML=`<div class="rb-start"><h2>Rate by ear</h2><p>${calSt.pool.length?'This pool is done. Start a new one for more sounds.':'Hear sounds from the kits’ searches. Say what each one is, then swipe it: right excellent, up OK, left bad. Your answers teach the page to listen.'}</p><button class="rb-go" type="button" id="calGo">${calSt.pool.length?'New pool':'Start'}</button></div>`;$('#rbPanel').innerHTML='';calResults();return}
   calSt.pool.slice(calSt.i+1,calSt.i+4).forEach(y=>queueAnalyse([y.it]));
   const it=x.it;
   // A sound the page cannot hear cannot be compared: it is passed over (this is not a skip of yours).
-  if(it.an&&it.an.state==='err'){calSt.i++;calSt.step='kind';return calShow()}
+  if(it.an&&it.an.state==='err'){calSt.i++;calSt.step='kind';return calShow(true)}
   if(!it.an)queueAnalyse([it]);
-  const heard=it.an&&it.an.state==='ok'?it.an:null,done=Object.values(CAL).filter(c=>c.mark!=null).length;
-  let html=`<div class="calprog"><i style="width:${Math.min(100,done/150*100)}%"></i></div>`;
-  if(calSt.step==='kind'){
-    html+=`<div id="calCard" class="calblind">${card(it,{})}</div>
-    <p class="calq">What is it?</p>
-    <div class="calkind"><button class="btn" style="--z:var(--music)" data-k="music"><i></i>1 · Music</button><button class="btn" style="--z:var(--amb)" data-k="ambience"><i></i>2 · Ambiance</button><button class="btn" style="--z:var(--evt)" data-k="events"><i></i>3 · Event</button><button class="btn none" data-k="none"><i></i>4 · Unusable</button></div>`;
-  }else{
-    const k=calSt.kind,auto=heard?KIND_ROW[heard.type]:null,fit=fitOf(it,k),wait=fit==null;
-    const cmp=!heard?'The page is still listening to it.':auto===k?`The page heard ${AUTO_NAME[heard.type]} too.`:`You said ${KIND_NAME[k]}, the page heard <b>${AUTO_NAME[heard.type]}</b>.`;
-    html+=`<p class="calcmp${heard&&auto!==k?' miss':''}">${cmp}</p>
-    <div class="calswipe" id="calCard"><span class="stamp r">EXCELLENT</span><span class="stamp u">OK</span><span class="stamp l">BAD</span>${card(it,{row:k})}</div>
-    <p class="calq">How good is it as ${KIND_NAME[k]}?</p>
-    <p class="note" style="margin:0">${wait?'The page is measuring it, the marks open in a moment.':'Swipe the card, or:'}</p>
-    <div class="calmarks"><button class="btn bad" data-m="1"${wait?' disabled':''}>← Bad</button><button class="btn" data-m="2"${wait?' disabled':''}>↑ OK</button><button class="btn" data-m="3"${wait?' disabled':''}>→ Excellent</button></div>`;
-  }
-  $('#calStage').innerHTML=html;
-  $('#calCard').querySelectorAll('.badge.q').forEach(b=>b.remove());
-  if(calSt.played!==it){calSt.played=it;play(it)}calResults();
+  const k=calSt.step==='mark'?calSt.kind:null,wait=k&&fitOf(it,k)==null;
+  const ghosts=calSt.pool.slice(calSt.i+1,calSt.i+3).map((_,j)=>`<div class="rb-card ghost g${j+1}"></div>`).reverse().join('');
+  $('#rbStage').innerHTML=ghosts+rbCard(it,k);
+  if(!fresh)$('#rbCard').classList.remove('in');
+  if(!k)$('#rbPanel').innerHTML=`<p class="rb-q">What is it?</p><div class="rb-tiles">${TILE.map(([id,t,l],j)=>`<button class="rb-tile" type="button" data-k="${id}"><kbd>${j+1}</kbd>${t}</button>`).join('')}</div>`;
+  else $('#rbPanel').innerHTML=`<p class="rb-q">How good is it as ${KIND_NAME[k]}?</p>
+    <div class="rb-acts"><button class="rb-act bad" type="button" data-m="1" aria-label="Bad"${wait?' disabled':''}>${RB_SVG.x}</button><button class="rb-act ok" type="button" data-m="2" aria-label="OK"${wait?' disabled':''}>${RB_SVG.up}</button><button class="rb-act best" type="button" data-m="3" aria-label="Excellent"${wait?' disabled':''}>${RB_SVG.star}</button></div>
+    <div class="rb-actl"><span>Bad ←</span><span>OK ↑</span><span>→ Excellent</span></div>`;
+  if(calSt.played!==it){calSt.played=it;play(it)}rbTick();calKinds();
 }
-function calKind(k){const x=calSt.pool[calSt.i];if(!x||calSt.step!=='kind')return;calSt.kind=k;
-  if(k==='none')return calWhy();
-  calSt.step='mark';calShow()}
+// The page's listening, shown as the answers of a poll, after the troubadour's own answer.
+function rbPoll(it,k){const a=it.an&&it.an.state==='ok'?it.an:null;
+  const p=a&&a.p?{music:a.p[0],none:a.p[1],ambience:a.p[2],events:a.p[3]}:a?{[KIND_ROW[a.type]]:1}:null;
+  if(!p)return '<p class="note" style="text-align:center;margin:0">The page is still listening to it.</p>';
+  const top=Object.entries(p).sort((x,y)=>y[1]-x[1])[0][0];
+  return `<p class="rb-q" style="font-size:16px">${top===k?'The page heard the same':'The page heard something else'}</p><div class="rb-poll">${TILE.map(([id,t])=>`<div class="${id===top?'lead':''}${id===k?' you':''}" style="--tc:${TC[id]}"><i data-w="${Math.round((p[id]||0)*100)}"></i><span>${t}</span><em>${Math.round((p[id]||0)*100)} %</em></div>`).join('')}</div>`}
+function calKind(k){const x=calSt.pool[calSt.i];if(!x||calSt.step!=='kind'||calSt.busy)return;calSt.busy=true;calSt.kind=k;
+  const tiles=$('#rbPanel .rb-tiles');tiles&&tiles.classList.add('done');$(`#rbPanel .rb-tile[data-k="${k}"]`)?.classList.add('pick');
+  setTimeout(()=>{$('#rbPanel').innerHTML=rbPoll(x.it,k);requestAnimationFrame(()=>$$('#rbPanel .rb-poll i').forEach(i=>i.style.width=i.dataset.w+'%'))},350);
+  setTimeout(()=>{calSt.busy=false;if(calSt.pool[calSt.i]!==x)return;if(k==='none')return calWhy();calSt.step='mark';calShow()},1900);
+}
 function calMark(m){
-  const x=calSt.pool[calSt.i];if(!x||calSt.step!=='mark')return;
+  const x=calSt.pool[calSt.i];if(!x||calSt.step!=='mark')return false;
   if(fitOf(x.it,calSt.kind)==null)return false;
+  navigator.vibrate&&navigator.vibrate(12);
   if(m===1)return calWhy(),true;
   calSave(m,[]);return true;
 }
@@ -2658,72 +2720,90 @@ function calSave(m,why){
     asked:x.row,title:it.title,src:it.src,q:x.q,dur:it.dur,type:it.type||'',heard:a?a.type:'',
     fit:q&&k!=='none'?q.fit[k]:null,health:q&&k!=='none'?(k==='ambience'?q.healthAmb:q.health):null,
     kpi:q&&k!=='none'?{...q.H,...(k==='music'?q.M:k==='ambience'?q.A:q.E)}:null,facts:q?q.facts:null,capped:!!(q&&q.gateFail),F:a?a.F:null,at:Date.now()};
-  store.set('calib',CAL);audio.pause();calSt.i++;calSt.step='kind';calSt.kind=null;calKinds();calShow();
+  store.set('calib',CAL);audio.pause();calSt.i++;calSt.step='kind';calSt.kind=null;calShow(true);
 }
+// The card leaves the way it was sent, then the next one comes up from the stack.
+function rbFly(m){const c=$('#rbCard');if(!c||calSt.step!=='mark'||fitOf(calSt.pool[calSt.i].it,calSt.kind)==null)return;
+  const b=$(`#rbPanel .rb-act[data-m="${m}"]`);b&&b.classList.add('hit');
+  c.style.transform=m===3?'translate(130%,-4%) rotate(18deg)':m===1?'translate(-130%,-4%) rotate(-18deg)':'translate(0,-130%)';c.style.opacity=0;
+  const st_=c.querySelector(m===3?'.rb-stamp.r':m===1?'.rb-stamp.l':'.rb-stamp.u');if(st_)st_.style.opacity=1;
+  setTimeout(()=>{if(calMark(m)===false){c.style.transform='';c.style.opacity=''}else if(m===1){c.style.transform='';c.style.opacity='';b&&b.classList.remove('hit')}},260)}
 function calWhy(){
   const k=calSt.kind,list=[...WHY[k],...(k==='none'?[]:WHY.common)];
   $('#calWhyT').textContent=k==='none'?'Why is it unusable?':`What was wrong with it as ${KIND_NAME[k]}?`;
-  $('#calWhyL').innerHTML=list.map(([id,t])=>`<label><input type="checkbox" value="${id}"> ${esc(t)}</label>`).join('');
-  $('#calWhyOk').disabled=true;$('#calWhy').hidden=false;$('#calWhyL input')?.focus();
+  $('#calWhyL').innerHTML=list.map(([id,t],j)=>`<button type="button" aria-pressed="false" data-w="${id}"><kbd>${String.fromCharCode(65+j)}</kbd>${esc(t)}</button>`).join('');
+  $('#calWhyOk').disabled=true;$('#calWhy').hidden=false;
 }
-$('#calWhyL').addEventListener('change',()=>{$('#calWhyOk').disabled=!$('#calWhyL').querySelector(':checked')});
-$('#calWhyOk').addEventListener('click',()=>{const why=[...$('#calWhyL').querySelectorAll(':checked')].map(i=>i.value);if(!why.length)return;$('#calWhy').hidden=true;calSave(1,why)});
-/* Swipe on the card while marking: right excellent, up OK, left bad. A small move stays a tap (play, menu). */
+$('#calWhyL').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');$('#calWhyOk').disabled=!$('#calWhyL [aria-pressed=true]')});
+$('#calWhyOk').addEventListener('click',()=>{const why=$$('#calWhyL [aria-pressed=true]').map(b=>b.dataset.w);if(!why.length)return;$('#calWhy').hidden=true;calSave(1,why)});
+/* Swipe on the card while marking: right excellent, up OK, left bad. A small move stays a tap (the play button). */
 (()=>{let sx=0,sy=0,el=null,on=false,id=null;
-  const stamp=(dx,dy)=>{if(!el)return;const r=Math.max(0,dx)/90,l=Math.max(0,-dx)/90,u=Math.max(0,-dy)/90,m=Math.abs(dx)>Math.abs(-dy);
-    el.querySelector('.stamp.r').style.opacity=m?Math.min(1,r):0;el.querySelector('.stamp.l').style.opacity=m?Math.min(1,l):0;el.querySelector('.stamp.u').style.opacity=m?0:Math.min(1,u)};
-  $('#calStage').addEventListener('pointerdown',e=>{if(calSt.step!=='mark')return;const c=e.target.closest('#calCard');if(!c||$('#calStage .calmarks .btn[disabled]'))return;el=c;sx=e.clientX;sy=e.clientY;on=false;id=e.pointerId});
+  const stamp=(dx,dy)=>{if(!el)return;const h=Math.abs(dx)>Math.abs(dy),o=(v)=>Math.min(1,Math.max(0,v)/100);
+    el.querySelector('.rb-stamp.r').style.opacity=h?o(dx):0;el.querySelector('.rb-stamp.l').style.opacity=h?o(-dx):0;el.querySelector('.rb-stamp.u').style.opacity=h?0:o(-dy)};
+  $('#rbStage').addEventListener('pointerdown',e=>{if(calSt.step!=='mark'||e.button>0)return;const c=e.target.closest('#rbCard');if(!c||$('#rbPanel .rb-act[disabled]'))return;el=c;sx=e.clientX;sy=e.clientY;on=false;id=e.pointerId});
   addEventListener('pointermove',e=>{if(!el||e.pointerId!==id)return;const dx=e.clientX-sx,dy=e.clientY-sy;
     if(!on&&Math.hypot(dx,dy)>12){on=true;el.classList.add('drag');try{el.setPointerCapture(id)}catch(_){}}
-    if(on){el.style.transform=`translate(${dx}px,${Math.min(dy,30)}px) rotate(${dx/20}deg)`;stamp(dx,dy)}});
+    if(on){el.style.transform=`translate(${dx}px,${dy}px) rotate(${dx/18}deg)`;stamp(dx,dy)}});
   const end=e=>{if(!el||e.pointerId!==id)return;const c=el,dx=e.clientX-sx,dy=e.clientY-sy;el=null;c.classList.remove('drag');if(!on)return;
-    const m=Math.abs(dx)>Math.abs(dy)?(dx>90?3:dx<-90?1:0):(dy<-90?2:0);
-    if(!m){c.style.transform='';stamp(0,0);return}
-    c.style.transform=m===3?'translate(120%,0) rotate(12deg)':m===1?'translate(-120%,0) rotate(-12deg)':'translate(0,-120%)';c.style.opacity=0;
-    // The tap that ends a swipe must not also press a button of the card
-    const kill=ev=>{ev.stopPropagation();ev.preventDefault()};addEventListener('click',kill,{capture:true,once:true});setTimeout(()=>removeEventListener('click',kill,{capture:true}),400);setTimeout(()=>{if(calMark(m)===false){c.style.transform='';c.style.opacity=''}},180)};
-  addEventListener('pointerup',end);addEventListener('pointercancel',e=>{if(el&&e.pointerId===id){el.style.transform='';stamp(0,0);el.classList.remove('drag');el=null}});
+    const kill=ev=>{ev.stopPropagation();ev.preventDefault()};addEventListener('click',kill,{capture:true,once:true});setTimeout(()=>removeEventListener('click',kill,{capture:true}),400);
+    const m=Math.abs(dx)>Math.abs(dy)?(dx>100?3:dx<-100?1:0):(dy<-100?2:0);
+    if(!m){c.style.transform='';$$('#rbCard .rb-stamp').forEach(s=>s.style.opacity=0);return}
+    rbFly(m)};
+  addEventListener('pointerup',end);addEventListener('pointercancel',e=>{if(el&&e.pointerId===id){el.style.transform='';el.classList.remove('drag');$$('#rbCard .rb-stamp').forEach(s=>s.style.opacity=0);el=null}});
 })();
+// The card follows the player: its bars dance while it plays, and its bottom line shows the time.
+function rbTick(){const x=calSt.pool[calSt.i],c=$('#rbCard');if(!x||!c)return;const on=st.cur&&st.cur.uid===x.it.uid&&!audio.paused;
+  c.classList.toggle('playing',on);const b=$('#rbPlay');if(b&&b.dataset.on!==String(on)){b.dataset.on=on;b.innerHTML=on?ICON.pause:ICON.play;b.setAttribute('aria-label',on?'Pause':'Play')}
+  const t=$('#rbTime');if(t&&st.cur&&st.cur.uid===x.it.uid&&isFinite(audio.duration))t.style.width=(audio.currentTime/audio.duration*100).toFixed(1)+'%'}
+setInterval(()=>{if(!$('#cal').hidden)rbTick()},150);
 function calResults(){
   const all=Object.values(CAL).filter(c=>c.mark!=null&&c.row);
-  const cmp=all.filter(c=>c.agree!=null),ok=cmp.filter(c=>c.agree).length;
-  const per=r=>{const l=cmp.filter(c=>c.row===r);return l.length?`${Math.round(l.filter(c=>c.agree).length/l.length*100)} % of ${l.length}`:'–'};
+  if(!all.length){$('#calRes').innerHTML='<p class="note">No answers yet.</p>';return}
+  const cmp=all.filter(c=>c.agree!=null),ok=cmp.filter(c=>c.agree).length,pc=v=>Math.round(v*100);
+  const bars=(list,goal)=>`<div class="rb-bars">${list.map(([t,v,label,c])=>`<div><span>${esc(t)}</span><em>${label}</em><i class="${goal?'goal':''}" style="--v:${Math.max(0,Math.min(100,v))};--tc:${c||'var(--gold)'}"></i></div>`).join('')}</div>`;
+  let html=`<div class="rb-big"><div class="rb-ring" style="--v:${cmp.length?pc(ok/cmp.length):0}"><b>${cmp.length?pc(ok/cmp.length)+'%':'–'}</b></div><div><p class="rb-h">The page heard the kind you gave</p><p style="margin:4px 0 0">${ok} of ${cmp.length} sounds, ${all.length} answered in all.</p></div></div>`;
+  html+=`<p class="rb-h">By kind you gave</p>`+bars(TILE.map(([id,t])=>{const l=cmp.filter(c=>c.row===id);return [t,l.length?pc(l.filter(c=>c.agree).length/l.length):0,l.length?`${pc(l.filter(c=>c.agree).length/l.length)} % of ${l.length}`:'–',TC[id]]}));
   const conf={};cmp.filter(c=>!c.agree).forEach(c=>{const k=`${KIND_NAME[c.row]} heard as ${AUTO_NAME[c.auto]||c.auto}`;conf[k]=(conf[k]||0)+1});
+  const ce=Object.entries(conf).sort((a,b)=>b[1]-a[1]),cm=ce.length?ce[0][1]:1;
+  if(ce.length)html+=`<p class="rb-h">Heard wrong</p>`+bars(ce.map(([k,n])=>[k[0].toUpperCase()+k.slice(1),n/cm*100,String(n),'var(--danger)']));
+  const fits=CAL_ROWS.map(row=>{const ms=calMarks(row).map(c=>{if(row!=='ambience'||!c.kpi||!c.F)return c;
+      const A={...c.kpi,act:kp(c.F.actF,.97,.6),gentle:kp(c.F.lvl,-30,-12)},fa=ambFit(A);return {...c,kpi:A,fit:c.health!=null&&c.fit<=40&&fa>40&&c.capped?40:fa}});
+    return [row,ms,spearman(ms.map(c=>c.mark),ms.map(c=>c.fit))]});
+  html+=`<p class="rb-h">Fit score against your marks (goal 0.6)</p>`+bars(fits.map(([row,ms,rho])=>[ROWS[row],rho==null?0:(rho+1)/2*100,rho==null?`${ms.length} marked, needs 5`:`${rho.toFixed(2)}, ${ms.length} marked`,TC[row]]),true);
+  const det=fits.filter(([, ms])=>ms.length>=5).map(([row,ms])=>{const keys=[...new Set(ms.flatMap(c=>c.kpi?Object.keys(c.kpi):[]))];
+    const rows=keys.map(k=>{const l=ms.filter(c=>c.kpi&&c.kpi[k]!=null);return [k,spearman(l.map(c=>c.mark),l.map(c=>c.kpi[k])),l.length]}).filter(r=>r[1]!=null).sort((a,b)=>b[1]-a[1]);
+    return rows.length?`<details><summary>${ROWS[row]}, measure by measure</summary><table><tr><th>Measure</th><th>Agreement</th><th>Sounds</th></tr>${rows.map(([k,r,n])=>`<tr><td>${esc(QL[k]||k)}</td><td>${r.toFixed(2)}</td><td>${n}</td></tr>`).join('')}</table></details>`:''}).join('');
+  html+=det;
   const reasons={};all.forEach(c=>(c.why||[]).forEach(w=>{const k=c.row+':'+w;reasons[k]=(reasons[k]||0)+1}));
   const lbl=k=>{const [r,w]=k.split(':');const t=[...(WHY[r]||[]),...WHY.common].find(x=>x[0]===w);return (r==='none'?'Unusable':ROWS[r])+': '+(t?t[1]:w)};
-  const f=v=>v==null?'–':v.toFixed(2);
-  let html=`<div class="label">The page’s listening against your ear</div>
-    <p style="margin:4px 0 8px">${cmp.length?`It heard the kind you gave in <b>${Math.round(ok/cmp.length*100)} %</b> of ${cmp.length} sounds (music ${per('music')}, ambiance ${per('ambience')}, event ${per('events')}, unusable ${per('none')}).`:'Nothing compared yet.'}</p>
-    ${Object.keys(conf).length?`<table><tr><th>Heard wrong</th><th>Sounds</th></tr>${Object.entries(conf).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<tr><td>${esc(k)}</td><td>${n}</td></tr>`).join('')}</table>`:''}`;
-  for(const row of CAL_ROWS){
-    const ms=calMarks(row).map(c=>{if(row!=='ambience'||!c.kpi||!c.F)return c;
-      const A={...c.kpi,act:kp(c.F.actF,.97,.6),gentle:kp(c.F.lvl,-30,-12)},fa=ambFit(A);return {...c,kpi:A,fit:c.health!=null&&c.fit<=40&&fa>40&&c.capped?40:fa}});
-    if(!ms.length)continue;const rho=spearman(ms.map(c=>c.mark),ms.map(c=>c.fit));
-    const keys=[...new Set(ms.flatMap(c=>c.kpi?Object.keys(c.kpi):[]))];
-    const rows=keys.map(k=>{const l=ms.filter(c=>c.kpi&&c.kpi[k]!=null);return [k,spearman(l.map(c=>c.mark),l.map(c=>c.kpi[k])),l.length]}).filter(r=>r[1]!=null).sort((a,b)=>b[1]-a[1]);
-    html+=`<div class="label" style="margin-top:14px">Fit score against your marks, ${ROWS[row].toLowerCase()}</div>
-    <p style="margin:4px 0 8px">${ms.length} marked. Agreement: <b>${f(rho)}</b> ${rho==null?'(needs 5 marks)':rho>=.6?'(the goal of 0.6 is reached)':'(the goal is 0.6)'}.</p>
-    ${rows.length?`<details><summary>Measure by measure</summary><table><tr><th>Measure</th><th>Agreement</th><th>Sounds</th></tr>${rows.map(([k,r,n])=>`<tr><td>${esc(QL[k]||k)}</td><td>${f(r)}</td><td>${n}</td></tr>`).join('')}</table></details>`:''}`;
-  }
-  if(Object.keys(reasons).length)html+=`<div class="label" style="margin-top:14px">What was wrong</div><table><tr><th>Reason</th><th>Sounds</th></tr>${Object.entries(reasons).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<tr><td>${esc(lbl(k))}</td><td>${n}</td></tr>`).join('')}</table>`;
-  html+=`<div class="row-btns" style="margin-top:12px"><button class="btn small" type="button" id="calExport">Download my answers</button><button class="btn small danger" type="button" id="calClear">Forget all my answers</button></div>`;
-  $('#calRes').innerHTML=all.length?html:'';
+  const re=Object.entries(reasons).sort((a,b)=>b[1]-a[1]),rm=re.length?re[0][1]:1;
+  if(re.length)html+=`<p class="rb-h">What was wrong</p>`+bars(re.map(([k,n])=>[lbl(k),n/rm*100,String(n),TC[k.split(':')[0]]]));
+  html+=`<div class="row-btns"><button class="btn small" type="button" id="calExport">Download my answers</button><button class="btn small danger" type="button" id="calClear">Forget all my answers</button></div>`;
+  $('#calRes').innerHTML=html;
 }
-function openCal(){$('#cal').hidden=false;document.body.style.overflow='hidden';calKinds();calShow()}
-function closeCal(){$('#cal').hidden=true;$('#calWhy').hidden=true;document.body.style.overflow='';audio.pause();if(location.hash==='#rate')try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
-$('#calClose').innerHTML=ICON.close;$('#calClose').addEventListener('click',closeCal);
-$('#calKinds').addEventListener('click',e=>{if(e.target.closest('#calGo'))calStart()});
-$('#calStage').addEventListener('click',e=>{const k=e.target.closest('[data-k]');if(k)return calKind(k.dataset.k);const m=e.target.closest('[data-m]');if(m)calMark(+m.dataset.m)});
+function openCal(){$('#cal').hidden=false;document.body.style.overflow='hidden';calKinds();calShow(true)}
+function closeCal(){$('#cal').hidden=true;$('#calWhy').hidden=true;$('#rbStats').hidden=true;document.body.style.overflow='';audio.pause();if(location.hash==='#rate')try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+$('#calClose').innerHTML=ICON.close;$('#rbStatsX').innerHTML=ICON.close;$('#calClose').addEventListener('click',closeCal);
+$('#rbStatsBtn').addEventListener('click',()=>{calResults();$('#rbStats').hidden=false});$('#rbStatsX').addEventListener('click',()=>{$('#rbStats').hidden=true});
+$('#rbStats').addEventListener('click',e=>{if(e.target===$('#rbStats'))$('#rbStats').hidden=true});
+$('#cal').addEventListener('click',e=>{
+  if(e.target.closest('#calGo'))return calStart();
+  if(e.target.closest('#rbPlay')){const x=calSt.pool[calSt.i];if(x)play(x.it);setTimeout(rbTick,60);return}
+  const k=e.target.closest('#rbPanel [data-k]');if(k)return calKind(k.dataset.k);
+  const m=e.target.closest('#rbPanel [data-m]');if(m&&!m.disabled)rbFly(+m.dataset.m)});
 $('#calRes').addEventListener('click',e=>{
   if(e.target.closest('#calExport'))saveBlob(new Blob([JSON.stringify(CAL,null,1)],{type:'application/json'}),`${today()}_sound_finder_marks.json`);
   if(e.target.closest('#calClear')&&confirm('Forget all your answers?')){for(const k of Object.keys(CAL))delete CAL[k];store.set('calib',CAL);calKinds();calResults()}});
 document.addEventListener('keydown',e=>{if($('#cal').hidden||(e.target.closest&&e.target.closest('input,select,textarea')))return;
-  if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!$('#calWhy').hidden){$('#calWhy').hidden=true;return}closeCal();return}
-  if(!$('#calWhy').hidden||!calSt.pool[calSt.i])return;
+  if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!$('#rbStats').hidden){$('#rbStats').hidden=true;return}if(!$('#calWhy').hidden){$('#calWhy').hidden=true;return}closeCal();return}
+  if(!$('#calWhy').hidden){const b=$$('#calWhyL [data-w]')[e.key.toUpperCase().charCodeAt(0)-65];if(e.key.length===1&&b){e.preventDefault();b.click()}else if(e.key==='Enter'&&!$('#calWhyOk').disabled){e.preventDefault();$('#calWhyOk').click()}return}
+  if(!$('#rbStats').hidden||!calSt.pool[calSt.i])return;
+  if(e.key===' '){e.preventDefault();e.stopImmediatePropagation();play(calSt.pool[calSt.i].it);return}
   const k=calSt.step==='kind'?{'1':'music','2':'ambience','3':'events','4':'none'}[e.key]:null,m=calSt.step==='mark'?{ArrowRight:3,ArrowUp:2,ArrowLeft:1}[e.key]:null;
-  if(k){e.preventDefault();e.stopImmediatePropagation();calKind(k)}else if(m){e.preventDefault();e.stopImmediatePropagation();calMark(m)}},true);
-// While rating, a sound heard late updates the note under it.
-function calHeard(it){const x=calSt.pool[calSt.i];if(!$('#cal').hidden&&x&&x.it===it&&$('#calWhy').hidden)calShow()}
+  if(k){e.preventDefault();e.stopImmediatePropagation();calKind(k)}else if(m){e.preventDefault();e.stopImmediatePropagation();rbFly(m)}},true);
+// While rating, a sound heard late updates the card (the poll, and the marks open).
+function calHeard(it){const x=calSt.pool[calSt.i];if($('#cal').hidden||!x||x.it!==it||!$('#calWhy').hidden||calSt.busy)return;
+  if(calSt.step==='mark')calShow()}
 /* ---------- Two pages: Search and kits / Other libraries (tabs under the bar, #libraries) ----------
    Other libraries cannot feed the pack, so the cart button is greyed there and says why. */
 function setPage(v,push){
