@@ -1,0 +1,17 @@
+{
+  "name": "Troubadour Sound finder",
+  "short_name": "Sound finder",
+  "description": "Find free sounds for your table, gather kits and export sound packs for Troubadour.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0F0F13",
+  "theme_color": "#15151B",
+  "icons": [
+    { "src": "icons/261130_sound_finder_icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icons/261130_sound_finder_192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/261130_sound_finder_512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/261130_sound_finder_maskable_512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

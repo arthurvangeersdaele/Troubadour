@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Troubadour Sound finder: the Troubadour mark darkened, as Ballade and Map; a lens of Or ambré over it shows
+       the bars in their true colours, the sounds found. -->
+  <defs>
+    <clipPath id="lens"><circle cx="500" cy="470" r="196"/></clipPath>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="22"/></filter>
+  </defs>
+  <rect width="1024" height="1024" rx="256" fill="#0A0A0D"/>
+  <g>
+    <rect x="224" y="416" width="128" height="320" rx="64" fill="#5C4627"/>
+    <rect x="448" y="256" width="128" height="512" rx="64" fill="#244E49"/>
+    <rect x="672" y="352" width="128" height="384" rx="64" fill="#5C302D"/>
+  </g>
+  <g clip-path="url(#lens)">
+    <circle cx="500" cy="470" r="196" fill="#15151B"/>
+    <rect x="224" y="416" width="128" height="320" rx="64" fill="#F9AD0A"/>
+    <rect x="448" y="256" width="128" height="512" rx="64" fill="#4FB3A5"/>
+    <rect x="672" y="352" width="128" height="384" rx="64" fill="#E06A63"/>
+  </g>
+  <g fill="none" stroke-linecap="round">
+    <g stroke="#FFC23A" opacity=".75" filter="url(#glow)">
+      <circle cx="500" cy="470" r="214" stroke-width="44"/>
+      <path d="M656 626 816 786" stroke-width="80"/>
+    </g>
+    <circle cx="500" cy="470" r="214" stroke="#FFC845" stroke-width="36"/>
+    <path d="M660 630 810 780" stroke="#FFC845" stroke-width="72"/>
+    <path d="M672 642 798 768" stroke="#FFDE8A" stroke-width="18" opacity=".7"/>
+  </g>
+</svg>

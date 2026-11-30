@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en" data-theme="obsidian" data-mode="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Install the Sound finder</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#15151B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sound finder">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="../261130_sound_finder.webmanifest">
+<link rel="icon" type="image/svg+xml" href="../icons/261130_sound_finder_icon.svg">
+<link rel="apple-touch-icon" href="../icons/261130_sound_finder_180.png">
+<link rel="stylesheet" href="../../shared/fonts.css">
+<link rel="stylesheet" href="../../shared/tokens.css">
+<link rel="stylesheet" href="../../shared/components.css">
+<link rel="stylesheet" href="../../play/style.css">
+<link rel="stylesheet" href="../../shared/install.css">
+<script src="../../themes.js"></script>
+<script>
+  /* The Sound finder's install page. iPhone or iPad in a browser: the Home Screen guide shared by every Troubadour
+     web app. Android and computers: the browser installs it in one tap when it can, else the steps; a computer also
+     gets a QR code to open this page on a phone. Already installed: say so. */
+  (function () {
+    var root = document.documentElement, ua = navigator.userAgent;
+    var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    var standalone = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    var android = /Android/.test(ua);
+    window.TROUBADOUR_DEVICE = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'iPad' : 'iPhone';
+    root.classList.add(standalone ? 'mode-done' : ios ? 'mode-install' : android ? 'mode-android' : 'mode-pc');
+  })();
+</script>
+<style>
+html.mode-android .gate-android, html.mode-pc .gate-pc, html.mode-done .gate-done { display: flex; }
+.gate-card .gate-icon { border-radius: 22.5%; }
+.sf-steps { text-align: left; display: grid; gap: 10px; margin: 0 0 18px; padding: 0; list-style: none; counter-reset: s; }
+.sf-steps li { counter-increment: s; display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start; color: var(--text); font-size: 16px; line-height: 1.4; }
+.sf-steps li::before { content: counter(s); width: 30px; height: 30px; border-radius: 50%; background: var(--card); border: 1px solid var(--line); display: grid; place-items: center; font-weight: 700; color: var(--accent); }
+.sf-qr { background: #fff; border-radius: 14px; padding: 14px; width: 200px; height: 200px; margin: 4px auto 10px; }
+.sf-qr svg { width: 100%; height: 100%; display: block; }
+.sf-or { color: var(--muted); font-size: 14px; margin: 18px 0 8px; }
+.gate-card .btn.primary { width: 100%; justify-content: center; }
+.gate-card .btn[hidden] { display: none; }
+</style>
+</head>
+<body>
+
+<!-- ============ Android, in a browser ============ -->
+<main class="gate gate-android">
+  <div class="gate-card">
+    <img class="gate-icon" src="../icons/261130_sound_finder_180.png" alt="" width="84" height="84">
+    <p class="kicker">Troubadour Sound finder</p>
+    <h1>Install the Sound finder</h1>
+    <p>It becomes an app on your phone: full screen, with its own icon, your pack kept on the device.</p>
+    <button class="btn primary" type="button" data-install hidden>Install now</button>
+    <div data-steps>
+      <ol class="sf-steps">
+        <li><span>Open the browser menu: the three dots at the top right in Chrome.</span></li>
+        <li><span>Tap <b>Install app</b> (or <b>Add to Home screen</b>).</span></li>
+        <li><span>Tap <b>Install</b>, then open the Sound finder from its icon.</span></li>
+      </ol>
+    </div>
+    <a class="back-link" href="../">Back to the Sound finder</a>
+  </div>
+</main>
+
+<!-- ============ Computer ============ -->
+<main class="gate gate-pc">
+  <div class="gate-card">
+    <img class="gate-icon" src="../icons/261130_sound_finder_180.png" alt="" width="84" height="84">
+    <p class="kicker">Troubadour Sound finder</p>
+    <h1>Install the Sound finder</h1>
+    <p>Scan with the phone or tablet you prepare your games on. The page that opens shows the steps for it.</p>
+    <div class="sf-qr" id="sf-qr" aria-label="QR code of this page"></div>
+    <p class="sf-or">Or on this computer</p>
+    <button class="btn primary" type="button" data-install hidden>Install on this computer</button>
+    <p class="small" data-steps style="color:var(--muted);font-size:15px">In Chrome or Edge, use the install icon at the right of the address bar, or the menu: <b>Install page as app</b>.</p>
+    <a class="back-link" href="../">Back to the Sound finder</a>
+  </div>
+</main>
+
+<!-- ============ Already installed ============ -->
+<main class="gate gate-done">
+  <div class="gate-card">
+    <img class="gate-icon" src="../icons/261130_sound_finder_180.png" alt="" width="84" height="84">
+    <p class="kicker">Troubadour Sound finder</p>
+    <h1>It is installed</h1>
+    <p>You are in the app. Your pack and your marks stay on this device.</p>
+    <a class="btn primary" href="../">Open the Sound finder</a>
+  </div>
+</main>
+
+<!-- ============ iPhone or iPad, in a browser: the guide of every Troubadour web app ============ -->
+<main class="gate gate-install">
+  <div class="gate-card inst">
+    <div class="inst-hero">
+      <img class="gate-icon" src="../icons/261130_sound_finder_180.png" alt="" width="72" height="72">
+      <div>
+        <p class="kicker">Sound finder</p>
+        <h1>Add this page to your Home Screen</h1>
+      </div>
+    </div>
+    <p class="inst-key"><b>This page is the app.</b> Add it to your Home Screen: it becomes the Sound finder icon, your pack and marks stay on the device, and it opens full screen.</p>
+
+    <div class="inst-inapp" id="inst-inapp" hidden>
+      <p><b>First, open this page in Safari.</b> The browser you are in cannot add apps to the Home Screen.</p>
+      <p class="muted small">Tap its menu and choose <b>Open in Safari</b> (or <b>Open in browser</b>), or copy the link and paste it in Safari.</p>
+      <button class="btn primary" type="button" id="inst-copy">Copy the link</button>
+    </div>
+
+    <ol class="isteps" id="isteps">
+      <li>
+        <div class="mock m-bar" id="m-bar" aria-hidden="true">
+          <i class="m-dot"></i><span class="m-url">arthurvangeersdaele.github.io</span><i class="m-btn" id="m-btn"></i>
+        </div>
+        <div class="itxt"><b id="step1-title">Tap Share</b><span id="step1-text"></span></div>
+      </li>
+      <li>
+        <div class="mock m-sheet" aria-hidden="true">
+          <span>Copy</span><span>Add to Reading List</span><span class="hl"><i class="m-plus"></i>Add to Home Screen</span>
+        </div>
+        <div class="itxt"><b>Tap Add to Home Screen</b><span>Scroll down the list if needed.</span></div>
+      </li>
+      <li>
+        <div class="mock m-add" aria-hidden="true">
+          <span class="m-top"><i>Cancel</i><em>Add</em></span>
+          <span class="m-name"><img src="../icons/261130_sound_finder_180.png" alt="">Sound finder</span>
+          <span class="m-toggle">Open as Web App<i></i></span>
+        </div>
+        <div class="itxt"><b>Tap Add</b><span>If you see <b>Open as Web App</b>, keep it on.</span></div>
+      </li>
+      <li>
+        <div class="mock m-home" aria-hidden="true">
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><img src="../icons/261130_sound_finder_180.png" alt="">
+        </div>
+        <div class="itxt"><b>Open it from the Sound finder icon</b><span>Close the browser and open the Sound finder from your Home Screen.</span></div>
+      </li>
+    </ol>
+    <p class="muted small">Only once: iOS lets an app be added from a page through these steps only.</p>
+    <a class="back-link" href="../">Back to the Sound finder</a>
+  </div>
+  <div class="to-share" id="to-share" aria-hidden="true"><span id="to-share-label">Share</span><i></i></div>
+</main>
+
+<script>
+  (function () {
+    var deferred = null, btns = [].slice.call(document.querySelectorAll('[data-install]'));
+    addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault(); deferred = e;
+      btns.forEach(function (b) { b.hidden = false; });
+      [].forEach.call(document.querySelectorAll('[data-steps]'), function (s) { s.hidden = true; });
+    });
+    btns.forEach(function (b) { b.addEventListener('click', function () {
+      if (!deferred) return;
+      deferred.prompt();
+      deferred.userChoice.then(function (r) { if (r.outcome === 'accepted') location.href = '../'; deferred = null; });
+    }); });
+    addEventListener('appinstalled', function () { document.documentElement.className = document.documentElement.className.replace(/mode-\w+/g, '') + ' mode-done'; });
+    if (document.documentElement.classList.contains('mode-pc')) {
+      var s = document.createElement('script');
+      s.src = '../../vendor/qrcode-generator-1.4.4.js';
+      s.onload = function () { var q = qrcode(0, 'M'); q.addData(location.href.split('#')[0]); q.make(); document.getElementById('sf-qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); };
+      document.head.appendChild(s);
+    }
+  })();
+</script>
+<script src="../../shared/install.js"></script>
+</body>
+</html>
