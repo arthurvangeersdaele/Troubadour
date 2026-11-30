@@ -1923,15 +1923,22 @@ async function layerOn(sl,on){
   try{await startVoice(v,sl.vol)}catch(e){if(sl.v===v){sl.on=false;sl.v=null;sl.loading=false;renderKit()}}
   if(old)stopVoice(old);   // Another while playing: the old pick fades out as the new one fades in
 }
-function stopMix(sec){if(!st.kit)return;st.kit.slots.forEach(s=>{stopVoice(s.v,sec);s.v=null;s.on=false})}
+/* Events playing, every hit of every pad (a pad hit many times plays many times): all stop with the mix, so on a
+   change of kit too. A hit still loading is dropped. */
+const EVT=new Set();let evGen=0;
+function stopEvents(sec=.4){evGen++;EVT.forEach(v=>stopVoice(v,sec));EVT.clear();
+  document.querySelectorAll('#kitBody .pad.on,#kitBody .pad.loading').forEach(p=>{p.classList.remove('on','loading');const s=p.querySelector('.ldr');s&&s.remove()})}
+function stopMix(sec){stopEvents();if(!st.kit)return;st.kit.slots.forEach(s=>{stopVoice(s.v,sec);s.v=null;s.on=false})}
 async function hitPad(sl,el){
   const it=curOf(sl);if(!it)return;
   const pad=()=>$(`#kitBody .pad[data-i="${el&&el.dataset.i}"]`);
   const off=()=>{const p=pad();if(p){p.classList.remove('on','loading');const s=p.querySelector('.ldr');s&&s.remove()}};
   {const p=pad();if(p&&!p.querySelector('.ldr')){p.classList.add('loading');p.querySelector('.padhit').insertAdjacentHTML('beforeend','<span class="ldr" aria-hidden="true"></span>')}}
+  const gen=evGen;
   try{await ensure(it)}catch(e){off();cantPlay(it,e.message);return}
-  const v=makeVoice(it,false,()=>{off();cantPlay(it,null,null,v.el)});el&&el.classList.add('on');
-  v.el.addEventListener('ended',()=>{off();stopVoice(v,0)});
+  if(gen!==evGen){off();return}
+  const v=makeVoice(it,false,()=>{EVT.delete(v);off();cantPlay(it,null,null,v.el)});el&&el.classList.add('on');EVT.add(v);
+  v.el.addEventListener('ended',()=>{EVT.delete(v);off();stopVoice(v,0)});
   v.el.addEventListener('playing',()=>{const p=pad();if(p){p.classList.remove('loading');const s=p.querySelector('.ldr');s&&s.remove()}},{once:true});
   // An event fires at once: no fade in.
   startVoice(v,1,.01).catch(off);
