@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Sound finder">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script>try{if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('standalone')}catch(e){}</script>
+<script>try{if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches)document.documentElement.classList.add('standalone')}catch(e){}</script>
 <link rel="stylesheet" href="../shared/fonts.css">
 <script>try { if (localStorage.getItem('troubadour.lettering') === 'runes') document.documentElement.dataset.letter = 'runes'; } catch (e) {}</script>
 <style>
@@ -35,7 +35,7 @@
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.35 var(--font-ui);overflow-x:clip;padding-bottom:130px}
 h1,h2,h3,.serif{font-family:var(--font-title);font-weight:700;letter-spacing:.4px}
 a{color:var(--accent)}
-.top{height:56px;display:flex;align-items:center;gap:10px;padding:0 130px 0 max(12px,env(safe-area-inset-left));background:var(--bar);border-bottom:1px solid var(--line)}
+.top{height:calc(56px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px;padding:env(safe-area-inset-top) 130px 0 max(12px,env(safe-area-inset-left));background:var(--bar);border-bottom:1px solid var(--line)}
 .top .logo{font:700 24px/1 var(--font-title);letter-spacing:.4px}
 .top .sub{color:var(--muted);font-size:13px}
 /* Install now: the same link as in the bars of the Troubadour apps (accent, 15 px, 600); gone once installed. */
@@ -87,7 +87,12 @@ html.standalone .top a.install{display:none}
 .search{border-bottom:1px solid var(--line)}
 form.sf{display:flex;gap:8px;flex-wrap:wrap;max-width:1240px}
 input[type=search],input[type=text],input[type=password],input.t{height:48px;font:inherit;font-size:16px;padding:0 14px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:9px;outline:0}
-form.sf input{flex:1 1 260px}
+form.sf input{flex:1 1 200px;min-width:0}
+form.sf .btn{height:48px}
+.ftog[aria-expanded="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.fcnt{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--accent);color:var(--on-z);font-size:12px;display:inline-grid;place-items:center;font-variant-numeric:tabular-nums}
+.fcnt[hidden]{display:none}
+.fpanel[hidden]{display:none}
 input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:0}
 textarea{font:inherit;font-size:16px;padding:10px 14px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:9px;resize:vertical;min-height:60px;width:100%}
 .btn{height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font:600 16px var(--font-ui);cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap;transition:border-color .15s}
@@ -222,7 +227,8 @@ dialog h2{margin:0;font-size:26px;line-height:1.1}
 .cut-status{color:var(--muted);font-size:14px;min-height:20px;margin-top:10px}
 .dlg-btns{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:14px}
 /* Other libraries: sites that only let a person download by hand. Open, download, then add the file. */
-.views{position:sticky;top:0;z-index:6;background:var(--bar);border-bottom:1px solid var(--line);padding:8px 130px 8px max(4vw,16px,env(safe-area-inset-left))}
+.views::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:var(--bar);z-index:6}
+.views{position:sticky;top:env(safe-area-inset-top);z-index:6;background:var(--bar);border-bottom:1px solid var(--line);padding:8px 130px 8px max(4vw,16px,env(safe-area-inset-left))}
 .seg{display:inline-flex;gap:3px;padding:3px;background:var(--card);border:1px solid var(--line);border-radius:10px;max-width:100%}
 .seg button{height:34px;padding:0 14px;border:0;border-radius:7px;background:transparent;color:var(--muted);font:600 15px var(--font-ui);cursor:pointer;white-space:nowrap}
 .seg button[aria-selected="true"]{background:var(--text);color:var(--bg)}
@@ -306,6 +312,12 @@ em.ext{font-style:italic}
 .spin{width:16px;height:16px;flex:none;border-radius:50%;border:2px solid var(--line);border-top-color:var(--gold);animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .none{border-style:dashed;color:var(--muted)}
+.layer.sw,.pad.sw{touch-action:pan-y;transition:transform .25s ease-out,opacity .2s;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.sw.swiping{transition:none}
+.sw.arm{box-shadow:inset 0 0 0 1px var(--danger);border-color:var(--danger)}
+.sw.gone{opacity:0;transform:translateX(-110%)}
+.ksec .kmore{margin-left:auto;width:30px;height:30px}
+.khelp{margin:12px 0 0;color:var(--muted);font-size:13px}
 .kdropped{margin-top:14px;font-size:14px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .kdropped button{height:30px;padding:0 10px;border-radius:9px;border:1px dashed var(--line);background:transparent;color:var(--muted);font:inherit;font-size:13px;cursor:pointer}
 .kdropped button:hover{color:var(--text);border-color:var(--muted)}
@@ -315,7 +327,7 @@ em.ext{font-style:italic}
 .knav small{display:block;color:var(--muted);font-weight:500;font-size:12px}
 /* The pack works like an online shop's cart: a sticky button top right with its count, a pop when a sound
    goes in, a drawer with the items, their kind, a summary and one checkout action (Export). */
-.cartbtn{position:fixed;top:max(8px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:7;height:40px;padding:0 12px 0 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font:600 15px var(--font-ui);display:inline-flex;align-items:center;gap:8px;cursor:pointer;box-shadow:0 6px 18px var(--shadow);transition:border-color .15s,right .3s ease-out}
+.cartbtn{position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:max(12px,env(safe-area-inset-right));z-index:7;height:40px;padding:0 12px 0 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font:600 15px var(--font-ui);display:inline-flex;align-items:center;gap:8px;cursor:pointer;box-shadow:0 6px 18px var(--shadow);transition:border-color .15s,right .3s ease-out}
 .cartbtn:hover{border-color:var(--muted)}
 .cartbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .cartbtn svg.i{width:20px;height:20px}
@@ -331,12 +343,15 @@ em.ext{font-style:italic}
 @keyframes glow{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 0%,transparent),0 6px 18px var(--shadow);border-color:var(--line)}25%{box-shadow:0 0 14px 2px color-mix(in srgb,var(--accent) 55%,transparent),0 6px 18px var(--shadow);border-color:var(--accent)}100%{box-shadow:0 0 0 0 transparent,0 6px 18px var(--shadow);border-color:var(--line)}}
 body.cart-open .cartbtn{visibility:hidden}
 @media(min-width:900px){body.kit-open .cartbtn{right:calc(min(500px,100vw) + 12px)}}
-.cartpop{position:fixed;top:calc(max(8px,env(safe-area-inset-top)) + 48px);right:max(12px,env(safe-area-inset-right));z-index:7;width:min(320px,calc(100vw - 24px));background:var(--bar);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px var(--shadow);padding:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .2s,transform .2s}
+.cartpop{position:fixed;top:calc(env(safe-area-inset-top) + 56px);right:max(12px,env(safe-area-inset-right));z-index:7;width:min(320px,calc(100vw - 24px));background:var(--bar);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px var(--shadow);padding:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .2s,transform .2s}
 .cartpop.show{opacity:1;transform:none;pointer-events:auto}
 .cartpop b{display:flex;gap:6px;align-items:center;color:var(--text)}
 .cartpop b svg{color:var(--amb)}
 .cartpop span{grid-column:1;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cartpop .btn{grid-column:2;grid-row:1/3}
+.cartpop.warn{border-color:color-mix(in srgb,var(--evt) 45%,var(--line))}
+.cartpop.warn b{color:var(--text)}
+body.page-libs .cartpop.warn{display:grid}
 @media(min-width:900px){body.kit-open .cartpop{right:calc(min(500px,100vw) + 12px)}}
 .cart{z-index:9}
 #cartScrim{z-index:8}
@@ -430,9 +445,11 @@ body.cart-open .cartbtn{visibility:hidden}
 <section class="band search v-search">
   <form class="sf" id="f">
     <input type="search" id="q" placeholder="rain, tavern, sword, wolf… (French works too)" autocomplete="off" aria-label="Search" required>
-    <button class="btn primary" type="submit">Search</button>
+    <button class="btn ftog" type="button" id="fTog" aria-expanded="false" aria-controls="fPanel"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span class="hide-s">Filters</span><span class="fcnt" id="fCnt" hidden></span></button>
+    <button class="btn primary" type="submit" aria-label="Search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="hide-s">Search</span></button>
   </form>
   <div class="hist" id="hist"></div>
+  <div class="fpanel" id="fPanel" hidden>
   <div class="label">Libraries</div>
   <div class="srcs" id="srcs"></div>
   <div class="label">Filters</div>
@@ -483,6 +500,7 @@ body.cart-open .cartbtn{visibility:hidden}
     <summary>API keys (optional, free)</summary>
     <div class="keys" id="keys"></div>
   </details>
+  </div>
 </section>
 
 <main>
@@ -648,6 +666,12 @@ const now=()=>new Date().toISOString().replace(/\.\d+Z$/,'Z');
 const today=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${String(d.getFullYear()).slice(2)}${p(d.getMonth()+1)}${p(d.getDate())}`};
 const slug=(s,fb='sound')=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,48)||fb;
 const uuid=()=>crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16)});
+/* A sound that cannot play here: a notice with a way out, its original page (toasts carry no buttons, charter 6.7). */
+function cantPlay(it,why){
+  const p=$('#cartPop');
+  p.innerHTML=`<b>This sound cannot play here</b><span>${esc(why||'Its library does not let other sites play it.')}</span>${it&&it.page?`<a class="btn small" href="${esc(it.page)}" target="_blank" rel="noopener">${ICON.ext}Open its page</a>`:''}`;
+  p.classList.add('show','warn');clearTimeout(popT);popT=setTimeout(()=>p.classList.remove('show','warn'),7000);
+}
 function toast(m,ms=2800){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),ms)}
 function saveBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 async function copy(text){try{await navigator.clipboard.writeText(text);return true}catch(e){const t=document.createElement('textarea');t.value=text;document.body.append(t);t.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}t.remove();return ok}}
@@ -1123,6 +1147,19 @@ const KITS=[
   {id:'market',title:'The desert market',x:955,y:302,desc:'Heat, haggling and camels.',slots:[['music','middle eastern music'],['ambience','market crowd'],['ambience','desert wind'],['events','camel'],['events','coins'],['events','cloth flap'],['events','bell chime']]},
   {id:'ship',title:'The starship',x:1090,y:168,desc:'Engines, alarms and a long way from home.',slots:[['music','sci-fi ambient music'],['ambience','spaceship engine hum'],['ambience','computer room ambience'],['events','laser'],['events','sci-fi door'],['events','alarm'],['events','robot beep']]}
 ];
+// More words for each place: the small + of a kit's section adds the next one as a new slot.
+const KIT_MORE={
+  tavern:{music:['celtic folk music','lute music'],ambience:['tavern kitchen','rain on window'],events:['glass break','chair scrape','bar fight punch','cheering crowd','bell ring']},
+  forest:{music:['mysterious ambient music','fantasy forest music'],ambience:['night crickets','creek stream'],events:['footsteps leaves','bird flutter','growl','twig crack','bat wings']},
+  dungeon:{music:['horror ambient music','dark drone'],ambience:['underground cave','sewer water'],events:['metal door slam','rat squeak','skeleton bones','key lock','trap mechanism']},
+  harbor:{music:['pirate music','sea adventure music'],ambience:['ship deck wind','port crowd'],events:['wood creak ship','splash water','sail flap','whistle','foghorn']},
+  castle:{music:['harpsichord music','medieval fanfare music'],ambience:['throne room','castle courtyard'],events:['crowd applause','goblet clink','heavy door close','torch crackle','gate portcullis']},
+  battle:{music:['war drums music','heroic orchestral music'],ambience:['distant battle','burning fire'],events:['shield hit','explosion','horse neigh','bow string','death scream']},
+  crypt:{music:['creepy music','ghostly choir'],ambience:['crypt wind howl','eerie drone'],events:['ghost whisper','coffin creak','bones rattle','candle blow out','door slam']},
+  peak:{music:['mountain epic music','nordic music'],ambience:['mountain wind','blizzard'],events:['thunder','rockfall','eagle cry','avalanche','ice crack']},
+  market:{music:['arabic music','oud music'],ambience:['bazaar crowd','desert wind'],events:['camel','coins','fabric rustle','sword unsheathe','bell chime']},
+  ship:{music:['space ambient music','synth music'],ambience:['spaceship engine hum','computer room'],events:['alarm beep','airlock','laser','robot voice','sliding door']}
+};
 const ROWS={music:'Music',ambience:'Ambiances',events:'Events',soundbox:'Soundbox',off:'Left out'};
 const WANT={music:'mus',ambience:'amb',events:'sfx'};
 /* Places on a wide screen, and on a phone (a honeycomb of three columns, so each place is a real target). */
@@ -1215,7 +1252,7 @@ function added(title,n){
   const p=$('#cartPop');
   const head=n===-1?'Pack exported':n===0?'Export paused':n>1?`${n} sounds added`:'Added to your pack';
   p.innerHTML=`<b>${n===0?'':ICON.check}${head}</b><span>${esc(title)}</span><button class="btn small" type="button" data-open-cart>View pack</button>`;
-  p.classList.add('show');clearTimeout(popT);popT=setTimeout(()=>p.classList.remove('show'),3200);
+  p.classList.remove('warn');p.classList.add('show');clearTimeout(popT);popT=setTimeout(()=>p.classList.remove('show'),3200);
 }
 const cartOpen=()=>$('#cart').classList.contains('open');
 function openCart(){
@@ -1354,7 +1391,12 @@ function render(){
   $('#anaAll').hidden=!vis.length;
   const list=$('#list');
   if(!vis.length){list.innerHTML=`<div class="empty">${st.q?'No free sound found with these filters. Try another word, or widen the filters.':'Search a word, or pick a place on the map. Shortcuts: <kbd>/</kbd> to search, <kbd>space</kbd> to play or pause.'}</div>`;return}
+  // Results redraw as libraries answer: the focus stays on the same button of the same sound.
+  const fa=document.activeElement,fc=fa&&fa.closest&&fa.closest('#list .card'),fk=fc&&[fc.dataset.u,fa.dataset.a];
   list.innerHTML=vis.map(i=>card(i)).join('');
+  if(fk){const c=list.querySelector(`.card[data-u="${CSS.escape(fk[0])}"]`),b=c&&(c.querySelector(`[data-a="${fk[1]}"]`)||c.querySelector('.pb.play'));b&&b.focus({preventScroll:true})}
+  // After a search, the first result takes the focus (keyboard and screen readers land on it, the phone keyboard closes).
+  if(st.focusFirst){const pb=list.querySelector('.card .pb.play');if(pb){st.focusFirst=false;pb.focus({preventScroll:true});pb.closest('.card').scrollIntoView({block:'center',behavior:'smooth'})}}
   if($('#auto').checked)queueAnalyse(vis.filter(i=>!i.type).slice(0,40));
 }
 function renderStatus(){
@@ -1438,7 +1480,7 @@ function kitHeard(it){
     if(!sl.userVol&&it.an.F&&isFinite(it.an.F.lvl)){
       const second=sl.row==='ambience'&&kit.slots.findIndex(o=>o.row==='ambience'&&!o.drop)!==i;
       const g=Math.pow(10,(LEVEL[sl.row]-(second?3:0)-it.an.F.lvl)/20)*(sl.row==='music'?.8:1);
-      sl.vol=Math.max(.12,Math.min(1,g));if(sl.el)sl.el.volume=Math.min(1,sl.vol*$('#vol').value/100);ch=true}
+      sl.vol=Math.max(.12,Math.min(1,g));if(sl.v)setLevel(sl.v,sl.vol,FADE);ch=true}
   });
   if(ch)renderKit();
 }
@@ -1468,11 +1510,13 @@ async function openKit(id,fromHash){
   const k=KITS.find(x=>x.id===id);if(!k)return;
   if(st.kit&&st.kit.k.id===id){showKit();return}
   stopMix();markKit(id);
-  const kit={k,added:0,slots:k.slots.map(([row,q])=>({row,q,cands:[],pick:0,state:'run',drop:false,vol:row==='music'?.5:.8,el:null,on:false}))};
+  const kit={k,added:0,slots:k.slots.map(([row,q])=>newSlot(row,q))};
   st.kit=kit;kitStat('opened');kitStat('slots',kit.slots.length);$('#kitDone').hidden=true;$('#kitBody').scrollTop=0;renderKit();showKit();
   if(!fromHash)try{history.replaceState(null,'','#kit-'+id)}catch(e){}
+  await Promise.all(kit.slots.map(sl=>fillSlot(kit,sl)));
+}
+async function fillSlot(kit,sl){
   const inSt=new Set(favs.map(f=>f.uid));
-  await Promise.all(kit.slots.map(async sl=>{
     const seen=new Set(),all=[];
     await Promise.all(kitLibs(sl.row).map(async s=>{try{const r=await SRC[s].search({raw:sl.q,en:''},1,keyOf(s));mergeInto(all,seen,r.items,s)}catch(e){}}));
     if(st.kit!==kit)return;
@@ -1484,27 +1528,28 @@ async function openKit(id,fromHash){
     // Listen to the three best different recordings and keep the one with the best Table fit (doc 261129_sound_quality_kpis).
     const tk=new Set();sl.trial=[];for(const c of l.slice(p)){const k=recKey(c);if(used.has(k)||tk.has(k))continue;tk.add(k);sl.trial.push(c);if(sl.trial.length===3)break}
     renderKit();queueAnalyse(sl.trial);
-  }));
 }
+const newSlot=(row,q)=>({row,q,cands:[],pick:0,state:'run',drop:false,vol:row==='music'?.5:.8,v:null,on:false});
+function moreWord(kit,row){const used=new Set(kit.slots.map(s=>s.q));return ((KIT_MORE[kit.k.id]||{})[row]||[]).find(w=>!used.has(w))}
+
 function slotHtml(sl,i){
   const row=sl.row,q=esc(sl.q),cur=sl.state==='ok'&&curOf(sl),n=pickList(sl).length,pos=n?((sl.pick%n)+n)%n+1:0;
   const libs=kitLibs(row).map(k=>SRC[k].name).join(', ');
   const lic=cur&&`${esc(normLic(cur.lic))}${recOk(cur.lic)?'':', table only'}`;
   if(row==='events'){
     if(sl.state==='run')return `<div class="pad wait"><span class="spin"></span><span>Looking for “${q}”</span></div>`;
-    if(!cur)return `<div class="pad none" data-i="${i}"><div class="padhit" style="cursor:default"><b>Nothing for “${q}”</b><span>${$('#kitStrict').checked?'Allow every free licence above.':'Try another place.'}</span></div><div class="padctl"><button class="ico sm" data-k="drop" aria-label="Remove this pad" title="Remove">${ICON.close}</button></div></div>`;
-    return `<div class="pad" data-i="${i}"><button class="padhit" data-k="hit" aria-label="Play ${esc(cur.title)}"><span class="tap">${ICON.play}Tap</span><b title="${esc(cur.title)}">${esc(cur.title)}</b><span>${cur.dur?fmt(cur.dur)+', ':''}${lic}</span></button>
-      <div class="padctl"><button class="ico sm" data-k="next" aria-label="Roll another sound (${pos} of ${n})" title="Roll another sound (${pos} of ${n})"${n<2?' disabled':''}>${ICON.dice}</button><button class="ico sm" data-k="drop" aria-label="Remove this pad" title="Remove">${ICON.close}</button></div></div>`;
+    if(!cur)return `<div class="pad none sw" data-i="${i}" tabindex="-1"><div class="padhit" style="cursor:default"><b>Nothing for “${q}”</b><span>${$('#kitStrict').checked?'Allow every free licence above.':'Try another place.'}</span></div></div>`;
+    return `<div class="pad sw" data-i="${i}"><button class="padhit" data-k="hit" aria-label="Play ${esc(cur.title)}"><span class="tap">${ICON.play}Tap</span><b title="${esc(cur.title)}">${esc(cur.title)}</b><span>${cur.dur?fmt(cur.dur)+', ':''}${lic}</span></button>
+      <div class="padctl"><button class="ico sm" data-k="next" aria-label="Roll another sound (${pos} of ${n})" title="Roll another sound (${pos} of ${n})"${n<2?' disabled':''}>${ICON.dice}</button></div></div>`;
   }
   if(sl.state==='run')return `<div class="layer wait z-${row}"><span class="spin"></span><span>Looking for “${q}” in ${esc(libs||'no library')}</span></div>`;
-  if(!cur)return `<div class="layer none z-${row}" data-i="${i}"><span></span><div class="lmeta"><b>Nothing free found for “${q}”</b><span>${$('#kitStrict').checked?'Allow every free licence above, or search it yourself.':'Search it yourself.'}</span></div>
-    <div class="lctl"><button class="btn small" data-k="search">Search it</button><button class="ico" data-k="drop" aria-label="Remove" title="Remove">${ICON.close}</button></div></div>`;
-  return `<div class="layer z-${row}${sl.on?' on':''}" data-i="${i}">
+  if(!cur)return `<div class="layer none sw z-${row}" data-i="${i}"><span></span><div class="lmeta"><b>Nothing free found for “${q}”</b><span>${$('#kitStrict').checked?'Allow every free licence above, or search it yourself.':'Search it yourself.'}</span></div>
+    <div class="lctl"><button class="btn small" data-k="search">Search it</button></div></div>`;
+  return `<div class="layer sw z-${row}${sl.on?' on':''}" data-i="${i}">
     <button class="pb" data-k="play" aria-label="${sl.on?'Stop':'Play'} ${esc(cur.title)}">${sl.on?ICON.pause:ICON.play}</button>
     <div class="lmeta"><b title="${esc(cur.title)}">${esc(cur.title)}</b><span>${cur.creator?esc(cur.creator):'Unknown author'}, ${esc(cur.src)}, ${lic}${cur.dur?', '+fmt(cur.dur):''}${fitOf(cur,row)!=null?`, fit ${fitOf(cur,row)}`:sl.trial?', listening…':''}</span></div>
     <div class="lctl"><input type="range" min="0" max="100" value="${Math.round(sl.vol*100)}" data-k="vol" aria-label="Level of ${esc(cur.title)}">
-      <button class="btn small" data-k="next"${n<2?' disabled':''}>${ICON.dice}Another <span class="cnt">${pos}/${n}</span></button>
-      <button class="ico" data-k="drop" aria-label="Remove this layer" title="Remove">${ICON.close}</button></div></div>`;
+      <button class="btn small" data-k="next"${n<2?' disabled':''}>${ICON.dice}Another <span class="cnt">${pos}/${n}</span></button></div></div>`;
 }
 function renderKit(){
   const kit=st.kit;if(!kit)return;const k=kit.k,live=kit.slots.filter(s=>!s.drop);
@@ -1515,46 +1560,105 @@ function renderKit(){
   const add=$('#kitAdd');add.disabled=!fresh||done<live.length&&!picks.length;
   add.innerHTML=kit.added&&!fresh?`${ICON.check}In your pack`:kit.added?`${ICON.add}Add ${fresh} new ${fresh>1?'picks':'pick'}`:`${ICON.add}Add ${fresh||''} sounds to my pack`.replace('  ',' ');
   const pl=$('#kitPlay');pl.disabled=!live.some(s=>s.row!=='events'&&curOf(s));pl.innerHTML=mixOn()?`${ICON.pause}Stop the kit`:`${ICON.play}Play the kit`;
-  const sec=(row,hint)=>{const rs=kit.slots.map((s,i)=>[s,i]).filter(([s])=>s.row===row&&!s.drop);if(!rs.length)return '';
+  const sec=(row,hint)=>{const rs=kit.slots.map((s,i)=>[s,i]).filter(([s])=>s.row===row&&!s.drop);if(!rs.length&&!moreWord(kit,row))return '';
     const inner=rs.map(([s,i])=>slotHtml(s,i)).join('');
-    return `<div class="ksec"><span class="z ${row}">${ROWS[row]}</span><span class="khint">${hint}</span></div>${row==='events'?`<div class="pads">${inner}</div>`:inner}`};
+    const w=moreWord(kit,row);
+    return `<div class="ksec"><span class="z ${row}">${ROWS[row]}</span><span class="khint">${hint}</span><button class="ico sm kmore" type="button" data-k="more" data-row="${row}"${w?` aria-label="Add a suggestion: ${esc(w)}" title="Add “${esc(w)}”"`:' disabled aria-label="No more suggestions" title="No more suggestions"'}>${ICON.add}</button></div>${row==='events'?`<div class="pads">${inner}</div>`:inner}`};
   const dropped=kit.slots.map((s,i)=>[s,i]).filter(([s])=>s.drop);
   const i=KITS.indexOf(k),prev=KITS[(i-1+KITS.length)%KITS.length],next=KITS[(i+1)%KITS.length];
   $('#kitBody').innerHTML=sec('music','loops under the scene')+sec('ambience','loop together, set each level')+sec('events','tap a pad to hear it')+
+    `<p class="khelp">Swipe a sound left, or hold it, to remove it.</p>`+
     (dropped.length?`<div class="kdropped">Removed: ${dropped.map(([s,j])=>`<button type="button" data-k="back" data-i="${j}" title="Bring it back">${esc(s.q)}</button>`).join('')}</div>`:'')+
     `<nav class="knav" aria-label="Other places along the wire"><button class="btn" type="button" data-k="go" data-kit="${prev.id}">${ICON.prev}<span><small>Previous place</small>${esc(prev.title)}</span></button><button class="btn" type="button" data-k="go" data-kit="${next.id}"><span><small>Next place</small>${esc(next.title)}</span>${ICON.next}</button></nav>`;
 }
+/* Kit audio. iPhones ignore the volume of a media element: each voice goes through a Web Audio gain, then the
+   kit's master gain (the page volume). A library without CORS cannot enter Web Audio: that voice plays straight, and
+   its level only works off iPhone. Layers fade in and out over 2 s (charter 7: stop fade); Another crossfades. */
+const FADE=2;
+function kitVol(){if(st.kitMaster)st.kitMaster.gain.setTargetAtTime($('#vol').value/100,actx().currentTime,.05);if(st.kit)st.kit.slots.forEach(s=>{if(s.v&&!s.v.g)setLevel(s.v,s.v.level,.05)})}
+function kitMaster(){const c=actx();if(!st.kitMaster){st.kitMaster=c.createGain();st.kitMaster.connect(c.destination)}st.kitMaster.gain.value=$('#vol').value/100;return st.kitMaster}
+function makeVoice(it,loop,onFail){
+  const v={u:it.uid,el:null,g:null,level:0,dead:false},c=actx();
+  const plain=()=>{const e=new Audio();e.loop=loop;e.preload='auto';e.volume=0;e.src=it.url;v.el=e;v.g=null;e.addEventListener('error',()=>{if(!v.dead)onFail&&onFail()},{once:true});return e};
+  try{
+    c.resume&&c.resume();
+    const e=new Audio();e.crossOrigin='anonymous';e.loop=loop;e.preload='auto';e.src=it.url;v.el=e;
+    const src=c.createMediaElementSource(e);v.g=c.createGain();v.g.gain.value=0;src.connect(v.g).connect(kitMaster());
+    // No CORS header: the element fails; start again outside Web Audio.
+    e.addEventListener('error',()=>{if(v.dead)return;v.fell=true;try{v.g.disconnect()}catch(_){};const p=plain();if(v.playing)p.play().then(()=>setLevel(v,v.target,FADE)).catch(()=>onFail&&onFail())},{once:true});
+  }catch(_){plain()}
+  return v;
+}
+function setLevel(v,to,sec){
+  v.level=to;if(v.playing)v.target=to;
+  if(v.g){const c=actx(),g=v.g.gain,t=c.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(to,t+Math.max(.02,sec));return}
+  const e=v.el,from=e.volume,goal=Math.min(1,to*$('#vol').value/100),t0=performance.now();clearInterval(v.tm);
+  if(sec<=.05){e.volume=goal;return}
+  v.tm=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/(sec*1000));try{e.volume=from+(goal-from)*k}catch(_){}if(k>=1)clearInterval(v.tm)},40);
+}
+function startVoice(v,to,sec=FADE){v.playing=true;v.target=to;const e=v.el;
+  return e.play().then(()=>{if(v.el===e)setLevel(v,to,sec)},err=>new Promise((ok,no)=>setTimeout(()=>v.fell?ok():no(err),400)))}
+function stopVoice(v,sec=FADE){if(!v||v.dead)return;v.playing=false;setLevel(v,0,sec);setTimeout(()=>{v.dead=true;clearInterval(v.tm);try{v.el.pause();v.el.removeAttribute('src');v.el.load()}catch(_){}try{v.g&&v.g.disconnect()}catch(_){}},sec*1000+120)}
+const voiceLevel=sl=>sl.v&&sl.v.g?sl.vol:sl.vol; // the master gain carries the page volume for Web Audio voices
 async function layerOn(sl,on){
-  if(!on){if(sl.el)sl.el.pause();sl.on=false;return}
+  if(!on){stopVoice(sl.v);sl.v=null;sl.on=false;return}
   const it=curOf(sl);if(!it)return;
   audio.pause();
-  try{await ensure(it)}catch(e){toast(e.message);return}
-  if(!sl.el){sl.el=new Audio();sl.el.loop=true;sl.el.addEventListener('error',()=>{if(sl.on){sl.on=false;toast('One layer cannot play here: try another sound.',4000);renderKit()}})}
-  if(sl.el.dataset.u!==it.uid){sl.el.src=it.url;sl.el.dataset.u=it.uid}
-  sl.el.volume=Math.min(1,sl.vol*$('#vol').value/100);sl.on=true;
-  sl.el.play().catch(()=>{sl.on=false;renderKit()});
+  try{await ensure(it)}catch(e){cantPlay(it,e.message);return}
+  if(sl.v&&sl.v.u===it.uid&&sl.on)return;
+  const old=sl.v,v=makeVoice(it,true,()=>{if(sl.v===v){sl.on=false;sl.v=null;renderKit();cantPlay(it)}});
+  sl.v=v;sl.on=true;
+  try{await startVoice(v,sl.vol)}catch(e){if(sl.v===v){sl.on=false;sl.v=null;renderKit()}}
+  if(old)stopVoice(old);   // Another while playing: the old pick fades out as the new one fades in
 }
-function stopMix(){if(!st.kit)return;st.kit.slots.forEach(s=>{if(s.el)s.el.pause();s.on=false})}
+function stopMix(sec){if(!st.kit)return;st.kit.slots.forEach(s=>{stopVoice(s.v,sec);s.v=null;s.on=false})}
 async function hitPad(sl,el){
   const it=curOf(sl);if(!it)return;
-  try{await ensure(it)}catch(e){toast(e.message);return}
-  const a=new Audio(it.url);a.volume=Math.min(1,$('#vol').value/100);el&&el.classList.add('on');
+  try{await ensure(it)}catch(e){cantPlay(it,e.message);return}
   const off=()=>{const p=$(`#kitBody .pad[data-i="${el&&el.dataset.i}"]`);p&&p.classList.remove('on')};
-  a.addEventListener('ended',off);a.addEventListener('error',()=>{off();toast('This pad cannot play here: try another sound.',4000)});
-  a.play().catch(off);
+  const v=makeVoice(it,false,()=>{off();cantPlay(it)});el&&el.classList.add('on');
+  v.el.addEventListener('ended',()=>{off();stopVoice(v,0)});
+  // An event fires at once: no fade in.
+  startVoice(v,1,.01).catch(off);
 }
+/* Gestures on a kit sound (iOS lists): swipe it left past a third, or hold it, to remove it; Delete does the same
+   from the keyboard. Removed sounds wait under the kit, a tap brings one back. */
+(()=>{
+  let g=null;
+  const body=()=>$('#kitBody');
+  const remove=(el)=>{const i=+el.dataset.i,sl=st.kit&&st.kit.slots[i];if(!sl)return;
+    el.classList.add('gone');navigator.vibrate&&navigator.vibrate(12);
+    setTimeout(()=>{stopVoice(sl.v,.6);sl.v=null;sl.on=false;sl.drop=true;renderKit()},180)};
+  document.addEventListener('pointerdown',e=>{
+    const el=e.target.closest&&e.target.closest('#kitBody .sw');if(!el||e.button>0||e.target.closest('input,select'))return;
+    g={el,id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,mode:'',t:setTimeout(()=>{if(g&&!g.mode){g.mode='hold';remove(el);g.ate=true}},600)};
+  });
+  document.addEventListener('pointermove',e=>{
+    if(!g||e.pointerId!==g.id)return;const dx=e.clientX-g.x,dy=e.clientY-g.y;
+    if(!g.mode){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){clearTimeout(g.t);g=null;return}
+      if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)){g.mode='swipe';clearTimeout(g.t);g.el.classList.add('swiping');try{g.el.setPointerCapture(g.id)}catch(_){}}}
+    if(g&&g.mode==='swipe'){g.dx=Math.min(0,dx);g.el.style.transform=`translateX(${g.dx}px)`;g.el.classList.toggle('arm',g.dx<-g.el.offsetWidth/3)}
+  });
+  const end=e=>{if(!g||e.pointerId!==g.id)return;clearTimeout(g.t);const el=g.el;
+    if(g.mode==='swipe'){g.ate=true;el.classList.remove('swiping');
+      if(g.dx<-el.offsetWidth/3){el.style.transform=`translateX(-110%)`;remove(el)}else{el.style.transform='';el.classList.remove('arm')}}
+    const ate=g.ate;g=null;if(ate){const kill=ev=>{ev.stopPropagation();ev.preventDefault()};addEventListener('click',kill,{capture:true,once:true});setTimeout(()=>removeEventListener('click',kill,{capture:true}),400)}};
+  document.addEventListener('pointerup',end);document.addEventListener('pointercancel',e=>{if(g&&e.pointerId===g.id){clearTimeout(g.t);g.el.style.transform='';g.el.classList.remove('swiping','arm');g=null}});
+  document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('#kitBody .sw'))e.preventDefault()});
+  document.addEventListener('keydown',e=>{if(e.key!=='Delete'&&e.key!=='Backspace')return;const el=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#kitBody .sw');if(!el||e.target.closest('input,select'))return;e.preventDefault();remove(el)});
+})();
 $('#kit').addEventListener('click',async e=>{
   const b=e.target.closest('[data-k]');if(!b||!st.kit)return;const k=b.dataset.k;
   if(k==='go'){openKit(b.dataset.kit);return}
+  if(k==='more'){const kit=st.kit,w=moreWord(kit,b.dataset.row);if(!w)return;const sl=newSlot(b.dataset.row,w);kit.slots.push(sl);kitStat('slots');renderKit();fillSlot(kit,sl);return}
   const holder=b.closest('[data-i]'),i=holder?+holder.dataset.i:+b.dataset.i,sl=st.kit.slots[i];if(!sl)return;
   if(k==='play'){await layerOn(sl,!sl.on);renderKit()}
   else if(k==='hit')hitPad(sl,b.closest('.pad'));
   else if(k==='next'){const n=pickList(sl).length;if(n>1){sl.userVol=false;sl.userPick=true;sl.trial=null;kitStat('swaps');nextPick(sl);if(sl.on)await layerOn(sl,true);renderKit()}}
-  else if(k==='drop'){sl.drop=true;if(sl.el)sl.el.pause();sl.on=false;renderKit()}
   else if(k==='back'){sl.drop=false;renderKit()}
   else if(k==='search'){const q=sl.q;closeKit();search(q);$('#vRes').scrollIntoView({behavior:'smooth'})}
 });
-$('#kit').addEventListener('input',e=>{const r=e.target.closest('[data-k=vol]');if(!r)return;const sl=st.kit.slots[+r.closest('[data-i]').dataset.i];sl.vol=r.value/100;sl.userVol=true;if(sl.el)sl.el.volume=Math.min(1,sl.vol*$('#vol').value/100)});
+$('#kit').addEventListener('input',e=>{const r=e.target.closest('[data-k=vol]');if(!r)return;const sl=st.kit.slots[+r.closest('[data-i]').dataset.i];sl.vol=r.value/100;sl.userVol=true;if(sl.v)setLevel(sl.v,sl.vol,.12)});
 $('#kitPlay').addEventListener('click',async()=>{if(!st.kit)return;if(mixOn())stopMix();else for(const s of st.kit.slots)if(!s.drop&&s.row!=='events'&&curOf(s))await layerOn(s,true);renderKit()});
 $('#kitStrict').addEventListener('change',()=>{stopMix();if(st.kit)st.kit.slots.forEach(s=>s.pick=0);renderKit()});
 $('#kitClose').addEventListener('click',closeKit);$('#kitScrim').addEventListener('click',closeKit);
@@ -1687,7 +1791,7 @@ async function exportPack(skipMissing){
     }
     if(!pack.id){pack.id=uuid();pack.created=now()}
     const j={format:'troubadour-pack',version:1,id:pack.id,title,bard,created:pack.created,generator:'Troubadour sound finder (web)',sounds};
-    const blob=await writeZip([{name:'pack.json',data:new TextEncoder().encode(JSON.stringify(j,null,2)+'\n')},...entries]);
+    const blob=await writeZip([{name:'pack.json',data:new TextEncoder().encode(JSON.stringify(j,null,2)+'\n')},{name:'README.txt',data:new TextEncoder().encode(packReadme(title,bard,date,sounds))},...entries]);
     savePack();
     const name=`${today()}_${slug(title,'pack')}.zip`;saveBlob(blob,name);
     const mb=blob.size/1048576;
@@ -1813,7 +1917,7 @@ async function play(it){
   audio.loop=st.loop;
   $('#ptitle').textContent=it.title;$('#psub').textContent=[it.creator,it.src,normLic(it.lic)].filter(Boolean).join(', ');
   $('#player').classList.add('show');
-  audio.play().catch(()=>toast('This file cannot play here: open its original page.',5000));
+  audio.play().catch(()=>cantPlay(it));
 }
 function step(d){if(!st.cur||!st.list.length)return;const i=st.list.findIndex(x=>x.uid===st.cur.uid);const n=st.list[(i+d+st.list.length)%st.list.length];if(n)play(n)}
 const fname=it=>`${today()}_${slug(it.title).replace(/-/g,'_')}.${it.ext||'mp3'}`;
@@ -1824,6 +1928,44 @@ async function download(it){
     if(!e.blocked){toast(e.message,5000);return}
     const a=document.createElement('a');a.href=it.url;a.target='_blank';a.rel='noopener';a.download=fname(it);document.body.append(a);a.click();a.remove();
     toast('This library blocks direct downloads: the file opens in a tab, save it from there.',5000)}
+}
+/* README.txt of a sound pack: how to use each file under its licence, and which licence each file has. */
+function licGuide(l){
+  const L=String(l||''),v=(L.match(/\d\.\d/)||[''])[0];
+  const url=/CC0/i.test(L)?'https://creativecommons.org/publicdomain/zero/1.0/':/Public domain/i.test(L)?'https://creativecommons.org/publicdomain/mark/1.0/':
+    /^CC BY/i.test(L)?`https://creativecommons.org/licenses/${L.replace(/^CC /i,'').replace(/\s*\d\.\d.*/,'').toLowerCase()}/${v||'4.0'}/`:/Sampling/i.test(L)?'https://creativecommons.org/licenses/sampling+/1.0/':'';
+  let how;
+  if(/CC0|Public domain/i.test(L))how='Free for any use, commercial too, changed or not, with no credit required. A credit is still welcome.';
+  else if(/^CC BY/i.test(L)){
+    const nc=/NC/.test(L),nd=/ND/.test(L),sa=/SA/.test(L);
+    how='Credit it wherever you use or share it: title, author, licence (with its link), and say if you changed it.';
+    how+=nc?' No commercial use: not in anything sold or paid for, adverts included. Playing it at a private table is fine.':' Commercial use is allowed.';
+    if(nd)how+=' No changes: you may share it only as it is (no cut, no mix). Playing it is fine.';
+    if(sa)how+=' Share alike: anything you share that contains it changed (a cut, a mix) must carry the same licence.';
+  }else if(/Sampling/i.test(L))how='Credit it. You may use parts of it in a new work; read the licence before sharing it whole.';
+  else how='Not a standard licence: read the terms on the original page before using it anywhere but your own table.';
+  return {url,how};
+}
+function packReadme(title,bard,date,sounds){
+  const lic=s=>s.sound.origin[0].licence,groups={};
+  sounds.forEach(s=>{(groups[lic(s)]=groups[lic(s)]||[]).push(s)});
+  const any=re=>sounds.some(s=>re.test(lic(s))),L=[];
+  L.push(`${title}`,`A Troubadour sound pack by ${bard}, made with the Sound finder on ${date}.`,'');
+  L.push('HOW TO OPEN IT','Open this .zip in any Troubadour app (web, iPhone, Android): each sound goes in its row, with its credits. pack.json lists the sounds; the folders hold the files.','');
+  L.push('WHICH LICENCE APPLIES','There is no licence for the pack as a whole: every sound keeps its own licence, listed below. Its author chose it, not Troubadour.');
+  L.push('At your own table, every sound here can play.');
+  L.push('To share the pack, or anything made with it, follow the strictest licence it holds:');
+  if(any(/NC/))L.push('- Some sounds forbid commercial use (NC): no selling, no paid stream or product with them.');
+  if(any(/ND/))L.push('- Some sounds may not be changed (ND): share them only as they are.');
+  if(any(/SA/))L.push('- Some sounds are share alike (SA): what you share containing them, changed, keeps their licence.');
+  if(any(/^CC BY|Sampling/i))L.push('- Credit every sound that asks for it, as written under each one below.');
+  if(sounds.every(s=>/CC0|Public domain/i.test(lic(s))))L.push('- All of them are CC0 or public domain: no condition at all.');
+  L.push('Libraries sometimes get a licence wrong: check the original page of a sound before you share it.','');
+  L.push('THE LICENCES IN THIS PACK');
+  for(const [l,list] of Object.entries(groups)){const g=licGuide(l);L.push('',`${l} (${list.length} ${list.length>1?'sounds':'sound'})${g.url?', '+g.url:''}`,g.how)}
+  L.push('','THE SOUNDS');
+  for(const s of sounds){const o=s.sound.origin[0];L.push('',s.file,`  "${o.title}" by ${o.author}, ${o.licence}`,`  ${o.url||'no original page'}`,`  Row: ${ROWS[s.kind]||s.kind}${s.sound.edited?', cut from the original':''}`)}
+  return L.join('\r\n')+'\r\n';
 }
 const credit=it=>`“${it.origTitle||it.title}” by ${it.creator||'unknown author'}, ${normLic(it.lic)}, ${it.src}${it.via&&it.via.toLowerCase()!==String(it.src).toLowerCase()?' via '+it.via:''}: ${it.page}${it.edited?' (cut)':''}`;
 
@@ -1840,7 +1982,17 @@ document.addEventListener('click',async e=>{
 });
 function renderHist(){$('#hist').innerHTML=store.get('hist',[]).map(h=>`<button type="button" data-h="${esc(h)}">${esc(h)}</button>`).join('')}
 $('#hist').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b)search(b.dataset.h)});
-$('#f').addEventListener('submit',e=>{e.preventDefault();search($('#q').value)});
+$('#f').addEventListener('submit',e=>{e.preventDefault();st.focusFirst=true;$('#q').blur();search($('#q').value)});
+/* Filters fold away under one button (with the number of filters changed from their default). */
+const FDEF={lic:'all',dur:'0-',typ:'all',sort:'rel'},FCHK={nv:false,unk:true,auto:false,tr:true};
+function paintFilters(){
+  let n=Object.entries(FDEF).filter(([k,v])=>$('#'+k).value!==v).length+Object.entries(FCHK).filter(([k,v])=>$('#'+k).checked!==v).length;
+  const c=$('#fCnt');c.hidden=!n;c.textContent=n;$('#fTog').setAttribute('aria-label',n?`Filters, ${n} changed`:'Filters');
+}
+function setFilters(open){$('#fPanel').hidden=!open;$('#fTog').setAttribute('aria-expanded',open);store.set('filtersOpen',open)}
+$('#fTog').addEventListener('click',()=>setFilters($('#fPanel').hidden));
+$('#fPanel').addEventListener('change',paintFilters);
+setFilters(store.get('filtersOpen',false));paintFilters();
 $('#more').addEventListener('click',()=>run(false));
 ['lic','dur','typ','sort','unk','nv'].forEach(id=>$('#'+id).addEventListener('change',()=>{render();if(st.kit&&id==='nv'){stopMix();st.kit.slots.forEach(x=>x.pick=0);renderKit()}store.set('flt',{lic:$('#lic').value,dur:$('#dur').value,typ:$('#typ').value,sort:$('#sort').value,unk:$('#unk').checked,nv:$('#nv').checked})}));
 $('#auto').addEventListener('change',()=>{store.set('auto',$('#auto').checked);if($('#auto').checked)render()});
@@ -2025,15 +2177,15 @@ $('#pprev').addEventListener('click',()=>step(-1));$('#pnext').addEventListener(
 $('#ploop').addEventListener('click',()=>{st.loop=!st.loop;audio.loop=st.loop;$('#ploop').classList.toggle('on',st.loop);toast(st.loop?'Loops.':'Plays once.')});
 $('#pclose').addEventListener('click',()=>{audio.pause();$('#player').classList.remove('show');const o=st.cur;st.cur=null;if(o)refresh(o)});
 $('#vol').value=Math.round(audio.volume*100);
-$('#vol').addEventListener('input',e=>{audio.volume=e.target.value/100;store.set('vol',audio.volume);if(st.kit)st.kit.slots.forEach(s=>{if(s.el)s.el.volume=Math.min(1,s.vol*audio.volume)})});
+$('#vol').addEventListener('input',e=>{audio.volume=e.target.value/100;store.set('vol',audio.volume);kitVol()});
 const syncP=()=>{$('#pplay').innerHTML=audio.paused?ICON.play:ICON.pause;if(st.cur)refresh(st.cur)};
 audio.addEventListener('play',syncP);audio.addEventListener('pause',syncP);
 audio.addEventListener('ended',()=>{syncP();if(!st.loop&&st.list.length>1)step(1)});
 audio.addEventListener('loadedmetadata',()=>{const it=st.cur;if(it&&it.dur==null&&isFinite(audio.duration)){it.dur=audio.duration;savePackItem(it);refresh(it)}});
-audio.addEventListener('error',()=>{if(audio.src)toast('This file cannot play here.',4000)});
+audio.addEventListener('error',()=>{if(audio.src)cantPlay(st.cur)});
 document.addEventListener('input',e=>{const r=e.target.closest('.card [data-a=vol]');if(!r)return;
   audio.volume=r.value/100;store.set('vol',audio.volume);$('#vol').value=r.value;r.style.setProperty('--p',r.value+'%');
-  if(st.kit)st.kit.slots.forEach(s=>{if(s.el)s.el.volume=Math.min(1,s.vol*audio.volume)})});
+  kitVol()});
 audio.addEventListener('timeupdate',()=>{
   if(st.cur)document.querySelectorAll(`.card.on[data-u="${CSS.escape(st.cur.uid)}"]`).forEach(c=>{const f=c.querySelector('.fill'),t=c.querySelector('.ch .t');if(f)f.style.width=cardPct(true)+'%';if(t)t.textContent=cardTime(st.cur,true)});
   const d=audio.duration;$('#ptime').textContent=fmt(audio.currentTime)+(isFinite(d)?' / '+fmt(d):'');

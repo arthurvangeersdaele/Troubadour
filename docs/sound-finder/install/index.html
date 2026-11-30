@@ -25,7 +25,7 @@
   (function () {
     var root = document.documentElement, ua = navigator.userAgent;
     var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-    var standalone = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    var standalone = navigator.standalone === true || (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches));
     var android = /Android/.test(ua);
     window.TROUBADOUR_DEVICE = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'iPad' : 'iPhone';
     root.classList.add(standalone ? 'mode-done' : ios ? 'mode-install' : android ? 'mode-android' : 'mode-pc');
