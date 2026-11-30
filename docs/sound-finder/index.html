@@ -210,12 +210,24 @@ dialog h2{margin:0;font-size:26px;line-height:1.1}
 .cut-status{color:var(--muted);font-size:14px;min-height:20px;margin-top:10px}
 .dlg-btns{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:14px}
 /* Other libraries: sites that only let a person download by hand. Open, download, then add the file. */
-.xl{margin-top:28px;border-top:1px solid var(--line);padding-top:18px}
-.xl h2{font:700 24px var(--font-title);margin:0 0 4px}
-.xl>p{color:var(--muted);margin:0 0 12px;max-width:70ch}
+.views{position:sticky;top:0;z-index:6;background:var(--bar);border-bottom:1px solid var(--line);padding:8px 130px 8px max(4vw,16px,env(safe-area-inset-left))}
+.seg{display:inline-flex;gap:3px;padding:3px;background:var(--card);border:1px solid var(--line);border-radius:10px;max-width:100%}
+.seg button{height:34px;padding:0 14px;border:0;border-radius:7px;background:transparent;color:var(--muted);font:600 15px var(--font-ui);cursor:pointer;white-space:nowrap}
+.seg button[aria-selected="true"]{background:var(--text);color:var(--bg)}
+.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+body.page-libs .v-search,body:not(.page-libs) .v-libs{display:none!important}
+body.page-libs .cartbtn{opacity:.5;box-shadow:none;cursor:not-allowed}
+body.page-libs .cartbtn:hover{border-color:var(--line)}
+body.page-libs .cartpop{display:none}
+.xl{padding-top:8px}
+.xl h1{font-size:clamp(34px,5vw,52px);line-height:1.05;margin:4px 0 8px;text-wrap:balance}
+.xl .lead{margin:0 0 14px}
+.xlq{display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:var(--card);max-width:560px;margin-bottom:12px;color:var(--muted)}
+.xlq:focus-within{border-color:var(--accent)}
+.xlq input{flex:1;min-width:0;border:0;background:transparent;color:var(--text);font:16px var(--font-ui);outline:none}
 .xlf{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-.xlf button{height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--muted);font:500 14px var(--font-ui);cursor:pointer}
-.xlf button[aria-pressed="true"]{border-color:var(--accent);color:var(--text)}
+.xlf button{height:40px;padding:0 14px;border-radius:10px;white-space:nowrap;border:1px solid var(--line);background:var(--card);color:var(--muted);font:500 14px var(--font-ui);cursor:pointer}
+.xlf button[aria-pressed="true"]{border-color:var(--accent);color:var(--text);box-shadow:0 0 0 1px var(--accent) inset}
 .xlg{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
 .xlc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
 .xlc h3{margin:0;font:600 15px/1.2 var(--font-ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -387,8 +399,14 @@ body.cart-open .cartbtn{visibility:hidden}
   <svg width="32" height="32" viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" rx="256" fill="#15151B"/><rect x="224" y="416" width="128" height="320" rx="64" fill="#F9AD0A"/><rect x="448" y="256" width="128" height="512" rx="64" fill="#4FB3A5"/><rect x="672" y="352" width="128" height="384" rx="64" fill="#E06A63"/></svg>
   <span class="logo">Troubadour</span><span class="sub">Sound finder</span>
 </header>
+<nav class="views" aria-label="Sound finder">
+  <div class="seg" role="tablist">
+    <button type="button" role="tab" id="tabSearch" aria-controls="vSearch" aria-selected="true">Search</button>
+    <button type="button" role="tab" id="tabLibs" aria-controls="xl" aria-selected="false">Other libraries</button>
+  </div>
+</nav>
 
-<section class="hero">
+<section class="hero v-search" id="vSearch">
   <h1>Find the sounds of your world</h1>
   <p class="lead">Pick a place on the map to gather a kit, or search ten free sound libraries. Keep what fits, cut what is too long, and export them as one sound pack that Troubadour opens.</p>
   <div class="map" id="map"></div>
@@ -396,7 +414,7 @@ body.cart-open .cartbtn{visibility:hidden}
   <div class="kitchips" id="kitchips"></div>
 </section>
 
-<section class="band search">
+<section class="band search v-search">
   <form class="sf" id="f">
     <input type="search" id="q" placeholder="rain, tavern, sword, wolf… (French works too)" autocomplete="off" aria-label="Search" required>
     <button class="btn primary" type="submit">Search</button>
@@ -455,17 +473,19 @@ body.cart-open .cartbtn{visibility:hidden}
 </section>
 
 <main>
-  <div id="vRes">
+  <div id="vRes" class="v-search">
     <p class="note" id="note" hidden></p>
     <div class="tools"><p id="status"></p><div class="tright"><button class="btn small" id="anaAll" type="button" hidden>Listen to sort the shown sounds</button></div></div>
     <div class="list" id="list"><div class="empty">Search a word, or pick a place on the map. Shortcuts: <kbd>/</kbd> to search, <kbd>space</kbd> to play or pause.</div></div>
     <button class="btn" id="more" type="button">Load more</button>
   </div>
-  <section class="xl" id="xl" aria-labelledby="xlTitle">
-    <h2 id="xlTitle">Other free libraries</h2>
-    <p>These publishers only let you download on their own site. Open one, download the sounds you like (unzip a pack first), then add the files here: they join your pack with the publisher and licence as credit.</p>
-    <div class="xlf" id="xlf"></div>
+  <section class="xl v-libs" id="xl" role="tabpanel" aria-labelledby="tabLibs">
+    <h1 id="xlTitle">Other free libraries</h1>
+    <p class="lead">These publishers only let you download on their own site, so the page cannot fetch their sounds for your pack. Open one, download what you like, and credit it as its licence asks.</p>
+    <label class="xlq"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="xq" placeholder="Search the platforms: rain, door…" enterkeyhint="search" autocomplete="off"></label>
+    <div class="xlf" id="xlf" role="group" aria-label="Show"></div>
     <div class="xlg" id="xlg"></div>
+    <p class="note">A file you downloaded can still join a pack: in Search, open your pack and use Add your own sounds.</p>
   </section>
 </main>
 
@@ -1823,14 +1843,13 @@ const XK={m:'Music',a:'Ambiances',e:'Events',p:'Platform'},XF={yes:'Fits the Rec
 let xlKind='all';
 function xlRow(k){return k[0]==='m'?'music':k[0]==='a'?'ambience':'events'}
 function renderXl(){
-  const q=($('#q').value||'').trim();
+  const q=($('#xq').value||'').trim();
   $('#xlf').innerHTML=[['all','All'],['m','Music'],['a','Ambiances'],['e','Events'],['p','Platforms'],['yes','Fits the Recueil']].map(([k,v])=>`<button type="button" data-k="${k}" aria-pressed="${k===xlKind}">${v}</button>`).join('');
   const list=XLIBS.filter(x=>xlKind==='all'||(xlKind==='yes'?x.f==='yes':x.k.includes(xlKind)));
   $('#xlg').innerHTML=list.map(x=>{const i=XLIBS.indexOf(x),href=x.q&&q?x.q.replace('{q}',encodeURIComponent(q)):x.u;
     return `<article class="xlc"><h3>${esc(x.n)}</h3><p>${esc(x.d)}</p>
       <div class="tags">${[...x.k].map(k=>`<span>${XK[k]}</span>`).join('')}<span class="${x.f}" title="${esc(XF[x.f])}">${esc(x.l)}</span></div>
-      <div class="row-btns"><a class="btn small" href="${esc(href)}" target="_blank" rel="noopener">${ICON.ext}${x.q&&q?`Search “${esc(q)}”`:'Open'}</a>
-      ${x.k==='p'?'':`<label class="btn small">${ICON.add}Add files<input type="file" data-x="${i}" multiple accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac,.opus" hidden></label>`}</div></article>`}).join('');
+      <div class="row-btns"><a class="btn small" href="${esc(href)}" target="_blank" rel="noopener">${ICON.ext}${x.q&&q?`Search “${esc(q)}”`:'Open the site'}</a></div></article>`}).join('')||'<p class="note">No library of this kind.</p>';
 }
 const fileDur=f=>new Promise(res=>{const a=new Audio(),u=URL.createObjectURL(f);const done=d=>{URL.revokeObjectURL(u);res(isFinite(d)&&d>0?d:null)};
   a.preload='metadata';a.onloadedmetadata=()=>done(a.duration);a.onerror=()=>done(null);setTimeout(()=>done(null),4000);a.src=u});
@@ -1851,7 +1870,6 @@ async function addFiles(files,x,force){
   savePack();added(n>1?`from ${x?x.n:'your device'}`:last,n);if(cartOpen())renderPack();
 }
 $('#xlf').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;xlKind=b.dataset.k;renderXl()});
-$('#xlg').addEventListener('change',e=>{const i=e.target.dataset.x;if(i==null)return;addFiles([...e.target.files],XLIBS[+i]);e.target.value=''});
 const ADD_ICON={
   music:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5.5l11-2.5v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>',
   ambience:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M3 9c3-3 6 3 9 0s6-3 9 0"/><path d="M3 15c3-3 6 3 9 0s6-3 9 0"/></svg>',
@@ -1878,7 +1896,7 @@ function endDrop(keep){
   if(dropOpened&&!keep)closeCart();dropOpened=false;
 }
 document.addEventListener('dragover',e=>{
-  if(!hasFiles(e)||(dlg&&dlg.open))return;e.preventDefault();startDrop();
+  if(!hasFiles(e)||(dlg&&dlg.open)||document.body.classList.contains('page-libs'))return;e.preventDefault();startDrop();
   clearTimeout(dropT);dropT=setTimeout(()=>endDrop(),160);
   const z=e.target.closest&&e.target.closest('.dr-z');
   $('#cdrop').querySelectorAll('.dr-z').forEach(x=>x.classList.toggle('hot',x===z));
@@ -1889,7 +1907,6 @@ document.addEventListener('drop',e=>{
   const z=e.target.closest&&e.target.closest('.dr-z'),files=[...e.dataTransfer.files];
   endDrop(!!z);if(z)addFiles(files,null,z.dataset.kind);
 });
-$('#q').addEventListener('input',()=>{clearTimeout(renderXl.t);renderXl.t=setTimeout(renderXl,300)});
 renderXl();
 /* ---------- Rate by ear ----------
    Pools about 60 sounds per row from the kits' searches, plays them one by one, keeps the troubadour's mark (good 3,
@@ -1961,9 +1978,25 @@ document.addEventListener('keydown',e=>{if($('#cal').hidden||(e.target.closest&&
   else if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();closeCal()}},true);
 // While rating, a sound heard late updates the note under it.
 function calHeard(it){const x=calSt.pool[calSt.i];if(!$('#cal').hidden&&x&&x.it===it)calShow()}
+/* ---------- Two pages: Search and kits / Other libraries (tabs under the bar, #libraries) ----------
+   Other libraries cannot feed the pack, so the cart button is greyed there and says why. */
+function setPage(v,push){
+  const libs=v==='libs';document.body.classList.toggle('page-libs',libs);
+  $('#tabSearch').setAttribute('aria-selected',!libs);$('#tabLibs').setAttribute('aria-selected',libs);
+  const b=$('#cartBtn');b.setAttribute('aria-disabled',libs);
+  if(libs){closeCart();if(st.kit)closeKit();if(!$('#xq').value&&$('#q').value)$('#xq').value=$('#q').value;renderXl()}
+  if(push){const h=libs?'#libraries':'';if(location.hash!==h)history.pushState(null,'',h||location.pathname+location.search)}
+  scrollTo({top:0});
+}
+$('#tabSearch').addEventListener('click',()=>setPage('search',true));
+$('#tabLibs').addEventListener('click',()=>setPage('libs',true));
+$('.seg').addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;const to=document.activeElement===$('#tabSearch')?'#tabLibs':'#tabSearch';$(to).focus();$(to).click()});
+$('#xq').addEventListener('input',()=>{clearTimeout(renderXl.t);renderXl.t=setTimeout(renderXl,250)});
+addEventListener('popstate',()=>setPage(location.hash==='#libraries'?'libs':'search'));
+if(location.hash==='#libraries')setPage('libs');
 if(location.hash==='#rate')openCal();
 addEventListener('hashchange',()=>{if(location.hash==='#rate')openCal()});
-$('#cartBtn').addEventListener('click',openCart);$('#cartClose').addEventListener('click',closeCart);$('#cartScrim').addEventListener('click',closeCart);$('#cartMore').addEventListener('click',closeCart);
+$('#cartBtn').addEventListener('click',()=>{if(document.body.classList.contains('page-libs')){toast('These libraries download by hand, so nothing here goes in your pack. Your pack is in Search.');return}openCart()});$('#cartClose').addEventListener('click',closeCart);$('#cartScrim').addEventListener('click',closeCart);$('#cartMore').addEventListener('click',closeCart);
 $('#cartPop').addEventListener('click',e=>{if(e.target.closest('[data-open-cart]'))openCart()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cartOpen()&&!dlg.open){e.preventDefault();e.stopImmediatePropagation();closeCart()}},true);
 $('#cpCred').addEventListener('click',async()=>toast(await copy(favs.filter(f=>f.row!=='off').map(credit).join('\n'))?'Credits copied.':'Could not copy.'));
