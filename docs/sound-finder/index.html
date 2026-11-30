@@ -420,8 +420,10 @@ body.cart-open .cartbtn{visibility:hidden}
 .cartpop b svg{color:var(--amb)}
 .cartpop span{grid-column:1;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cartpop .btn{grid-column:2;grid-row:1/3}
-.cartpop.warn{border-color:color-mix(in srgb,var(--evt) 45%,var(--line))}
-.cartpop.warn b{color:var(--text)}
+.cartpop.warn{border-color:var(--danger);background:color-mix(in srgb,var(--danger) 14%,var(--bar));box-shadow:0 12px 30px var(--shadow),0 0 0 1px var(--danger) inset}
+.cartpop.warn b{color:var(--danger)}
+.cartpop.warn .why{white-space:normal;color:var(--text);line-height:1.35}
+.cartpop.warn .btn{grid-row:auto;grid-column:1/-1;justify-self:start;margin-top:4px}
 body.page-libs .cartpop.warn{display:grid}
 @media(min-width:900px){body.kit-open .cartpop{right:calc(min(500px,100vw) + 12px)}}
 .cart{z-index:9}
@@ -738,10 +740,25 @@ const today=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${Str
 const slug=(s,fb='sound')=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,48)||fb;
 const uuid=()=>crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16)});
 /* A sound that cannot play here: a notice with a way out, its original page (toasts carry no buttons, charter 6.7). */
-function cantPlay(it,why){
+/* Why a sound cannot play, in plain words: a tap the browser waits for, a format this device cannot read, a
+   library that did not answer, a damaged file, or a library that keeps its files for its own site. */
+function whyNoPlay(it,why,err,el){
+  const ext=String((it&&(it.ext||String(it.url||'').split(/[?#]/)[0].split('.').pop()))||'').toLowerCase();
+  const mime={ogg:'audio/ogg',oga:'audio/ogg',opus:'audio/ogg; codecs=opus',flac:'audio/flac',wav:'audio/wav',mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',webm:'audio/webm'}[ext];
+  const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+  if(err&&err.name==='NotAllowedError')return 'Your browser waits for a tap before it plays sound. Tap play once more.';
+  if(mime&&!document.createElement('audio').canPlayType(mime))return `This ${apple?'iPhone or iPad':'browser'} cannot read ${ext.toUpperCase()} files. Its page may offer another format, or play it on a computer.`;
+  const c=el&&el.error&&el.error.code;
+  if(c===2)return 'The library did not send the file: the connection dropped, or the library is down right now. Try again in a moment.';
+  if(c===3)return 'The file arrived but is damaged, or in a format this browser cannot read.';
+  if(c===4)return 'The library refuses to send this file to other sites, or the file is gone. It still plays on its own page.';
+  if(why)return 'Its library could not be reached ('+why+'). Try again in a moment, or open its page.';
+  return 'The library does not let other sites play this file. It still plays on its own page.';
+}
+function cantPlay(it,why,err,el){
   const p=$('#cartPop');
-  p.innerHTML=`<b>This sound cannot play here</b><span>${esc(why||'Its library does not let other sites play it.')}</span>${it&&it.page?`<a class="btn small" href="${esc(it.page)}" target="_blank" rel="noopener">${ICON.ext}Open its page</a>`:''}`;
-  p.classList.add('show','warn');clearTimeout(popT);popT=setTimeout(()=>p.classList.remove('show','warn'),7000);
+  p.innerHTML=`<b>${ICON.warn||''}This sound cannot play here</b><span class="why">${esc(whyNoPlay(it,why,err,el))}</span>${it&&it.page?`<a class="btn small" href="${esc(it.page)}" target="_blank" rel="noopener">${ICON.ext}Open its page</a>`:''}`;
+  p.classList.add('show','warn');clearTimeout(popT);popT=setTimeout(()=>p.classList.remove('show','warn'),9000);
 }
 function toast(m,ms=2800){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),ms)}
 function saveBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
@@ -1411,9 +1428,13 @@ function relevance(it){
   const r=termsOf(st.q.raw),e=termsOf(st.q.en);
   it._rel=Math.max(matchScore(it,r,norm(st.q.raw)),matchScore(it,e,norm(st.q.en||'')));it._relQ=st.q;return it._rel;
 }
+/* Quality used to order results: the Fit for the sound's own kind (Health when its kind is unknown); a sound the
+   page has not heard counts as 60, a fair middle, so it neither leads nor sinks. A title word weighs 3, the whole
+   quality scale 3. */
+function qualityOf(it){const q=it.an&&it.an.state==='ok'&&it.an.q;if(!q)return 60;const r=ROW_OF[typeOf(it)];return (r&&q.fit[r]!=null?q.fit[r]:q.health)??60}
 function sorted(arr){
   const s=$('#sort').value,a=arr.slice();
-  if(s==='rel'&&st.view==='res'&&st.q){const ix=new Map(arr.map((x,i)=>[x,i]));a.sort((x,y)=>(relevance(y)-relevance(x))||(ix.get(x)-ix.get(y)))}
+  if(s==='rel'&&st.view==='res'&&st.q){const ix=new Map(arr.map((x,i)=>[x,i]));a.sort((x,y)=>(relevance(y)+qualityOf(y)*.03-relevance(x)-qualityOf(x)*.03)||(ix.get(x)-ix.get(y)))}
   if(s==='durA')a.sort((x,y)=>(x.dur??1e9)-(y.dur??1e9));
   else if(s==='durD')a.sort((x,y)=>(y.dur??-1)-(x.dur??-1));
   else if(s==='title')a.sort((x,y)=>String(x.title).localeCompare(y.title,'en'));
@@ -1576,8 +1597,8 @@ function kitHeard(it){
   kit.slots.forEach((sl,i)=>{
     if(sl.trial&&!sl.userPick&&sl.trial.includes(it)&&sl.trial.every(c=>c.an&&c.an.state!=='run')){
       const used=usedKeys(kit,sl),l=pickList(sl);
-      // Unheard ones (the library refused) count 45; earlier ranks keep a small edge.
-      const best=sl.trial.filter(c=>!used.has(recKey(c))&&l.includes(c)).map((c,j)=>[c,(fitOf(c,sl.row)??45)-j*4]).sort((x,y)=>y[1]-x[1])[0];
+      // Unheard ones (the library refused) count 60; earlier ranks keep a small edge.
+      const best=sl.trial.filter(c=>!used.has(recKey(c))&&l.includes(c)).map((c,j)=>[c,(fitOf(c,sl.row)??60)-j*4]).sort((x,y)=>y[1]-x[1])[0];
       if(best){const j=l.indexOf(best[0]);if(j>=0&&j!==((sl.pick%l.length)+l.length)%l.length){sl.pick=j;if(sl.on)layerOn(sl,true)}}
       sl.trial=null;ch=true;
     }
@@ -1713,7 +1734,7 @@ async function layerOn(sl,on){
   audio.pause();
   try{await ensure(it)}catch(e){cantPlay(it,e.message);return}
   if(sl.v&&sl.v.u===it.uid&&sl.on)return;
-  const old=sl.v,v=makeVoice(it,true,()=>{if(sl.v===v){sl.on=false;sl.v=null;renderKit();cantPlay(it)}});
+  const old=sl.v,v=makeVoice(it,true,()=>{if(sl.v===v){sl.on=false;sl.v=null;renderKit();cantPlay(it,null,null,v.el)}});
   sl.v=v;sl.on=true;
   try{await startVoice(v,sl.vol)}catch(e){if(sl.v===v){sl.on=false;sl.v=null;renderKit()}}
   if(old)stopVoice(old);   // Another while playing: the old pick fades out as the new one fades in
@@ -1723,7 +1744,7 @@ async function hitPad(sl,el){
   const it=curOf(sl);if(!it)return;
   try{await ensure(it)}catch(e){cantPlay(it,e.message);return}
   const off=()=>{const p=$(`#kitBody .pad[data-i="${el&&el.dataset.i}"]`);p&&p.classList.remove('on')};
-  const v=makeVoice(it,false,()=>{off();cantPlay(it)});el&&el.classList.add('on');
+  const v=makeVoice(it,false,()=>{off();cantPlay(it,null,null,v.el)});el&&el.classList.add('on');
   v.el.addEventListener('ended',()=>{off();stopVoice(v,0)});
   // An event fires at once: no fade in.
   startVoice(v,1,.01).catch(off);
@@ -2033,7 +2054,7 @@ async function play(it){
   audio.loop=st.loop;
   $('#ptitle').textContent=it.title;$('#psub').textContent=[it.creator,it.src,normLic(it.lic)].filter(Boolean).join(', ');
   $('#player').classList.add('show');
-  audio.play().catch(()=>cantPlay(it));
+  audio.play().catch(e=>{if(e&&e.name==='AbortError')return;if(!audio.error)cantPlay(it,null,e,audio);refresh(it)});
 }
 function step(d){if(!st.cur||!st.list.length)return;const i=st.list.findIndex(x=>x.uid===st.cur.uid);const n=st.list[(i+d+st.list.length)%st.list.length];if(n)play(n)}
 const fname=it=>`${today()}_${slug(it.title).replace(/-/g,'_')}.${it.ext||'mp3'}`;
@@ -2360,7 +2381,7 @@ const syncP=()=>{$('#pplay').innerHTML=audio.paused?ICON.play:ICON.pause;if(st.c
 audio.addEventListener('play',syncP);audio.addEventListener('pause',syncP);
 audio.addEventListener('ended',()=>{syncP();if(!st.loop&&st.list.length>1)step(1)});
 audio.addEventListener('loadedmetadata',()=>{const it=st.cur;if(it&&it.dur==null&&isFinite(audio.duration)){it.dur=audio.duration;savePackItem(it);refresh(it)}});
-audio.addEventListener('error',()=>{if(audio.src)cantPlay(st.cur)});
+audio.addEventListener('error',()=>{if(!audio.src)return;const it=st.cur;cantPlay(it,null,null,audio);try{audio.pause()}catch(_){}if(it)refresh(it)});
 document.addEventListener('input',e=>{const r=e.target.closest('.card [data-a=vol]');if(!r)return;
   audio.volume=r.value/100;store.set('vol',audio.volume);$('#vol').value=r.value;r.style.setProperty('--p',r.value+'%');
   kitVol()});
