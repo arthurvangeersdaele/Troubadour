@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<script src="nebula.js"></script>
 <script>
   /* No zoom in the web app: iOS ignores user-scalable, so pinches and double taps are stopped here too. */
   (function(){var last=0;
@@ -57,41 +58,11 @@ html.standalone .top a.install{display:none}
 .hero .lead{color:var(--muted);margin:6px 0 0;max-width:68ch;font-size:16px}
 .map{position:relative;margin:6px auto 0;max-width:1240px}
 .map svg{display:block;width:100%;height:auto;overflow:visible}
-/* The universe: a nebula, curved golden filaments where time flows, themes that float and glow when chosen */
 :root{--neb:.42;--cloud:.55;--stars:1}
 :root[data-theme=light],:root[data-mode=light]{--neb:.16;--cloud:.32;--stars:.45}
 .nebula{opacity:var(--neb)}.clouds{opacity:var(--cloud)}
 .star{fill:var(--text)}.stars{opacity:var(--stars)}
-.fil{fill:none;stroke:var(--gold);stroke-linecap:round}
-.fil.glow{stroke-width:14;opacity:.1}
-.fil.core{stroke-width:1.4;opacity:.55}
-.fil.flow{stroke:var(--gold-hot);stroke-width:2.4;stroke-dasharray:.5 26;opacity:.85;animation:flow 7s linear infinite}
-.wisp{fill:none;stroke:var(--gold);stroke-width:.8;opacity:.22;stroke-linecap:round}
-.mouth ellipse{fill:none;stroke:var(--gold);stroke-linecap:round}
-.mouth .whirl{animation:whirl 18s linear infinite;transform-box:fill-box;transform-origin:center}
-@keyframes whirl{to{transform:rotate(360deg)}}
-@keyframes flow{to{stroke-dashoffset:-265}}
-.place{cursor:pointer;outline:none}
-.place .float{animation:drift 8s ease-in-out infinite}
-@keyframes drift{0%,100%{transform:translate(0,0)}30%{transform:translate(3px,-7px)}65%{transform:translate(-3px,-3px)}}
-.place .aura{opacity:.9;transition:opacity .3s}
-.place .halo{fill:none;stroke:var(--gold-hot);stroke-width:12;opacity:0;transition:opacity .35s}
-.place .node{fill:url(#orb);stroke:var(--gold);stroke-width:1.6;stroke-opacity:.85;transition:fill .3s,stroke-width .3s}
-.place .glyph{fill:none;stroke:var(--text);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:stroke .3s}
-.place text{font:700 22px var(--font-title);fill:var(--text);text-anchor:middle;letter-spacing:.4px;paint-order:stroke;stroke:var(--bar);stroke-width:7px;stroke-linejoin:round;transition:fill .3s}
-.place:hover .halo,.place:focus-visible .halo{opacity:.35}
-.place:hover .node,.place:focus-visible .node{stroke-width:2.4}
-.place.on .halo{opacity:1;animation:shine 2.4s ease-in-out infinite}
-.place.on .aura{fill:url(#auraOn);opacity:1}
-.place.on .node{fill:url(#orbOn);stroke:var(--gold-hot);stroke-width:2.6}
-.place.on .glyph{stroke:var(--gold-ink)}
-.place.on text{fill:var(--gold-hot)}
-@keyframes shine{50%{opacity:.5}}
 .maphint{color:var(--muted);font-size:13px;text-align:center;margin:0 0 6px}
-.kitchips{display:none;gap:8px;flex-wrap:wrap;margin:10px 0 6px}
-.kitchips button{height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font:600 15px var(--font-ui);display:inline-flex;align-items:center;gap:8px;cursor:pointer}
-.kitchips button[aria-pressed=true]{border-color:var(--gold-hot);box-shadow:0 0 0 1px var(--gold) inset,0 0 16px var(--gold-glow);color:var(--gold-hot)}
-.kitchips svg{color:var(--gold)}
 .band{padding:16px max(4vw,16px)}
 .search{border-bottom:1px solid var(--line);scroll-margin-top:calc(env(safe-area-inset-top) + 56px)}
 form.sf{display:flex;gap:8px;flex-wrap:wrap;max-width:1240px}
@@ -136,7 +107,7 @@ textarea{font:inherit;font-size:16px;padding:10px 14px;background:var(--card);co
 .btn.primary:hover{filter:brightness(1.08)}
 .btn.small{height:34px;padding:0 12px;font-size:15px}
 .btn.danger{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 45%,var(--line))}
-.btn:focus-visible,.pb:focus-visible,.ico:focus-visible,.tab:focus-visible,.place:focus-visible .node{outline:2px solid var(--accent);outline-offset:2px}
+.btn:focus-visible,.pb:focus-visible,.ico:focus-visible,.tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .ico{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--muted);display:inline-grid;place-items:center;cursor:pointer;text-decoration:none;flex:none;padding:0}
 .ico:hover{color:var(--text);border-color:var(--muted)}
 .ico.on{color:var(--accent);border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
@@ -272,7 +243,30 @@ dialog h2{margin:0;font-size:26px;line-height:1.1}
 .seg button{height:34px;padding:0 14px;border:0;border-radius:7px;background:transparent;color:var(--muted);font:600 15px var(--font-ui);cursor:pointer;white-space:nowrap}
 .seg button[aria-selected="true"]{background:var(--text);color:var(--bg)}
 .seg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-body.page-libs .v-search,body:not(.page-libs) .v-libs{display:none!important}
+body.page-libs .v-search,body.page-places .v-search,body:not(.page-libs) .v-libs,body:not(.page-places) .v-places{display:none!important}
+body.page-libs .band.search,body.page-places .band.search,body.page-places main{display:none!important}
+.cap-s::first-letter{text-transform:none}
+@media(max-width:480px){.cap-s{text-transform:capitalize}.seg button{padding:0 11px}}
+/* Discover places: the nebula, its lines of life (canvas, nebula.js) and its places (buttons moved by the engine). */
+.places{background:var(--bar);border-bottom:1px solid var(--line);padding:18px max(4vw,16px) 20px}
+.phead h1{font-size:clamp(34px,5vw,52px);line-height:1.05;margin:0;text-wrap:balance}
+.phead .lead{color:var(--muted);margin:6px 0 14px;max-width:70ch;font-size:16px}
+.neb{position:relative;height:clamp(420px,52vw,560px);max-width:1240px;margin:0 auto;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--bg);touch-action:pan-y}
+@media(max-width:640px){.neb{height:min(780px,calc(100svh - 200px));min-height:560px;margin:0 -6px}}
+.nebbg{position:absolute;inset:0;width:100%;height:100%}
+.neb-lines{position:absolute;inset:0;pointer-events:none}
+.neb-places{position:absolute;inset:0}
+.pl{position:absolute;left:0;top:0;width:0;height:0;padding:0;border:0;background:none;color:var(--text);cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;will-change:transform}
+.pl.held{cursor:grabbing;z-index:2}
+.pl .orb{position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 38% 32%,var(--card),var(--bar));border:1px solid color-mix(in srgb,var(--gold) 45%,var(--line));box-shadow:0 0 0 6px color-mix(in srgb,var(--amb) 7%,transparent),0 0 26px color-mix(in srgb,var(--amb) 18%,transparent);transition:background .3s,border-color .3s,box-shadow .3s}
+.pl.pinned .orb{border-color:transparent;background:radial-gradient(circle at 38% 32%,color-mix(in srgb,var(--gold) 14%,var(--card)),var(--bar));box-shadow:0 0 22px color-mix(in srgb,var(--gold) 22%,transparent)}
+.pl svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pl .lab{position:absolute;left:0;top:32px;transform:translateX(-50%);white-space:nowrap;font:700 17px/1 var(--font-title);letter-spacing:.4px;color:var(--text);text-shadow:0 0 3px var(--bg),0 0 8px var(--bg),0 0 14px var(--bg);pointer-events:none}
+.pl:hover .orb,.pl:focus-visible .orb{border-color:var(--gold-hot)}
+.pl:focus-visible{outline:none}.pl:focus-visible .orb{outline:2px solid var(--accent);outline-offset:4px}
+.pl.on .orb{background:radial-gradient(circle at 38% 32%,var(--gold-hot),var(--gold));border-color:var(--gold-hot);color:var(--gold-ink);box-shadow:0 0 0 8px color-mix(in srgb,var(--gold) 16%,transparent),0 0 34px var(--gold-glow)}
+.pl.on .lab{color:var(--gold-hot)}
+@media(max-width:640px){.pl .orb{left:-23px;top:-23px;width:46px;height:46px}.pl svg{width:22px;height:22px}.pl .lab{top:28px;font-size:15px}}
 body.page-libs .cartbtn{opacity:.5;box-shadow:none;cursor:not-allowed}
 body.page-libs .cartbtn:hover{border-color:var(--line)}
 body.page-libs .cartpop{display:none}
@@ -488,16 +482,23 @@ body.page-libs .cartpop.warn{display:grid}
 <nav class="views" aria-label="Sound finder">
   <div class="seg" role="tablist">
     <button type="button" role="tab" id="tabSearch" aria-controls="vSearch" aria-selected="true">Search</button>
-    <button type="button" role="tab" id="tabLibs" aria-controls="xl" aria-selected="false">Other libraries</button>
+    <button type="button" role="tab" id="tabPlaces" aria-controls="vPlaces" aria-selected="false"><span class="hide-s">Discover </span><span class="cap-s">places</span></button>
+    <button type="button" role="tab" id="tabLibs" aria-controls="xl" aria-selected="false"><span class="hide-s">Other </span><span class="cap-s">libraries</span></button>
   </div>
 </nav>
 
 <section class="hero v-search" id="vSearch">
   <h1>Find the sounds of your world</h1>
-  <p class="lead">Pick a place on the map to gather a kit, or search ten free sound libraries. Keep what fits, cut what is too long, and export them as one sound pack that Troubadour opens.</p>
-  <div class="map" id="map"></div>
-  <p class="maphint">Tap a place to open its kit: a music, two ambiances and four events you hear together, swap one by one, and add to your pack.</p>
-  <div class="kitchips" id="kitchips"></div>
+  <p class="lead">Search ten free sound libraries. Keep what fits, cut what is too long, and export them as one sound pack that Troubadour opens. Or <a href="#places" data-page="places">discover places</a>: each one gathers a kit for you.</p>
+</section>
+<section class="places v-places" id="vPlaces" role="tabpanel" aria-labelledby="placesTitle">
+  <div class="phead">
+    <h1 id="placesTitle">Discover places</h1>
+    <p class="lead">Each place gathers a kit: a music, two ambiances and four events you hear together. Tap one to open it. Places on the golden lines follow them; the others float, and you can throw them.</p>
+  </div>
+  <div class="neb" id="neb">
+    <svg class="nebbg" viewBox="0 0 1200 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true" id="nebbg"></svg>
+  </div>
 </section>
 
 <section class="band search v-search">
@@ -1186,29 +1187,46 @@ function wmLen(md){
 }
 
 /* ---------- Kits: the places of the map ---------- */
+/* Place glyphs, 24 × 24, stroke 2, round caps and joins (charter 2.3). */
 const G={
-  tavern:'M6 8h9v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2zM15 10h2a2 2 0 0 1 0 4h-2M8 4.5v1.5M11 3.5v2.5M14 4.5v1.5',
-  forest:'M12 3l6 9h-4l4 6H6l4-6H6zM12 18v3',
-  dungeon:'M5 21V10a7 7 0 0 1 14 0v11M3 21h18M9 21v-9M12 21V9M15 21v-9M5 15h14',
-  harbor:'M12 3a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM12 7v14M8 11h8M4 14a8 8 0 0 0 16 0',
-  castle:'M4 21V9h3V6h2v3h2V6h2v3h2V6h2v3h3v12zM10 21v-4a2 2 0 0 1 4 0v4',
-  battle:'M4 4l11 11M4 4h3l10 10M20 4L9 15M20 4h-3L7 14M6 16l-2 4 4-2M18 16l2 4-4-2',
-  crypt:'M12 3a7 7 0 0 0-7 7c0 2.6 1.4 4.3 3 5.1V19h8v-3.9c1.6-.8 3-2.5 3-5.1a7 7 0 0 0-7-7zM9.5 10.5h.01M14.5 10.5h.01M10 19v2M14 19v2',
-  peak:'M3 20l6-10 4 6 2-3 6 7zM15 3l-2 4h3l-2 4',
-  market:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
-  ship:'M12 2c3 3 4 7 4 11l2 3v3l-3-1-1 2h-4l-1-2-3 1v-3l2-3c0-4 1-8 4-11zM12 9a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z'
+  tavern:'M6 9h9v9a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2zM15 11h2a2 2 0 0 1 2 2v1a2 2 0 0 1-2 2h-2M6 9V7.5A2.5 2.5 0 0 1 8.5 5c.6-1.2 2.6-1.6 3.7-.4C13.8 4.3 15 5.5 15 7v2M9.5 12.5v4M12 12.5v4',
+  forest:'M8 3 4 10h2.5L3.5 15h9L9.5 10H12zM8 15v5M16 6l-3.5 6H15l-3 5h8l-3-5h2.5zM16 17v3M3 21h18',
+  dungeon:'M5 21V10a7 7 0 0 1 14 0v11M3 21h18M9 21V6.4M12 21V5.5M15 21V6.4M5 14h14',
+  harbor:'M12 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM12 7v14M8.5 11h7M4 14c0 3.9 3.6 7 8 7s8-3.1 8-7M4 14l-1.5 2M4 14l2 1M20 14l1.5 2M20 14l-2 1',
+  castle:'M4 21V8h3v2h2V8h2v2h2V8h2v2h2V8h3v13zM10 21v-4a2 2 0 0 1 4 0v4M3 21h18',
+  battle:'M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 14.5 3 21M18 3h3v3l-6 6M11 19l-6-6M8 16l-4 4M5 21l-2-2',
+  crypt:'M6 21V10a6 6 0 0 1 12 0v11zM4 21h16M12 9v7M9 12h6',
+  peak:'M2 20 9 8l4 6 2.5-3.5L22 20zM16 2.5 14 6.5h3l-2 4',
+  market:'M3 9 5 4h14l2 5M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M5 12v9h14v-9M10 21v-5h4v5',
+  ship:'M12 2c3 2.4 4.5 6 4.5 10L15 17H9l-1.5-5C7.5 8 9 4.4 12 2zM9 17l-2.5 3.5M15 17l2.5 3.5M12 17v4M10.5 10a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0',
+  swamp:'M3 18c1.5-1 3-1 4.5 0s3 1 4.5 0 3-1 4.5 0 3 1 4.5 0M8 15V7M8 7c-1.6 0-2.5 1.2-2.5 3S6.4 13 8 13s2.5-1.2 2.5-3S9.6 7 8 7M15 15l1.5-9M16.5 6l2.5 2M16.5 6l-.5 3M4 21.5h16',
+  tower:'M8 21V11h8v10M6 21h12M7 11l5-8 5 8M11 15h2M12 18.5v.01M10.5 7.5h3',
+  temple:'M3 21h18M4.5 18h15M6 18v-7M10 18v-7M14 18v-7M18 18v-7M3 11h18L12 4z',
+  abyss:'M3 12c3-4 9-5 13 0-4 5-10 4-13 0zM16 12l5-3.5v7zM7.5 11.5v.01M17 5.5a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0M13 3.5a1 1 0 1 0 2 0 1 1 0 1 0-2 0',
+  city:'M3 21V11h5v10M8 21V6h6v15M14 21v-8h7v8M2 21h20M10.5 9.5h1M10.5 13h1M17 16h1M16.5 5.5a3 3 0 1 0 4-3.3 2.5 2.5 0 0 1-4 3.3z',
+  jungle:'M12 21V11M12 11C9.5 6 5.5 5.5 3 8c3.5-.5 6.5 1 9 3zM12 11c2.5-5 6.5-5.5 9-3-3.5-.5-6.5 1-9 3zM12 11c-1.5-4.5-.5-7.5 2.5-9-.5 3-1 6-2.5 9zM7 21h10',
+  forge:'M3 8h12c0 2.5 2.5 4 6 4v1H14l-2 2v2l2 1v2H6v-2l2-1v-2L6 13H3zM17.5 3l1 2M20.5 4.5l-1.5 1.5M14.5 4.5l1.5 1.5',
+  village:'M3 11 12 4l9 7M5 10v11h14V10M10 21v-6h4v6M15.5 7V4.5H18v4.5'
 };
 const KITS=[
-  {id:'tavern',title:'The tavern',x:110,y:250,desc:'Warm fire, lute and loud regulars.',slots:[['music','medieval tavern music'],['ambience','tavern crowd ambience'],['ambience','fireplace crackling'],['events','tankard clink'],['events','wooden door creak'],['events','coins drop'],['events','dice roll']]},
-  {id:'forest',title:'The dark forest',x:240,y:118,desc:'Wind in the old trees, and something that watches.',slots:[['music','dark forest ambient music'],['ambience','forest night ambience'],['ambience','wind in trees'],['events','wolf howl'],['events','owl hoot'],['events','branch snap'],['events','raven call']]},
-  {id:'dungeon',title:'The dungeon',x:330,y:302,desc:'Dripping stone, chains and iron doors.',slots:[['music','dungeon dark music'],['ambience','cave water dripping'],['ambience','dungeon ambience'],['events','chains rattle'],['events','iron gate'],['events','stone door'],['events','torch fire whoosh']]},
-  {id:'harbor',title:'The harbor',x:468,y:178,desc:'Gulls, ropes and the open sea.',slots:[['music','sea shanty'],['ambience','harbor seagulls'],['ambience','ocean waves'],['events','ship bell'],['events','rope creak'],['events','anchor chain'],['events','cannon shot']]},
-  {id:'castle',title:'The castle hall',x:600,y:78,desc:'A banquet, a court and a herald.',slots:[['music','medieval court music'],['ambience','castle hall ambience'],['ambience','banquet crowd'],['events','fanfare trumpet'],['events','sword draw'],['events','armor footsteps'],['events','door knock']]},
-  {id:'battle',title:'The battlefield',x:640,y:300,desc:'Drums, steel and a charge.',slots:[['music','epic battle music'],['ambience','battle ambience'],['ambience','war drums'],['events','sword clash'],['events','arrow whoosh'],['events','horse gallop'],['events','battle cry']]},
-  {id:'crypt',title:'The haunted crypt',x:790,y:196,desc:'Whispers in the dark, and a coffin that creaks.',slots:[['music','horror ambient music'],['ambience','eerie wind ambience'],['ambience','haunted crypt ambience'],['events','ghost whisper'],['events','heartbeat'],['events','coffin creak'],['events','scream']]},
-  {id:'peak',title:'The storm peak',x:905,y:74,desc:'Thunder over the mountain pass.',slots:[['music','epic adventure music'],['ambience','mountain wind'],['ambience','thunderstorm rain'],['events','thunder clap'],['events','rockfall'],['events','eagle cry'],['events','avalanche']]},
-  {id:'market',title:'The desert market',x:955,y:302,desc:'Heat, haggling and camels.',slots:[['music','middle eastern music'],['ambience','market crowd'],['ambience','desert wind'],['events','camel'],['events','coins'],['events','cloth flap'],['events','bell chime']]},
-  {id:'ship',title:'The starship',x:1090,y:168,desc:'Engines, alarms and a long way from home.',slots:[['music','sci-fi ambient music'],['ambience','spaceship engine hum'],['ambience','computer room ambience'],['events','laser'],['events','sci-fi door'],['events','alarm'],['events','robot beep']]}
+  {id:'tavern',title:'The tavern',desc:'Warm fire, lute and loud regulars.',slots:[['music','medieval tavern music'],['ambience','tavern crowd ambience'],['ambience','fireplace crackling'],['events','tankard clink'],['events','wooden door creak'],['events','coins drop'],['events','dice roll']]},
+  {id:'forest',title:'The dark forest',desc:'Wind in the old trees, and something that watches.',slots:[['music','dark forest ambient music'],['ambience','forest night ambience'],['ambience','wind in trees'],['events','wolf howl'],['events','owl hoot'],['events','branch snap'],['events','raven call']]},
+  {id:'dungeon',title:'The dungeon',desc:'Dripping stone, chains and iron doors.',slots:[['music','dungeon dark music'],['ambience','cave water dripping'],['ambience','dungeon ambience'],['events','chains rattle'],['events','iron gate'],['events','stone door'],['events','torch fire whoosh']]},
+  {id:'harbor',title:'The harbor',desc:'Gulls, ropes and the open sea.',slots:[['music','sea shanty'],['ambience','harbor seagulls'],['ambience','ocean waves'],['events','ship bell'],['events','rope creak'],['events','anchor chain'],['events','cannon shot']]},
+  {id:'castle',title:'The castle hall',desc:'A banquet, a court and a herald.',slots:[['music','medieval court music'],['ambience','castle hall ambience'],['ambience','banquet crowd'],['events','fanfare trumpet'],['events','sword draw'],['events','armor footsteps'],['events','door knock']]},
+  {id:'battle',title:'The battlefield',desc:'Drums, steel and a charge.',slots:[['music','epic battle music'],['ambience','battle ambience'],['ambience','war drums'],['events','sword clash'],['events','arrow whoosh'],['events','horse gallop'],['events','battle cry']]},
+  {id:'crypt',title:'The haunted crypt',desc:'Whispers in the dark, and a coffin that creaks.',slots:[['music','horror ambient music'],['ambience','eerie wind ambience'],['ambience','haunted crypt ambience'],['events','ghost whisper'],['events','heartbeat'],['events','coffin creak'],['events','scream']]},
+  {id:'peak',title:'The storm peak',desc:'Thunder over the mountain pass.',slots:[['music','epic adventure music'],['ambience','mountain wind'],['ambience','thunderstorm rain'],['events','thunder clap'],['events','rockfall'],['events','eagle cry'],['events','avalanche']]},
+  {id:'market',title:'The desert market',desc:'Heat, haggling and camels.',slots:[['music','middle eastern music'],['ambience','market crowd'],['ambience','desert wind'],['events','camel'],['events','coins'],['events','cloth flap'],['events','bell chime']]},
+  {id:'swamp',title:'The swamp',desc:'Frogs, flies and something under the water.',slots:[['music','dark ambient music'],['ambience','swamp ambience'],['ambience','frogs night'],['events','water splash'],['events','mud footsteps'],['events','crow caw'],['events','bubbles']]},
+  {id:'tower',title:'The wizard tower',desc:'Pages, potions and a spell gone wrong.',slots:[['music','mystical fantasy music'],['ambience','library room tone'],['ambience','bubbling cauldron'],['events','magic spell'],['events','page turn'],['events','glass bottle'],['events','thunder magic']]},
+  {id:'temple',title:'The temple',desc:'Stone, incense and chanting far away.',slots:[['music','meditation temple music'],['ambience','temple ambience'],['ambience','monks chanting'],['events','gong'],['events','singing bowl'],['events','stone slide'],['events','footsteps stone']]},
+  {id:'abyss',title:'The deep sea',desc:'Pressure, whales and a light in the dark.',slots:[['music','underwater ambient music'],['ambience','underwater ambience'],['ambience','submarine hum'],['events','whale call'],['events','sonar ping'],['events','bubbles'],['events','metal creak']]},
+  {id:'city',title:'The city at night',desc:'Rain on the cobbles, a carriage, a watchman.',slots:[['music','noir jazz music'],['ambience','city night ambience'],['ambience','rain on street'],['events','horse carriage'],['events','dog bark'],['events','church bell'],['events','footsteps cobblestone']]},
+  {id:'jungle',title:'The jungle',desc:'Heat, insects and a roar in the canopy.',slots:[['music','tribal drums music'],['ambience','jungle ambience'],['ambience','tropical rain'],['events','monkey'],['events','parrot'],['events','tiger roar'],['events','machete']]},
+  {id:'forge',title:'The forge',desc:'Bellows, sparks and a hammer on the anvil.',slots:[['music','dwarven music'],['ambience','forge fire'],['ambience','workshop ambience'],['events','anvil hammer'],['events','bellows'],['events','sword quench'],['events','metal clang']]},
+  {id:'village',title:'The village',desc:'Hens, a well and children at play.',slots:[['music','peaceful village music'],['ambience','village ambience'],['ambience','birds morning'],['events','rooster'],['events','well bucket'],['events','cart wheels'],['events','cow moo']]},
+  {id:'ship',title:'The starship',desc:'Engines, alarms and a long way from home.',slots:[['music','sci-fi ambient music'],['ambience','spaceship engine hum'],['ambience','computer room ambience'],['events','laser'],['events','sci-fi door'],['events','alarm'],['events','robot beep']]}
 ];
 // More words for each place: the small + of a kit's section adds the next one as a new slot.
 const KIT_MORE={
@@ -1221,74 +1239,54 @@ const KIT_MORE={
   crypt:{music:['creepy music','ghostly choir'],ambience:['crypt wind howl','eerie drone'],events:['ghost whisper','coffin creak','bones rattle','candle blow out','door slam']},
   peak:{music:['mountain epic music','nordic music'],ambience:['mountain wind','blizzard'],events:['thunder','rockfall','eagle cry','avalanche','ice crack']},
   market:{music:['arabic music','oud music'],ambience:['bazaar crowd','desert wind'],events:['camel','coins','fabric rustle','sword unsheathe','bell chime']},
-  ship:{music:['space ambient music','synth music'],ambience:['spaceship engine hum','computer room'],events:['alarm beep','airlock','laser','robot voice','sliding door']}
+  ship:{music:['space ambient music','synth music'],ambience:['spaceship engine hum','computer room'],events:['alarm beep','airlock','laser','robot voice','sliding door']},
+  swamp:{music:['eerie swamp music','bayou blues'],ambience:['marsh insects','rain on water'],events:['frog croak','mosquito','bird flapping','reeds rustle','gator hiss']},
+  tower:{music:['magic music','harp music'],ambience:['clock ticking','candle room'],events:['book close','spell fizzle','owl hoot','scroll unroll','potion pour']},
+  temple:{music:['flute meditation music','sacred choir'],ambience:['wind chimes','fountain water'],events:['bell temple','incense fire','door heavy','chant voice','water drop']},
+  abyss:{music:['deep drone music','ocean ambient music'],ambience:['deep ocean','ship hull creak'],events:['dolphin','sea monster roar','air tank','torpedo','bubble burst']},
+  city:{music:['victorian music','mystery music'],ambience:['street crowd','sewer drip'],events:['window break','whistle police','door bell','carriage wheels','cat meow']},
+  jungle:{music:['adventure jungle music','exotic percussion music'],ambience:['rainforest birds','river jungle'],events:['snake hiss','branch break','elephant','frog tree','waterfall']},
+  forge:{music:['viking music','blacksmith work song'],ambience:['furnace roar','mine ambience'],events:['grindstone','metal hiss water','pickaxe','chain','sparks']},
+  village:{music:['folk fiddle music','pastoral music'],ambience:['farm ambience','river stream'],events:['sheep','door wooden','axe chop wood','hens','church bells']}
+};
+/* Where each place lives (0 to 1 on a wide box; nebula.js stands it up on a phone). Pinned places sit where two
+   lines of life cross and follow that crossing; the others float, held by the gravity of their home. */
+const NEB_LINES=[
+  [[-0.05,0.28],[0.30,-0.10],[0.62,0.95],[1.05,0.52]],
+  [[-0.05,0.82],[0.25,0.98],[0.55,0.02],[1.05,0.18]],
+  [[0.16,-0.05],[0.22,0.50],[0.46,0.78],[0.38,1.05]],
+  [[0.72,-0.05],[0.56,0.40],[0.88,0.70],[0.78,1.05]],
+  [[-0.05,0.56],[0.35,0.44],[0.70,0.62],[1.05,0.88]]
+];
+const PLACES={
+  castle:{pin:[0,1],home:[.485,.433]},forest:{pin:[0,2],home:[.206,.216]},tower:{pin:[1,3],home:[.676,.258]},
+  dungeon:{pin:[1,2],home:[.326,.614]},crypt:{pin:[0,3],home:[.748,.611]},
+  tavern:{home:[.07,.42]},village:{home:[.08,.82]},harbor:{home:[.22,.86]},market:{home:[.33,.2]},temple:{home:[.42,.1]},
+  swamp:{home:[.44,.84]},battle:{home:[.6,.78]},jungle:{home:[.6,.55]},peak:{home:[.56,.16]},ship:{home:[.92,.16]},
+  city:{home:[.93,.48]},abyss:{home:[.9,.84]},forge:{home:[.78,.88]}
 };
 const ROWS={music:'Music',ambience:'Ambiances',events:'Events',soundbox:'Soundbox',off:'Left out'};
 const WANT={music:'mus',ambience:'amb',events:'sfx'};
-/* Places on a wide screen, and on a phone (a honeycomb of three columns, so each place is a real target). */
-const PHONE=[[70,80],[210,80],[350,80],[140,205],[280,205],[70,330],[210,330],[350,330],[140,455],[280,455]];
-let mapMode='';
-function drawMap(){
-  const phone=($('#map').clientWidth||innerWidth)<640;mapMode=phone?'phone':'wide';
-  const W=phone?420:1200,H=phone?540:390;
-  const P=KITS.map((k,i)=>phone?{...k,x:PHONE[i][0],y:PHONE[i][1]}:k);
-  const rnd=(seed=>()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296})(11);
-  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  /* A label sits under its place on a phone; on a wide screen above or below, away from its neighbours. */
-  const lab=(k,i)=>phone?[0,58]:(k.y>200?[0,-46]:[0,58]);
-  /* Wormholes: golden filaments that cross the nebula from one mouth to another, ignoring the places. */
-  const sx=W/1200,sy=H/390;
-  const holes=phone?[[[-30,150],[160,20],[300,260],[450,120]],[[-30,420],[140,560],[320,300],[450,500]],[[90,-20],[60,250],[380,260],[330,560]]]
-    :[[[-40,90],[260,-40],[520,330],[860,40]],[[300,420],[560,180],[820,460],[1240,250]],[[-40,330],[340,240],[760,380],[1000,-30]],[[640,-30],[700,170],[1000,160],[1240,360]]];
-  const d=h=>`M${h[0].join(' ')}C${h[1].join(' ')} ${h[2].join(' ')} ${h[3].join(' ')}`;
-  const mouths=[];holes.forEach(h=>[h[0],h[3]].forEach(([x,y])=>{if(x>-10&&x<W+10&&y>-10&&y<H+10)mouths.push([x,y])}));
-  if(!phone)mouths.push([860,40],[520,330]);
-  const wisps=Array.from({length:phone?5:9},()=>{const x0=rnd()*W,y0=rnd()*H,a=rnd()*Math.PI*2,l=(phone?90:160)+rnd()*(phone?80:180);
-    const x3=x0+Math.cos(a)*l,y3=y0+Math.sin(a)*l,b=(rnd()-.5)*l;return `M${x0|0} ${y0|0}Q${((x0+x3)/2+Math.sin(a)*b)|0} ${((y0+y3)/2-Math.cos(a)*b)|0} ${x3|0} ${y3|0}`});
-  const clouds=[[150,260,170,'var(--amb)'],[330,120,150,'#8E6CF0'],[520,250,190,'var(--music)'],[700,150,160,'var(--amb)'],[860,280,180,'#8E6CF0'],[1000,120,170,'var(--evt)'],[1120,260,150,'var(--amb)'],[620,330,130,'#8E6CF0'],[260,340,110,'var(--music)']]
-    .map(([x,y,r,c])=>phone?[x*sx,y*sy,r*.55,c]:[x,y,r,c]);
-  const stars=Array.from({length:phone?70:110},()=>[rnd()*W,rnd()*H,.5+rnd()*1.4,.25+rnd()*.6]);
-  const dust=Array.from({length:phone?260:520},()=>[rnd()*W,rnd()*H,.18+rnd()*.32,.25+rnd()*.55]);
-  $('#map').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Universe map: each place is a kit">
-    <defs>
-      <filter id="blurC" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="${phone?26:42}"/></filter>
-      <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
-      <filter id="neb" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="${phone?'.009 .012':'.0045 .011'}" numOctaves="4" seed="7"/>
-        <feColorMatrix type="matrix" values="0 0 0 0 .62  0 0 0 0 .5  0 0 0 0 .95  0 0 0 2.2 -1.05"/></filter>
-      ${clouds.map((c,i)=>`<radialGradient id="cg${i}"><stop offset="0" style="stop-color:${c[3]};stop-opacity:.9"/><stop offset="1" style="stop-color:${c[3]};stop-opacity:0"/></radialGradient>`).join('')}
-      <linearGradient id="fadeX"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".1" stop-color="#fff"/><stop offset=".9" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-      <linearGradient id="fadeY" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".12" stop-color="#fff"/><stop offset=".88" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-      <mask id="fadeYm" maskUnits="userSpaceOnUse" x="-200" y="-100" width="${W+400}" height="${H+200}"><rect x="-200" y="0" width="${W+400}" height="${H}" fill="url(#fadeY)"/></mask>
-      <mask id="edge" maskUnits="userSpaceOnUse" x="-200" y="-100" width="${W+400}" height="${H+200}"><g mask="url(#fadeYm)"><rect x="0" y="0" width="${W}" height="${H}" fill="url(#fadeX)"/></g></mask>
-      <radialGradient id="mouthG"><stop offset="0" style="stop-color:var(--bg);stop-opacity:.95"/><stop offset=".45" style="stop-color:var(--bg);stop-opacity:.6"/><stop offset=".75" style="stop-color:var(--gold);stop-opacity:.22"/><stop offset="1" style="stop-color:var(--gold);stop-opacity:0"/></radialGradient>
-      <radialGradient id="aura"><stop offset="0" style="stop-color:var(--amb);stop-opacity:.28"/><stop offset=".55" style="stop-color:var(--amb);stop-opacity:.08"/><stop offset="1" style="stop-color:var(--amb);stop-opacity:0"/></radialGradient>
-      <radialGradient id="auraOn"><stop offset="0" style="stop-color:var(--gold-hot);stop-opacity:.75"/><stop offset=".45" style="stop-color:var(--gold);stop-opacity:.28"/><stop offset="1" style="stop-color:var(--gold);stop-opacity:0"/></radialGradient>
-      <radialGradient id="orb" cx=".38" cy=".32"><stop offset="0" style="stop-color:var(--card)"/><stop offset="1" style="stop-color:var(--bar)"/></radialGradient>
-      <radialGradient id="orbOn" cx=".38" cy=".32"><stop offset="0" style="stop-color:var(--gold-hot)"/><stop offset="1" style="stop-color:var(--gold)"/></radialGradient>
-    </defs>
-    <g mask="url(#edge)"><g class="clouds" filter="url(#blurC)">${clouds.map((c,i)=>`<ellipse cx="${c[0]|0}" cy="${c[1]|0}" rx="${(c[2]*1.25)|0}" ry="${(c[2]*.75)|0}" fill="url(#cg${i})"/>`).join('')}</g>
-    <rect class="nebula" x="0" y="0" width="${W}" height="${H}" filter="url(#neb)"/>
-    <g class="stars">${dust.map(([x,y,r,o])=>`<circle class="star" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" opacity="${o.toFixed(2)}"/>`).join('')}
-      ${stars.map(([x,y,r,o],i)=>`<circle class="star" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" opacity="${o.toFixed(2)}">${!reduce&&i%9===0?`<animate attributeName="opacity" values="${o.toFixed(2)};.05;${o.toFixed(2)}" dur="${3+i%5}s" repeatCount="indefinite"/>`:''}</circle>`).join('')}</g>
-    <g>${wisps.map(w=>`<path class="wisp" d="${w}"/>`).join('')}</g>
-    <g>${holes.map(h=>`<path class="fil glow" d="${d(h)}" filter="url(#soft)"/><path class="fil core" d="${d(h)}"/>${reduce?'':`<path class="fil flow" d="${d(h)}"/>`}`).join('')}</g>
-    <g>${mouths.map(([x,y],i)=>`<g class="mouth" transform="translate(${x|0} ${y|0}) rotate(${(i*37)%180})">
-      <ellipse rx="34" ry="14" fill="url(#mouthG)" stroke="none"/>
-      <g class="whirl" style="animation-duration:${14+i*3}s${i%2?';animation-direction:reverse':''}"><ellipse rx="30" ry="12" stroke-width="1.4" opacity=".7" stroke-dasharray="40 14 8 14"/><ellipse rx="20" ry="8" stroke-width="1" opacity=".5" stroke-dasharray="20 10"/></g>
-      <ellipse rx="9" ry="3.6" stroke-width="1.2" stroke="var(--gold-hot)" opacity=".85"/></g>`).join('')}</g></g>
-    ${P.map((k,i)=>{const [lx,ly]=lab(k,i);return `<g class="place" data-kit="${k.id}" tabindex="0" role="button" aria-label="${esc(k.title)} kit" transform="translate(${k.x} ${k.y})">
-      <g class="float" style="animation-delay:-${(i*1.3).toFixed(1)}s;animation-duration:${7+i%4}s">
-        <circle class="aura" r="${phone?58:66}" fill="url(#aura)"/>
-        <circle class="halo" r="${phone?38:34}" filter="url(#soft)"/>
-        <circle class="node" r="${phone?31:27}"/>
-        <path class="glyph" transform="translate(${phone?-14.4:-12} ${phone?-14.4:-12}) scale(${phone?1.2:1})" d="${G[k.id]}"/>
-        <text x="${lx}" y="${ly}">${esc(k.title.replace(/^The /,''))}</text>
-      </g></g>`}).join('')}
-  </svg>`;
-  if(st&&st.kit)markKit(st.kit.k.id);
-  $('#kitchips').innerHTML=KITS.map(k=>`<button type="button" data-kit="${k.id}" aria-pressed="false">${sv(G[k.id])}${esc(k.title)}</button>`).join('');
+/* The nebula behind the places: clouds and still stars (nothing moves here; the lines live in nebula.js). */
+function drawNebBg(){
+  const W=1200,H=520,rnd=(seed=>()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296})(11);
+  const clouds=[[150,300,190,'var(--amb)'],[330,130,170,'#8E6CF0'],[520,290,210,'var(--music)'],[700,170,180,'var(--amb)'],[860,330,200,'#8E6CF0'],[1000,140,190,'var(--evt)'],[1120,300,170,'var(--amb)'],[620,420,150,'#8E6CF0'],[260,430,130,'var(--music)']];
+  const stars=Array.from({length:300},()=>[rnd()*W,rnd()*H,.25+rnd()*1.1,.2+rnd()*.55]);
+  $('#nebbg').innerHTML=`<defs><filter id="blurC" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="46"/></filter>
+    <filter id="nebf" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".0045 .011" numOctaves="4" seed="7"/><feColorMatrix type="matrix" values="0 0 0 0 .62  0 0 0 0 .5  0 0 0 0 .95  0 0 0 2.2 -1.05"/></filter>
+    ${clouds.map((c,i)=>`<radialGradient id="cg${i}"><stop offset="0" style="stop-color:${c[3]};stop-opacity:.9"/><stop offset="1" style="stop-color:${c[3]};stop-opacity:0"/></radialGradient>`).join('')}</defs>
+    <g class="clouds" filter="url(#blurC)">${clouds.map((c,i)=>`<ellipse cx="${c[0]}" cy="${c[1]}" rx="${(c[2]*1.25)|0}" ry="${(c[2]*.75)|0}" fill="url(#cg${i})"/>`).join('')}</g>
+    <rect class="nebula" x="0" y="0" width="${W}" height="${H}" filter="url(#nebf)"/>
+    <g class="stars">${stars.map(([x,y,r,o])=>`<circle class="star" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" opacity="${o.toFixed(2)}"/>`).join('')}</g>`;
 }
-function markKit(id){document.querySelectorAll('.place').forEach(p=>p.classList.toggle('on',p.dataset.kit===id));document.querySelectorAll('#kitchips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.kit===id))}
+let neb=null;
+function drawMap(){
+  if(neb)return;drawNebBg();
+  neb=Nebula.mount($('#neb'),{label:'Places: each opens a kit',lines:NEB_LINES,onPick:id=>openKit(id),
+    places:KITS.map(k=>({id:k.id,title:k.title,short:esc(k.title.replace(/^The /,'')),glyph:G[k.id],...PLACES[k.id]}))});
+  if(st&&st.kit)markKit(st.kit.k.id);
+}
+function markKit(id){neb&&neb.select(id)}
 
 /* ---------- State ---------- */
 const keys=store.get('keys',{});
@@ -1593,7 +1591,7 @@ function closeKit(){
   stopMix();const id=st.kit&&st.kit.k.id;
   $('#kit').classList.remove('open');$('#kit').setAttribute('aria-hidden','true');$('#kitScrim').classList.remove('open');document.body.classList.remove('kit-open');
   markKit(null);st.kit=null;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
-  const p=id&&document.querySelector(`.place[data-kit="${id}"]`);if(p&&matchMedia('(min-width:701px)').matches)p.focus({preventScroll:true});
+  if(id&&neb&&matchMedia('(min-width:701px)').matches&&document.body.classList.contains('page-places'))neb.focus(id);
 }
 async function openKit(id,fromHash){
   const k=KITS.find(x=>x.id===id);if(!k)return;
@@ -2151,8 +2149,7 @@ $('#tr').addEventListener('change',()=>store.set('tr',$('#tr').checked));
 $('#anaAll').addEventListener('click',()=>{const todo=st.list.filter(i=>!i.an||i.an.state==='err').slice(0,40);if(!todo.length){toast('Every shown sound is sorted already.');return}todo.forEach(i=>{if(i.an&&i.an.state==='err')i.an=null});queueAnalyse(todo)});
 
 const kitPick=e=>{const p=e.target.closest('[data-kit]');if(p)openKit(p.dataset.kit)};
-$('#map').addEventListener('click',kitPick);$('#kitchips').addEventListener('click',kitPick);
-$('#map').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('[data-kit]')){e.preventDefault();kitPick(e)}});
+
 /* ---------- Other libraries (download by hand, then add the file) ---------- */
 const XLIBS=[{"n":"Scott Buckley","k":"m","l":"CC BY 4.0","f":"yes","u":"https://www.scottbuckley.com.au/library/","d":"Cinematic, orchestral, ambient; a few tracks with vocals","q":null},{"n":"Josh Woodward","k":"m","l":"CC BY 4.0","f":"yes","u":"https://www.joshwoodward.com/","d":"Songs, each with a NoVox instrumental version","q":null},{"n":"Jason Shaw (Audionautix)","k":"m","l":"CC BY 4.0","f":"yes","u":"https://audionautix.com/creative-commons-music","d":"250+ acoustic and folk pieces","q":null},{"n":"Alexander Nakarada","k":"m","l":"CC BY 4.0","f":"yes","u":"https://alexandernakarada.bandcamp.com","d":"Fantasy, Celtic, medieval, metal","q":null},{"n":"Lennart Hassels","k":"m","l":"CC BY 4.0","f":"yes","u":"https://freemusicarchive.org/music/lennart-hassels/musica-immortalium-i/musica-immortalium","d":"Orchestral fantasy with lutes, harp, bodhran","q":null},{"n":"YannZ","k":"m","l":"CC BY 4.0","f":"yes","u":"https://yannz41.itch.io","d":"Contemplative and cozy fantasy, zip packs","q":null},{"n":"FarBeyond Studio","k":"m","l":"CC BY 4.0","f":"yes","u":"https://farbeyond-studio.itch.io/fantasy-music-loops","d":"Seven fantasy loops, one zip","q":null},{"n":"Torone (Music for RPG)","k":"m","l":"CC BY 4.0","f":"yes","u":"https://torone.itch.io/music-for-rpg","d":"Written for role-playing games","q":null},{"n":"Tabletop Music Bazaar","k":"m","l":"CC BY 4.0","f":"yes","u":"https://www.patreon.com/tabletopmusicbazaar/about","d":"Exploration, combat, tavern, mystery, for tables","q":null},{"n":"Hitctrl","k":"m","l":"CC BY 3.0","f":"yes","u":"https://opengameart.org/content/fantasy-music-the-wraiths-of-winter","d":"Dark fantasy orchestral","q":null},{"n":"Kenney (RPG audio)","k":"e","l":"CC0","f":"yes","u":"https://kenney.nl/assets/rpg-audio","d":"RPG foley, impacts, interface sounds, one zip","q":null},{"n":"RPG Sound Pack (artisticdude)","k":"e","l":"CC0","f":"yes","u":"https://opengameart.org/content/rpg-sound-pack","d":"Battle, spells, drinks, wings","q":null},{"n":"SoundFX Library (jlerossignol)","k":"e","l":"CC0","f":"yes","u":"https://opengameart.org/node/142820","d":"100 effects: breaking, creatures, sci-fi","q":null},{"n":"CC0 Sounds Library (ETTiNGRiNDER)","k":"e","l":"CC0","f":"yes","u":"https://opengameart.org/content/cc0-sounds-library","d":"Monsters, ghosts, spells, hits","q":null},{"n":"OwlishMedia CC0 effects","k":"ea","l":"CC0","f":"yes","u":"https://opengameart.org/content/cc0-sound-effects","d":"Dice, doors, footsteps, a rain loop","q":null},{"n":"Luftrum field recordings","k":"a","l":"CC BY 3.0","f":"yes","u":"https://bedroomproducersblog.com/?p=23366","d":"Forest, heavy rain, birds, stations","q":null},{"n":"Jonathan Shaw, RPG Orchestral Essentials","k":"m","l":"Attribution licence","f":"check","u":"https://www.jshaw.co.uk/rpg-orchestral-essentials","d":"Orchestral RPG library; read the exact licence","q":null},{"n":"Ivan Duch, The Collection","k":"m","l":"Own licence","f":"check","u":"https://ivanduch.com/albums/the-collection/","d":"150+ fantasy pieces written for DMs","q":null},{"n":"Fictium Sound Design","k":"m","l":"Free, credit asked","f":"check","u":"https://fictium-sound-design.itch.io/free-fantasy-music-pack","d":"25 RPG and dark fantasy tracks","q":null},{"n":"Chris Gruchacz","k":"m","l":"Free, no licence named","f":"check","u":"https://chrisgruchacz.itch.io/fantasy-tavern-music-pack","d":"Tavern and adventure loops","q":null},{"n":"TomMusic","k":"m","l":"Royalty free","f":"check","u":"https://tommusic.itch.io/fantasy-music-pack-for-rpg-platformer","d":"Fantasy, boss and peaceful loops","q":null},{"n":"Villamor Music","k":"m","l":"No licence named","f":"check","u":"https://villamor-music.itch.io/adventure-rpg-music-pack","d":"Eight adventure tracks","q":null},{"n":"Lisette Amago","k":"m","l":"Royalty free","f":"check","u":"https://lisetteamago.itch.io/free-medieval-fantasy-music","d":"Medieval and tavern loops","q":null},{"n":"Joxawe, Fantasy OST","k":"m","l":"Creative Commons, version unclear","f":"check","u":"https://joxawe.itch.io/fantasyost","d":"Fantasy game soundtrack, 242 MB","q":null},{"n":"Silverman Sound","k":"m","l":"Read on the site","f":"check","u":"https://www.silvermansound.com/","d":"200+ pieces","q":null},{"n":"Gregor Quendel ambiences","k":"a","l":"Free, commercial use allowed","f":"check","u":"https://gregor-quendel.itch.io/free-general-ambience-sounds","d":"46 field recordings: city, nature, crowds","q":null},{"n":"Audio Elk ambiences","k":"a","l":"Royalty free","f":"check","u":"https://audioelk.itch.io/free-sounds-ambience-collection","d":"Full takes, growing collection","q":null},{"n":"Free To Use Sounds, World Sounds","k":"a","l":"Royalty free","f":"check","u":"https://bedroomproducersblog.com/2020/06/09/99sounds-world-sounds/","d":"World field recordings, about 4 GB","q":null},{"n":"Musopen","k":"m","l":"Public domain or CC, per recording","f":"check","u":"https://musopen.org/music/","d":"92,000+ classical recordings","q":null},{"n":"Tanner Helland, free-music","k":"m","l":"Read on the site","f":"check","u":"https://github.com/tannerhelland/free-music","d":"Whole collection in one download","q":null},{"n":"Soundimage.org (Eric Matyas)","k":"mea","l":"Own licence (CC BY 4.0 + a restriction)","f":"no","u":"https://soundimage.org/attribution-info/","d":"2,500+ tracks, loops and effects","q":null},{"n":"Tabletop Audio","k":"am","l":"CC BY-NC-ND 4.0","f":"no","u":"https://tabletopaudio.com/","d":"10-minute ambiances made for tables","q":null},{"n":"Bad Panda Records","k":"m","l":"CC BY-NC-SA","f":"no","u":"https://creativecommons.org/?p=11134","d":"A netlabel, a free song a week","q":null},{"n":"99Sounds","k":"ea","l":"Own royalty-free licence","f":"no","u":"https://99sounds.org/","d":"Free sample packs","q":null},{"n":"Sonniss GDC bundles","k":"ea","l":"Royalty free, no republishing","f":"no","u":"https://bedroomproducersblog.com/2026/03/16/sonniss-gdc-2026-bundle/","d":"Huge professional libraries each year","q":null},{"n":"Pixabay sound effects","k":"e","l":"Pixabay License","f":"no","u":"https://pixabay.com/sound-effects/","d":"Effects and music, files not to be shared as they are","q":"https://pixabay.com/sound-effects/search/{q}/"},{"n":"Pixabay music","k":"m","l":"Pixabay License","f":"no","u":"https://pixabay.com/music/","d":"Music, files not to be shared as they are","q":"https://pixabay.com/music/search/{q}/"},{"n":"Cyberwave","k":"ea","l":"Own licence","f":"no","u":"https://www.patreon.com/c/cyberwave/about","d":"Free tier for private games","q":null},{"n":"Michael Ghelfi Studios","k":"am","l":"Patreon licence","f":"no","u":"https://www.patreon.com/posts/ttrpg-content-57476228","d":"TTRPG ambiances and music","q":null},{"n":"OpenGameArt","k":"p","l":"Per upload (CC0, CC BY…)","f":"check","u":"https://opengameart.org/","d":"Where many independents above publish","q":"https://opengameart.org/art-search-advanced?keys={q}&field_art_type_tid%5B%5D=12&field_art_type_tid%5B%5D=13"},{"n":"itch.io sound assets","k":"p","l":"Per pack","f":"check","u":"https://itch.io/game-assets/free/tag-sound-effects","d":"Filter on CC0 to stay safe","q":"https://itch.io/search?q={q}%20sound"},{"n":"Free Music Archive","k":"p","l":"Per track","f":"check","u":"https://freemusicarchive.org/","d":"Many independents and netlabels","q":"https://freemusicarchive.org/search?quick={q}"}];
 const XK={m:'Music',a:'Ambiances',e:'Events',p:'Platform'},XF={yes:'Fits the Recueil',check:'Check the licence',no:'Your table only'};
@@ -2297,19 +2294,22 @@ function calHeard(it){const x=calSt.pool[calSt.i];if(!$('#cal').hidden&&x&&x.it=
 /* ---------- Two pages: Search and kits / Other libraries (tabs under the bar, #libraries) ----------
    Other libraries cannot feed the pack, so the cart button is greyed there and says why. */
 function setPage(v,push){
-  const libs=v==='libs';document.body.classList.toggle('page-libs',libs);
-  $('#tabSearch').setAttribute('aria-selected',!libs);$('#tabLibs').setAttribute('aria-selected',libs);
+  const libs=v==='libs',places=v==='places';
+  document.body.classList.toggle('page-libs',libs);document.body.classList.toggle('page-places',places);
+  $('#tabSearch').setAttribute('aria-selected',!libs&&!places);$('#tabPlaces').setAttribute('aria-selected',places);$('#tabLibs').setAttribute('aria-selected',libs);
   const b=$('#cartBtn');b.setAttribute('aria-disabled',libs);
   if(libs){closeCart();if(st.kit)closeKit();if(!$('#xq').value&&$('#q').value)$('#xq').value=$('#q').value;renderXl()}
-  if(push){const h=libs?'#libraries':'';if(location.hash!==h)history.pushState(null,'',h||location.pathname+location.search)}
+  if(places){drawMap();neb.wake()}
+  if(push){const h=libs?'#libraries':places?'#places':'';if(location.hash!==h)history.pushState(null,'',h||location.pathname+location.search)}
   scrollTo({top:0});
 }
-$('#tabSearch').addEventListener('click',()=>setPage('search',true));
-$('#tabLibs').addEventListener('click',()=>setPage('libs',true));
-$('.seg').addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;const to=document.activeElement===$('#tabSearch')?'#tabLibs':'#tabSearch';$(to).focus();$(to).click()});
+const TABS=['#tabSearch','#tabPlaces','#tabLibs'],PAGES=['search','places','libs'];
+TABS.forEach((t,i)=>$(t).addEventListener('click',()=>setPage(PAGES[i],true)));
+$('.seg').addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;const i=TABS.findIndex(t=>document.activeElement===$(t));if(i<0)return;const j=(i+(e.key==='ArrowRight'?1:2))%3;$(TABS[j]).focus();$(TABS[j]).click()});
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-page]');if(a){e.preventDefault();setPage(a.dataset.page,true)}});
 $('#xq').addEventListener('input',()=>{clearTimeout(renderXl.t);renderXl.t=setTimeout(renderXl,250)});
-addEventListener('popstate',()=>setPage(location.hash==='#libraries'?'libs':'search'));
-if(location.hash==='#libraries')setPage('libs');
+addEventListener('popstate',()=>setPage(location.hash==='#libraries'?'libs':location.hash==='#places'||/^#kit-/.test(location.hash)?'places':'search'));
+if(location.hash==='#libraries')setPage('libs');else if(location.hash==='#places')setPage('places');
 if(location.hash==='#rate')openCal();
 addEventListener('hashchange',()=>{if(location.hash==='#rate')openCal()});
 $('#cartBtn').addEventListener('click',()=>{if(document.body.classList.contains('page-libs')){toast('These libraries download by hand, so nothing here goes in your pack. Your pack is in Search.');return}openCart()});$('#cartClose').addEventListener('click',closeCart);$('#cartScrim').addEventListener('click',closeCart);$('#cartMore').addEventListener('click',closeCart);
@@ -2385,10 +2385,10 @@ $('#keys').addEventListener('click',async e=>{
 const flt=store.get('flt',null);if(flt){['lic','sort'].forEach(k=>{if(flt[k]&&[...$('#'+k).options].some(o=>o.value===flt[k]))$('#'+k).value=flt[k]});$('#unk').checked=flt.unk!==false;$('#nv').checked=!!flt.nv}
 $('#auto').checked=store.get('listen',true);paintQuick();if(typeof paintFilters==='function')setTimeout(paintFilters);$('#tr').checked=store.get('tr',true);
 favs.forEach(f=>{if(!f.row)f.row=defaultRow(f);if(!f.loop)f.loop=defaultLoop(f.row)});savePack();
-drawMap();renderSources();renderKeys();renderHist();
+renderSources();renderKeys();renderHist();
 $('#kitClose').innerHTML=ICON.close;$('#cartClose').innerHTML=ICON.close;paintCount();
-addEventListener('resize',()=>{const m=($('#map').clientWidth||innerWidth)<640?'phone':'wide';if(m!==mapMode)drawMap()});
-{const h=location.hash.match(/^#kit-([a-z]+)$/);if(h)openKit(h[1],true)}
+
+{const h=location.hash.match(/^#kit-([a-z]+)$/);if(h){setPage('places');openKit(h[1],true)}}
 }
 </script>
 </body>
