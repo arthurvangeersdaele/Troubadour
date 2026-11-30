@@ -1006,7 +1006,7 @@ function classify(it){
 }
 /* The library's own words come first: listening never replaces them. When they disagree, the sound shows both kinds,
    in a chip that blends their colours. Results from the first listener (before version 2) are dropped. */
-const AN_V=4;
+const AN_V=5;
 const heard=it=>it.an&&it.an.state==='ok'&&it.an.v===AN_V?it.an.type:'';
 const typeOf=it=>it.type||heard(it)||'';
 const kinds=it=>[...new Set([it.type,heard(it)].filter(Boolean))];
@@ -1120,18 +1120,20 @@ function fixWav(b,n){
 const timeout=(p,ms,msg)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error(msg||'too slow')),ms))]);
 /* A slow phone network is fine; a library that stops sending is not: the download gives up after a pause of
    `stall` seconds without a byte (and after 40 s in all). */
-async function fetchHead(url,max=1500000,stall=8000){
+async function fetchHead(url,max=1500000,stall=8000,range){
   const ac=window.AbortController?new AbortController():null;let tm=0;
   const kick=()=>{clearTimeout(tm);tm=setTimeout(()=>ac&&ac.abort(),stall)},all=setTimeout(()=>ac&&ac.abort(),40000);
-  try{kick();return await fetchHeadIn(url,max,ac,kick)}catch(e){throw ac&&ac.signal.aborted?new Error('the library stopped answering'):e}finally{clearTimeout(tm);clearTimeout(all)}
+  try{kick();return await fetchHeadIn(url,max,ac,kick,range)}catch(e){throw ac&&ac.signal.aborted?new Error('the library stopped answering'):e}finally{clearTimeout(tm);clearTimeout(all)}
 }
-async function fetchHeadIn(url,max,ac,kick){
-  const r=await fetch(url,ac?{signal:ac.signal}:{});if(!r.ok)throw new Error('HTTP '+r.status);
+async function fetchHeadIn(url,max,ac,kick,range){
+  const r=await fetch(url,ac?{signal:ac.signal,headers:range?{Range:range}:undefined}:{});if(!r.ok)throw new Error('HTTP '+r.status);
+  if(range&&r.status!==206){try{r.body.cancel()}catch(_){}throw new Error('no range')}
+  const total=+(r.headers.get&&r.headers.get('content-length'))||0;
   const rd=r.body.getReader(),parts=[];let n=0;
   while(n<max){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;kick&&kick()}
   rd.cancel().catch(()=>{});
   const b=new Uint8Array(n);let o=0;for(const p of parts){b.set(p,o);o+=p.length}
-  return fixWav(b,n);
+  const out=fixWav(b,n);out.total=total;return out;
 }
 let actxV=null;const actx=()=>actxV||(actxV=new (window.AudioContext||window.webkitAudioContext)());
 let decV=null;
@@ -1139,8 +1141,8 @@ const decCtx=()=>decV||(decV=new (window.OfflineAudioContext||window.webkitOffli
 const decodeAny=buf=>new Promise((ok,no)=>{const c=decCtx();try{const p=c.decodeAudioData(buf,ok,e=>no(e||new Error('cannot decode')));if(p&&p.then)p.then(ok,no)}catch(e){no(e)}});
 async function decodeHead(buf,keep){
   const ab=await timeout(decodeAny(buf),8000,'cannot decode this file');if(keep)keep.ab=ab;
-  const start=Math.min(2,ab.duration*.1),len=Math.min(30,ab.duration-start);
-  if(len<1.5)throw new Error('too short');
+  const start=ab.duration<6?0:Math.min(2,ab.duration*.1),len=Math.min(30,ab.duration-start);
+  if(len<.3)throw new Error('too short');
   const off=new OfflineAudioContext(1,Math.ceil(len*SR),SR),s=off.createBufferSource();
   s.buffer=ab;s.connect(off.destination);s.start(0,start,len);
   return (await off.startRendering()).getChannelData(0);
@@ -1209,6 +1211,61 @@ function features(x){
 /* Music holds pitched notes: many tonal frames whose peaks last (tonRun, seconds). Drips, cracks and birds are
    pitched for a few frames only; wind and rain have no peaks at all, whatever their colour. Speech: syllables at
    about 4 Hz with pauses between words. A crowd talks without pauses: an ambiance. */
+/* ---------- Voice pitch ----------
+   Pitch by autocorrelation (Boersma 1993: the windowed frame's autocorrelation divided by the window's own), on 64 ms
+   frames every 32 ms, from 70 to 1000 Hz, on an 8 kHz copy (half the work, and a voice's pitch is far below 4 kHz).
+   A frame is voiced when its best peak reaches .5. */
+const PS=SR/2,PN=512,PH=256,PFR=PS/PH,PWIN=tWin(PN),PWAC=(()=>{const o=new Float32Array(PN);let z=0;for(let i=0;i<PN;i++)z+=PWIN[i]*PWIN[i];for(let t=0;t<PN;t++){let r=0;for(let i=0;i+t<PN;i++)r+=PWIN[i]*PWIN[i+t];o[t]=r/z}return o})();
+function pitchTrack(x16){
+  const x=new Float32Array(x16.length>>1);for(let i=0;i<x.length;i++)x[i]=.5*x16[2*i]+.25*((x16[2*i-1]||0)+(x16[2*i+1]||0));
+  const n=Math.floor((x.length-PN)/PH)+1,f0=new Float32Array(Math.max(0,n)),cl=new Float32Array(Math.max(0,n)),en=new Float32Array(Math.max(0,n));
+  const R=new Float32Array(PN*2),I=new Float32Array(PN*2),lo=Math.floor(PS/1000),hi=Math.ceil(PS/70);
+  for(let f=0;f<n;f++){const o=f*PH;let e=0,m=0;for(let i=0;i<PN;i++)m+=x[o+i];m/=PN;
+    R.fill(0);I.fill(0);for(let i=0;i<PN;i++){const v=x[o+i]-m;e+=v*v;R[i]=v*PWIN[i]}en[f]=Math.sqrt(e/PN);
+    if(e<1e-9)continue;
+    fft(R,I);for(let k=0;k<PN*2;k++){R[k]=R[k]*R[k]+I[k]*I[k];I[k]=0}fft(R,I);
+    const r0=R[0];let best=0,bt=0;const ac=t=>R[(PN*2-t)%(PN*2)]/r0/PWAC[t];
+    for(let t=lo;t<=hi;t++){const a=ac(t);if(a>best&&a>=ac(t-1)&&a>=ac(t+1)){best=a;bt=t}}
+    // Prefer the shortest lag close to the best (an octave too low is the usual mistake)
+    for(let t=lo;t<bt;t++){const a=ac(t);if(a>.9*best&&a>=ac(t-1)&&a>=ac(t+1)&&Math.abs(bt/t-Math.round(bt/t))<.08){bt=t;best=a;break}}
+    if(best>=.5&&bt>lo&&bt<hi){const a=ac(bt-1),b=ac(bt),c=ac(bt+1),d=(a-c)/(2*(a-2*b+c)||1);f0[f]=PS/(bt+Math.max(-.5,Math.min(.5,d)));cl[f]=Math.min(1,best)}}
+  return {f0,cl,en,n};
+}
+const cents=(a,b)=>1200*Math.log2(a/b);
+/* Runs of voiced frames whose pitch moves less than `step` cents (3 semitones) from one frame to the next. */
+function voicedRuns(P){const runs=[];let s=-1;
+  for(let f=0;f<=P.n;f++){const ok=f<P.n&&P.f0[f]>0&&(s<0||Math.abs(cents(P.f0[f],P.f0[f-1]))<(P.step||300));
+    if(ok&&s<0)s=f;else if(!ok&&s>=0){runs.push([s,f]);s=f<P.n&&P.f0[f]>0?f:-1}}
+  return runs}
+/* Sung voice: held notes (runs of .35 s and more) whose pitch wavers like a voice: vibrato or drift of 15 to 150
+   cents around its 250 ms average, or a glide of more than 60 cents inside the note. A piano, a guitar, an organ or
+   a synth holds a steady pitch, and changes it by steps. Bowed strings and some flutes waver too: they can pass for
+   a voice. Notes are cut where the pitch jumps by 80 cents or more in one frame (a new note); a vibrato or a glide
+   moves less than that in 32 ms. Share of held-note time that wavers. */
+function singShare(P){let held=0,mov=0;const W=Math.round(.25*PFR),runs=voicedRuns({...P,step:80});
+  for(const [a,b] of runs){const L=b-a;if(L<Math.round(.35*PFR))continue;held+=L;
+    const c=[];for(let f=a;f<b;f++)c.push(cents(P.f0[f],100));
+    const avg=c.map((_,i)=>{let s=0,k=0;for(let j=Math.max(0,i-W/2|0);j<=Math.min(L-1,i+(W/2|0));j++){s+=c[j];k++}return s/k});
+    let v=0;for(let i=0;i<L;i++)v+=(c[i]-avg[i])**2;const sd=Math.sqrt(v/L),glide=Math.max(...avg)-Math.min(...avg);
+    if((sd>=15&&sd<=150)||(glide>60&&glide<1200))mov+=L}
+  return {sing:held?mov/held:0,held:held/PFR}}
+/* A single spoken word: one burst of sound of .25 to 2.5 s in an otherwise quiet file, voiced for a good part, at a
+   speaking pitch (75 to 400 Hz), with an intonation (its pitch moves), in at most 4 voiced pieces (syllables). */
+function spokenWord(x,P,runs){
+  const en=P.en,n=P.n;if(n<4)return 0;
+  const peak=Math.max(...en);if(peak<1e-4)return 0;
+  const on=Array.from(en,v=>v>peak*.08);let first=on.indexOf(true),last=on.lastIndexOf(true);
+  const act=(last-first+1)/PFR,quiet=1-(last-first+1)/n;
+  // Outside the burst the file is quiet (or there is almost nothing outside it)
+  let out=0,oc=0;for(let f=0;f<n;f++)if(f<first||f>last){out+=en[f];oc++}
+  const calm=oc?out/oc<peak*.05:true;
+  const vr=runs.filter(([a,b])=>b-a>=2&&b>first&&a<=last),vf=vr.reduce((s,[a,b])=>s+b-a,0);
+  const f0s=[];vr.forEach(([a,b])=>{for(let f=a;f<b;f++)f0s.push(P.f0[f])});f0s.sort((a,b)=>a-b);
+  const med=f0s.length?f0s[f0s.length>>1]:0,span=f0s.length>3?cents(f0s[Math.floor(f0s.length*.9)],f0s[Math.floor(f0s.length*.1)]):0;
+  const voiced=vf/Math.max(1,last-first+1);
+  return (act>=.25&&act<=2.5&&calm&&voiced>=.3&&med>=75&&med<=400&&vr.length>=1&&vr.length<=4&&span>=60)?1:0;
+}
+
 function decide(F,dur){
   const babble=lin(F.mod4,.3,.5)*(1-lin(F.low,.12,.25))*(1-lin(F.pulse,.2,.4));
   const s={
@@ -1310,7 +1367,17 @@ async function analyse(it){
   it.an={state:'run'};refresh(it);
   try{
     let buf;if(it.blobKey){const b=await getBlob(it);buf=fixWav(new Uint8Array(await b.slice(0,2500000).arrayBuffer()),Math.min(b.size,2500000))}else{await timeout(ensure(it),8000,'the library answers too slowly');buf=await fetchHead(it.url,listening()?500000:1500000)}
-    const keep={},x16=await decodeHead(buf,keep),F=features(x16),r=decide(F,it.dur);
+    const total=buf.total||0,got=buf.byteLength,keep={},x16=await decodeHead(buf,keep),P=pitchTrack(x16);
+    // One person saying one word (dictionary recordings): never shown.
+    if(spokenWord(x16,P,voicedRuns(P))){it.an={state:'ok',type:'voi',sure:true,F:null,word:true,v:AN_V};
+      if(it.url){anCache[it.url]={type:'voi',sure:true,F:null,word:true,v:AN_V};store.set('anCache',anCache)}
+      savePackItem(it);refresh(it);if(st.kit)kitHeard(it);scheduleRender();return}
+    const F=features(x16),r=decide(F,it.dur);Object.assign(F,singShare(P));
+    // A song often opens on its instruments: when the start sings no voice, a second piece from the middle is heard
+    // (a byte range of an MP3, which can be decoded from any frame). Libraries that refuse ranges keep the start only.
+    if(r.type==='mus'&&!hasVoiceF(F)&&!it.blobKey&&/mp3/i.test(it.ext||it.url)&&total>got*1.6){
+      try{const from=Math.floor(total*.45),b2=await fetchHead(it.url,400000,8000,`bytes=${from}-${from+399999}`),y=await decodeHead(b2,null),P2=pitchTrack(y),s2=singShare(P2);
+        if(s2.held>F.held*.5&&s2.sing>F.sing){F.sing=s2.sing;F.held=s2.held}F.mid=1}catch(_){}}
     try{r.q=quality(keep.ab,x16,F,it.dur,r)}catch(e){r.q=null}
     it.an={state:'ok',...r};
     if(it.url){anCache[it.url]=r;const ks=Object.keys(anCache);if(ks.length>800)delete anCache[ks[0]];store.set('anCache',anCache)}}
@@ -1492,9 +1559,11 @@ function visLic(it){const f=$('#lic').value,c=licClass(it.lic);return f==='all'|
 const VOICE_KW=/\b(vocals?|voices?|vocal|singing|singer|sung|lyrics?|choir|choral|acapella|a cappella|speech|spoken|speaking|speaker|talk(ing)?|narrat\w*|dialog(ue)?s?|interview|podcast|audiobook|reading|poem|poetry|sermon|announcer|voix|parole|paroles|chant(e|é|ée)?|chanson|chorale|lecture|discours)\b/;
 const NO_VOICE_KW=/\b(instrumental|no vocals?|without vocals?|no voice|sans voix|sans paroles)\b/;
 const voiceScore=F=>lin(F.mod4,.15,.35)*.45+lin(F.low,.25,.5)*.35+lin(F.zsd,.03,.08)*.2;
+/* Heard voice: speech (syllables at 4 Hz, pauses), or a sung voice (held notes that waver, for 1.5 s at least). */
+const hasVoiceF=F=>!!F&&(voiceScore(F)>.55||(F.sing>=.25&&F.held>=1.5));
 function hasVoice(it){
   if(kinds(it).includes('voi'))return true;
-  if(it.an&&it.an.state==='ok'&&it.an.F&&voiceScore(it.an.F)>.55)return true;
+  if(it.an&&it.an.state==='ok'&&(it.an.word||hasVoiceF(it.an.F)))return true;
   const t=(it.title+' '+(it.kw||'')).toLowerCase();
   return !NO_VOICE_KW.test(t)&&VOICE_KW.test(t);
 }
@@ -1504,7 +1573,9 @@ const QF={k:new Set(),l:new Set()},LENS={s:[0,10],m:[10,60],l:[60,null]};
 const listening=()=>$('#auto').checked;
 const heardYet=it=>!!(it.an&&it.an.state!=='run');
 const waitHeard=()=>listening()&&!st.showAll;
+const oneWord=it=>!!(it.an&&it.an.word);
 function visible(it){
+  if(oneWord(it))return false;
   if(waitHeard()&&!heardYet(it))return false;
   if(!visLic(it))return false;
   if($('#nv').checked&&hasVoice(it))return false;
@@ -1730,7 +1801,7 @@ function nextPick(sl){
   const c=curOf(sl);if(c&&!sl.drop)queueAnalyse([c]);
 }
 const kitLibs=row=>Object.keys(SRC).filter(s=>$('#src-'+s)?.checked&&usable(s)&&(row==='music'?['ov','ja','in','wm','ia']:['ov','fs','sx','wm','eu']).includes(s));
-const pickList=sl=>sl.cands.filter(c=>(!$('#kitStrict').checked||recOk(c.lic))&&(!$('#nv').checked||sl.row==='events'||!hasVoice(c)));
+const pickList=sl=>sl.cands.filter(c=>!oneWord(c)&&(!$('#kitStrict').checked||recOk(c.lic))&&(!$('#nv').checked||sl.row==='events'||!hasVoice(c)));
 const curOf=sl=>{const l=pickList(sl);return l.length?l[((sl.pick%l.length)+l.length)%l.length]:null};
 const mixOn=()=>!!st.kit&&st.kit.slots.some(s=>s.on);
 const kitOpen=()=>$('#kit').classList.contains('open');
