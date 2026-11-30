@@ -1081,7 +1081,7 @@ function classify(it){
 }
 /* The library's own words come first: listening never replaces them. When they disagree, the sound shows both kinds,
    in a chip that blends their colours. Results from the first listener (before version 2) are dropped. */
-const AN_V=6;
+const AN_V=7;
 const heard=it=>it.an&&it.an.state==='ok'&&it.an.v===AN_V?it.an.type:'';
 const typeOf=it=>it.type||heard(it)||'';
 const kinds=it=>[...new Set([it.type,heard(it)].filter(Boolean))];
@@ -1398,8 +1398,9 @@ function lmRun(m,x){const z=x.map((v,i)=>(v-m.mu[i])/(m.sd[i]||1)),o=m.W.map((w,
   if(o.length===1)return [1/(1+Math.exp(-o[0]))];const mx=Math.max(...o),e=o.map(v=>Math.exp(v-mx)),t=e.reduce((a,b)=>a+b,0);return e.map(v=>v/t)}
 const KIND_OF=['mus','voi','amb','sfx'],VOICE_AT=.65;
 /* The clips it learned from are 5 to 30 s long, so the length of a file says what the sound alone cannot: a short
-   file leans to an event, a long one to an ambiance. */
-function kindOf(p,dur){const q=p.slice();if(dur!=null){const k=dur<4?2:dur<10?1.2:dur<30?.7:dur<120?.4:.2;q[3]*=k;q[2]/=Math.sqrt(k)}
+   file leans to an event, a long one to an ambiance. Arthur's first 78 marks by ear (30 Nov.) had no event longer
+   than 36 s and many ambiances of minutes heard as events by their content: past 30 s the lean is strong. */
+function kindOf(p,dur){const q=p.slice();if(dur!=null){const k=dur<4?2:dur<10?1.2:dur<30?.7:dur<120?.15:.05;q[3]*=k;q[2]/=Math.sqrt(k)}
   const t=q.reduce((a,b)=>a+b,0),n=q.map(v=>v/t),o=n.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]);return {type:KIND_OF[o[0][1]],sure:o[0][0]-o[1][0]>.3,p:n.map(v=>Math.round(v*1000)/1000)}}
 
 /* A word heard by the pitch rule is confirmed by the learned voice when the clip is long enough for it (.64 s): a
