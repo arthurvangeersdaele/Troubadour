@@ -121,6 +121,7 @@ textarea{font:inherit;font-size:16px;padding:10px 14px;background:var(--card);co
 .src.off{opacity:.5}
 .filters{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;color:var(--muted);font-size:15px}
 .filters label{display:inline-flex;align-items:center;gap:6px;cursor:pointer;min-height:36px}
+.filters.enh label:has(:disabled){opacity:.45;cursor:default}.enote{margin:2px 0 0;color:var(--muted);font-size:13px}
 input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px}
 select{height:36px;font:inherit;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:0 8px}
 @media (pointer:coarse){select,input:not([type=range]):not([type=checkbox]),textarea{font-size:16px}}
@@ -574,6 +575,13 @@ body.page-libs .cartpop.warn{display:grid}
     <label><input type="checkbox" id="auto"> listen to every sound to sort and score it (slower: sounds show once heard)</label>
     <label><input type="checkbox" id="tr" checked> translate French words</label>
   </div>
+  <div class="label">Enhance sounds</div>
+  <div class="filters enh">
+    <label title="Cleans every sound you hear here, and every file you download, the same way. Downloaded files then come as MP3."><input type="checkbox" id="en"> enhance, while listening and on download</label>
+    <label title="Takes out what no ear hears above 20 kHz (small speakers turn it into crackle), and brings down very high peaks that stick out above the rest."><input type="checkbox" id="enHf"> cut too-high sounds</label>
+    <label title="Lowers the quiet hiss under a recording. Loud steady sounds, like rain, wind or a crowd, are kept."><input type="checkbox" id="enNr"> lower background hiss</label>
+  </div>
+  <p class="enote">Sounds whose licence forbids changes (ND), and files longer than 15 minutes, download as they are.</p>
   <details>
     <summary>API keys (optional, free)</summary>
     <div class="keys" id="keys"></div>
@@ -1003,6 +1011,96 @@ const heard=it=>it.an&&it.an.state==='ok'&&it.an.v===AN_V?it.an.type:'';
 const typeOf=it=>it.type||heard(it)||'';
 const kinds=it=>[...new Set([it.type,heard(it)].filter(Boolean))];
 
+/* ---------- Enhancing sounds ----------
+   One spectral pass (1024 point frames, half overlap, sine windows) used both while listening (in an AudioWorklet)
+   and on download (on the whole file), so what you hear is what you get.
+   Too-high sounds: above 20 kHz nothing is kept (no ear hears it, small speakers turn it into crackle); from 16 kHz,
+   a bin louder than the 8 to 16 kHz band it should fade from is brought down to that level.
+   Background hiss: each bin follows the floor of its own level (it falls fast, climbs 3 dB a second). Only a floor
+   quieter than about 48 dB under full scale is taken for hiss, so rain, wind or a crowd, steady but loud, stay. */
+function makeSpec(){
+  const N=1024,H=512,W=new Float32Array(N),C=new Float32Array(N/2),S=new Float32Array(N/2),R=new Uint16Array(N);
+  for(let i=0;i<N;i++)W[i]=Math.sin(Math.PI*(i+.5)/N);
+  for(let i=0;i<N/2;i++){C[i]=Math.cos(2*Math.PI*i/N);S[i]=-Math.sin(2*Math.PI*i/N)}
+  for(let i=0,j=0;i<N;i++){R[i]=j;let b=N>>1;for(;j&b;b>>=1)j^=b;j^=b}
+  const fft=(re,im,inv)=>{
+    for(let i=0;i<N;i++){const j=R[i];if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+    for(let len=2;len<=N;len<<=1){const h=len>>1,st=N/len;
+      for(let i=0;i<N;i+=len)for(let k=0;k<h;k++){const wr=C[k*st],wi=inv?-S[k*st]:S[k*st],p=i+k,q=p+h,tr=re[q]*wr-im[q]*wi,ti=re[q]*wi+im[q]*wr;
+        re[q]=re[p]-tr;im[q]=im[p]-ti;re[p]+=tr;im[p]+=ti}}};
+  const FLOOR=Math.pow(10,-48/10)*N/2,GMIN=.12;
+  return class Spec{
+    constructor(sr,o){this.sr=sr;this.o=o||{hf:true,nr:true};this.inp=new Float32Array(N);this.acc=new Float32Array(N);this.out=new Float32Array(H);
+      this.n=0;this.re=new Float32Array(N);this.im=new Float32Array(N);const B=N/2+1;
+      this.sm=new Float32Array(B);this.nz=new Float32Array(B);this.g=new Float32Array(B).fill(1);this.gs=new Float32Array(B).fill(1);this.f=0;
+      this.up=Math.pow(10,.3*H/sr);this.lo=Math.max(1,Math.round(8000*N/sr));this.mid=Math.round(16000*N/sr);this.top=20000*N/sr}
+    run(x,y){const inp=this.inp,out=this.out;let n=this.n;
+      for(let i=0;i<x.length;i++){inp[H+n]=x[i];y[i]=out[n];if(++n===H){this.frame();n=0}}this.n=n}
+    frame(){const {inp,acc,re,im,sm,nz,g,gs,o}=this,B=N/2+1;
+      for(let i=0;i<N;i++){re[i]=inp[i]*W[i];im[i]=0}
+      fft(re,im,false);
+      let ref=0;
+      for(let k=0;k<B;k++){const p=re[k]*re[k]+im[k]*im[k];sm[k]=this.f?.7*sm[k]+.3*p:p;
+        if(this.f<4)nz[k]=this.f?Math.min(nz[k],sm[k]):sm[k];else if(sm[k]<nz[k])nz[k]=.8*nz[k]+.2*sm[k];else nz[k]*=this.up;
+        if(k>=this.lo&&k<this.mid)ref+=sm[k]}
+      ref/=Math.max(1,this.mid-this.lo);
+      for(let k=0;k<B;k++){let v=1;
+        if(o.nr){const p=sm[k]+1e-12,hiss=Math.min(nz[k],FLOOR);v=Math.max(GMIN,1-2*hiss/p)}
+        if(o.hf&&k>=this.mid){if(k>=this.top)v*=Math.max(0,1-(k-this.top)/(1000*N/this.sr));else if(sm[k]>ref&&ref>0)v*=Math.sqrt(ref/sm[k])}
+        g[k]=v}
+      for(let k=0;k<B;k++){const a=g[k-1]??g[k],b=g[k+1]??g[k],v=(a+2*g[k]+b)/4;gs[k]=v>gs[k]?v:.6*gs[k]+.4*v}
+      if(o.hf||o.nr)gs[0]=0;
+      for(let k=0;k<B;k++){re[k]*=gs[k];im[k]*=gs[k];if(k&&k<N/2){re[N-k]=re[k];im[N-k]=-im[k]}}
+      fft(re,im,true);
+      for(let i=0;i<N;i++)acc[i]+=re[i]/N*W[i];
+      this.out.set(acc.subarray(0,H));acc.copyWithin(0,H);acc.fill(0,N-H);inp.copyWithin(0,H);this.f++}
+  };
+}
+const Spec=makeSpec(),SPEC_LAG=1024;
+
+const EN={on:store.get('en',false),hf:store.get('enHf',true),nr:store.get('enNr',true)};
+const enOn=()=>EN.on&&(EN.hf||EN.nr),enOpt=()=>({hf:EN.on&&EN.hf,nr:EN.on&&EN.nr});
+/* Everything heard goes through fxIn(): straight to the speakers, or through the enhancer when it is on. Without
+   AudioWorklet, only the too-high sounds are cut, by two low-pass filters. */
+let fxV=null;
+function fxIn(){
+  const c=actx();if(fxV)return fxV.inp;
+  try{
+    const inp=c.createGain(),f={inp,node:null};fxV=f;
+    f.wire=()=>{try{inp.disconnect()}catch(_){}inp.connect(enOn()&&f.node&&(f.wl||EN.hf)?f.node:c.destination)};f.wire();
+    const fallback=()=>{if(!c.createBiquadFilter)return;const top=Math.min(19000,c.sampleRate/2-200),a=c.createBiquadFilter(),b=c.createBiquadFilter();
+      a.type=b.type='lowpass';a.frequency.value=b.frequency.value=top;a.Q.value=.54;b.Q.value=1.31;a.connect(b).connect(c.destination);f.node=a;f.wire()};
+    if(c.audioWorklet&&window.AudioWorkletNode){
+      const src=`const Spec=(${makeSpec})();class P extends AudioWorkletProcessor{constructor(o){super();this.o=o.processorOptions||{hf:true,nr:true};this.s=[];this.port.onmessage=e=>{this.o=e.data;this.s.forEach(s=>s.o=this.o)}}
+process(ins,outs){const i=ins[0],o=outs[0];for(let c=0;c<o.length;c++){const x=i[c]||i[0];if(!x){o[c].fill(0);continue}(this.s[c]||(this.s[c]=new Spec(sampleRate,this.o))).run(x,o[c])}return true}}registerProcessor('tb-enhance',P)`;
+      // A blob address first; a page opened from a file has no origin for it, a data address still works there.
+      c.audioWorklet.addModule(URL.createObjectURL(new Blob([src],{type:'text/javascript'}))).catch(()=>c.audioWorklet.addModule('data:text/javascript;charset=utf-8,'+encodeURIComponent(src))).then(()=>{
+        const n=new AudioWorkletNode(c,'tb-enhance',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],channelCount:2,channelCountMode:'explicit',processorOptions:enOpt()});
+        n.connect(c.destination);f.node=n;f.wl=true;f.wire()}).catch(fallback);
+    }else fallback();
+    return inp;
+  }catch(_){fxV=null;return c.destination}
+}
+function enApply(){
+  store.set('en',EN.on);store.set('enHf',EN.hf);store.set('enNr',EN.nr);
+  ['enHf','enNr'].forEach(id=>{const x=$('#'+id);if(x)x.disabled=!EN.on});
+  if(fxV){if(fxV.wl)fxV.node.port.postMessage(enOpt());fxV.wire()}
+  if(enOn()&&st.cur&&audio===audioPlain&&audio.src&&!audio.paused)rePlay();
+}
+/* A file to download, enhanced the same way (null: kept as it is). A licence with no changes (ND) keeps the file as
+   it is: playing it cleaned at your table is fine, sharing a changed copy is not. Very long files are kept too. */
+const mayChange=lic=>!/(^|[^A-Z])ND([^A-Z]|$)/.test(String(lic||''));
+async function enhanceFile(it,blob,onp){
+  if(!enOn()||!mayChange(it.lic)||(it.dur&&it.dur>15*60))return null;
+  const ab=await decodeAny(await blob.arrayBuffer());if(ab.duration>15*60)return null;
+  const o=enOpt(),nc=Math.min(2,ab.numberOfChannels),chans=[],CH=1<<16,zero=new Float32Array(SPEC_LAG);
+  for(let c=0;c<nc;c++){const x=ab.getChannelData(c),y=new Float32Array(x.length+SPEC_LAG),sp=new Spec(ab.sampleRate,o);
+    for(let i=0;i<x.length;i+=CH){sp.run(x.subarray(i,i+CH),y.subarray(i,i+CH));if((i/CH)%8===7){onp&&onp((c+i/x.length)/nc*.6);await new Promise(r=>setTimeout(r,0))}}
+    sp.run(zero,y.subarray(x.length));chans.push(y.subarray(SPEC_LAG))}
+  const part={chans,sr:ab.sampleRate,n:ab.length};
+  try{return {blob:await encodeMp3(part,q=>onp&&onp(.6+q*.4)),ext:'mp3'}}catch(_){return {blob:encodeWav(part),ext:'wav'}}
+}
+
 /* ---------- Listening to sort ----------
    4 Hz modulation energy, share of quiet frames and spread of the zero crossing rate (Scheirer and Slaney 1997),
    spectral flatness and the regularity of a pulse. Thresholds are a first guess, set on test signals. */
@@ -1343,7 +1441,10 @@ const srcOn=store.get('srcOn',null);
 let favs=store.get('story-sounds',null)||store.get('favs',[]).map(f=>({...f,row:defaultRow(f)}));
 const pack=Object.assign({id:null,created:null,title:'',bard:''},store.get('story',{}));
 const st={q:null,page:1,items:[],seen:new Set(),more:{},stat:{},err:{},cur:null,run:0,view:'res',loop:false,list:[],kit:null};
-const audio=new Audio();audio.preload='none';audio.volume=store.get('vol',.8);
+let audio=new Audio();audio.preload='none';audio.volume=store.get('vol',.8);
+/* The player has two elements: a plain one, and one heard through the enhancer. Web Audio needs the library to allow
+   it (CORS); when it does not, the sound plays again on the plain element, as it is. */
+const audioPlain=audio,noCors=new Set(),hostOf=u=>{try{return new URL(u,location.href).host}catch(_){return ''}};let audioFx=null;
 const uid=it=>(it.page||it.url||it.lid||it.title).replace(/^https?:\/\//,'').toLowerCase();
 const inPack=it=>favs.some(f=>f.uid===it.uid);
 function defaultRow(it){const t=typeOf(it);return t==='mus'?'music':t==='amb'?'ambience':'events'}
@@ -1714,7 +1815,7 @@ function renderKit(){
    its level only works off iPhone. Layers fade in and out over 2 s (charter 7: stop fade); Another crossfades. */
 const FADE=2;
 function kitVol(){if(st.kitMaster)st.kitMaster.gain.setTargetAtTime($('#vol').value/100,actx().currentTime,.05);if(st.kit)st.kit.slots.forEach(s=>{if(s.v&&!s.v.g)setLevel(s.v,s.v.level,.05)})}
-function kitMaster(){const c=actx();if(!st.kitMaster){st.kitMaster=c.createGain();st.kitMaster.connect(c.destination)}st.kitMaster.gain.value=$('#vol').value/100;return st.kitMaster}
+function kitMaster(){const c=actx();if(!st.kitMaster){st.kitMaster=c.createGain();st.kitMaster.connect(fxIn())}st.kitMaster.gain.value=$('#vol').value/100;return st.kitMaster}
 function makeVoice(it,loop,onFail){
   const v={u:it.uid,el:null,g:null,level:0,dead:false},c=actx();
   const plain=()=>{const e=new Audio();e.loop=loop;e.preload='auto';e.volume=0;e.src=it.url;v.el=e;v.g=null;e.addEventListener('error',()=>{if(!v.dead)onFail&&onFail()},{once:true});return e};
@@ -1925,26 +2026,29 @@ async function exportPack(){
   const tick=()=>{job.p=part.reduce((x,y)=>x+y,0)/snap.length*.95;const el=(performance.now()-t0)/1000;job.eta=job.p>.04&&el>1.5?Math.max(0,el/job.p*(1-job.p)):null;paintExp()};
   let next=0;
   const worker=async()=>{while(next<snap.length){const i=next++,f=snap[i];
-    try{blobs.set(f.uid,await getBlob(f,q=>{part[i]=q*.98;tick()}))}catch(e){job.missing.push(f)}
+    try{const en=enOn()&&mayChange(f.lic),w=en?.5:.98;let b=await getBlob(f,q=>{part[i]=q*w;tick()});
+      if(en){try{const e=await enhanceFile(f,b,q=>{part[i]=.5+q*.48;tick()});if(e){f.raw=b;f.ext=e.ext;b=e.blob}}catch(_){}}
+      blobs.set(f.uid,b)}catch(e){job.missing.push(f)}
     part[i]=1;job.done++;tick()}};
   tick();await Promise.all(Array.from({length:Math.min(4,snap.length)},worker));
   job.p=.96;job.eta=null;job.phase='Building the pack…';paintExp();
   try{
     const date=now().slice(0,10),brought={troubadour:bard,tale:title,date};
-    const entries=[],usedP=new Set(),count={},sounds=[];
+    const entries=[],usedP=new Set(),count={},sounds=[];let nEn=0;
     for(const f of snap.filter(f=>blobs.has(f.uid))){
       const blob=blobs.get(f.uid),dir=PACK_DIR[f.row]||'events';count[dir]=(count[dir]||0)+1;
       let path=`${dir}/${String(count[dir]).padStart(2,'0')}-${slug(f.title)}.${(f.ext||'mp3').replace('oga','ogg')}`;let n=2;while(usedP.has(path))path=path.replace(/(\.[a-z0-9]+)$/,`-${n++}$1`);usedP.add(path);
       entries.push({name:path,data:blob});
       const block={id:await sha16(blob),origin:[{title:f.origTitle||f.title,url:f.page,author:f.creator||'Unknown',licence:normLic(f.lic)}]};
       if(f.edited){block.edited=true;if(f.parentId)block.parent=f.parentId}
+      if(f.raw){block.edited=true;if(!block.parent)block.parent=await sha16(f.raw);f.raw=null;nEn++}
       block.brought=brought;
       const o={name:String(f.title).trim().slice(0,80)||'Sound',file:path,kind:f.row,loop:f.row==='soundbox'?'once':(f.loop||defaultLoop(f.row)),volume:typeof f.vol==='number'?f.vol:.75};
       if(f.dur)o.duration=round(f.dur,1);o.sound=block;sounds.push(o);
     }
     if(!sounds.length)throw new Error('none of its sounds could be fetched');
     const j={format:'troubadour-pack',version:1,id:packId,title,bard,created,generator:'Troubadour sound finder (web)',sounds};
-    const blob=await writeZip([{name:'pack.json',data:new TextEncoder().encode(JSON.stringify(j,null,2)+'\n')},{name:'README.txt',data:new TextEncoder().encode(packReadme(title,bard,date,sounds))},...entries]);
+    const blob=await writeZip([{name:'pack.json',data:new TextEncoder().encode(JSON.stringify(j,null,2)+'\n')},{name:'README.txt',data:new TextEncoder().encode(packReadme(title,bard,date,sounds,nEn))},...entries]);
     const name=`${today()}_${slug(title,'pack')}.zip`;saveBlob(blob,name);
     const mb=blob.size/1048576;
     Object.assign(job,{state:'done',p:1,file:name,sounds:sounds.length,mb:(mb<10?mb.toFixed(1):Math.round(mb))+' MB'});
@@ -1972,14 +2076,14 @@ function slicePart(buf,a,b,fi,fo){
     for(let i=0;i<fin;i++)d[i]*=i/fin;for(let i=0;i<fout;i++)d[n-1-i]*=i/fout;chans.push(d)}
   return {chans,sr,n};
 }
-async function encodeMp3(part){
+async function encodeMp3(part,onp){
   const lame=await loadLame();const {chans,sr}=part,stereo=chans.length>1;
   const rate=[48000,44100,32000].includes(sr)?sr:44100;
   const src=rate===sr?chans:chans.map(f=>{const m=Math.floor(f.length*rate/sr),o=new Float32Array(m);for(let i=0;i<m;i++){const x=i*sr/rate,j=Math.floor(x),t=x-j;o[i]=(f[j]||0)*(1-t)+(f[j+1]||0)*t}return o});
   const toI16=f=>{const o=new Int16Array(f.length);for(let i=0;i<f.length;i++){const v=Math.max(-1,Math.min(1,f[i]));o[i]=v<0?v*0x8000:v*0x7fff}return o};
   const enc=new lame.Mp3Encoder(stereo?2:1,rate,192),L=toI16(src[0]),R=stereo?toI16(src[1]):null,out=[],block=1152*20;
   for(let i=0;i<L.length;i+=block){const m=stereo?enc.encodeBuffer(L.subarray(i,i+block),R.subarray(i,i+block)):enc.encodeBuffer(L.subarray(i,i+block));if(m.length)out.push(new Uint8Array(m));
-    if((i/block)%8===0){$('#cStat').textContent=`Encoding the MP3, ${Math.round(i/L.length*100)} %`;await new Promise(r=>setTimeout(r,0))}}
+    if((i/block)%8===0){(onp||(q=>$('#cStat').textContent=`Encoding the MP3, ${Math.round(q*100)} %`))(i/L.length);await new Promise(r=>setTimeout(r,0))}}
   const e=enc.flush();if(e.length)out.push(new Uint8Array(e));
   return new Blob(out,{type:'audio/mpeg'});
 }
@@ -2064,18 +2168,36 @@ async function play(it){
   if(mixOn()){stopMix();renderKit()}
   if(st.cur&&st.cur.uid===it.uid&&audio.src){audio.paused?audio.play().catch(()=>{}):audio.pause();return}
   const old=st.cur;st.cur=it;st.loadU=it.uid;if(old)refresh(old);refresh(it);
-  try{if(it.blobKey){const b=await getBlob(it);if(audio.dataset.obj)URL.revokeObjectURL(audio.dataset.obj);audio.dataset.obj=URL.createObjectURL(b);audio.src=audio.dataset.obj}else{await ensure(it);audio.src=it.url}}
+  try{if(it.blobKey){const b=await getBlob(it);useEl(elFor(it));if(audio.dataset.obj)URL.revokeObjectURL(audio.dataset.obj);audio.dataset.obj=URL.createObjectURL(b);audio.src=audio.dataset.obj}else{await ensure(it);useEl(elFor(it));audio.src=it.url}}
   catch(e){st.loadU=null;refresh(it);cantPlay(it,e.message);return}
   audio.loop=st.loop;
   $('#ptitle').textContent=it.title;$('#psub').textContent=[it.creator,it.src,normLic(it.lic)].filter(Boolean).join(', ');
   $('#player').classList.add('show');
-  audio.play().catch(e=>{if(e&&e.name==='AbortError')return;if(!audio.error)cantPlay(it,null,e,audio);refresh(it)});
+  const el=audio;el.play().catch(e=>{if(e&&e.name==='AbortError'||el!==audio)return;if(!audio.error)cantPlay(it,null,e,audio);refresh(it)});
 }
 function step(d){if(!st.cur||!st.list.length)return;const i=st.list.findIndex(x=>x.uid===st.cur.uid);const n=st.list[(i+d+st.list.length)%st.list.length];if(n)play(n)}
+function fxEl(){
+  if(audioFx)return audioFx;
+  const e=new Audio();e.preload='none';e.crossOrigin='anonymous';
+  try{const c=actx();c.resume&&c.resume();const g=c.createGain();let v=audioPlain.volume;g.gain.value=v;c.createMediaElementSource(e).connect(g).connect(fxIn());
+    // The element's own volume is not applied the same way in every browser (iOS ignores it): a gain carries it.
+    Object.defineProperty(e,'volume',{configurable:true,get:()=>v,set:x=>{v=x;g.gain.value=x}})}catch(_){return audioPlain}
+  e.addEventListener('error',()=>{const it=st.cur;if(audio!==e||!e.getAttribute('src')||!it||it.blobKey)return;
+    noCors.add(hostOf(it.url));useEl(audioPlain);audio.src=it.url;audio.loop=st.loop;
+    audio.play().catch(err=>{if(err&&err.name==='AbortError')return;if(!audio.error)cantPlay(it,null,err,audio);refresh(it)})});
+  audioFx=e;wireAudio(e);e.addEventListener('timeupdate',()=>{if(e===audio)wireAudio.tu()});return e;
+}
+function useEl(el){if(el===audio)return;const old=audio;el.volume=old.volume;el.loop=old.loop;audio=el;try{old.pause();old.removeAttribute('src');old.load()}catch(_){}}
+const elFor=it=>enOn()&&(it.blobKey||!noCors.has(hostOf(it.url)))?fxEl():audioPlain;
+// Enhancing turned on while a sound plays: it goes on from the same moment, heard through the enhancer.
+function rePlay(){const it=st.cur,el=elFor(it);if(el===audio)return;const t=audio.currentTime,src=audio.src;useEl(el);
+  audio.src=src;audio.addEventListener('loadedmetadata',()=>{try{audio.currentTime=t}catch(_){}},{once:true});audio.play().catch(()=>{})}
 const fname=it=>`${today()}_${slug(it.title).replace(/-/g,'_')}.${it.ext||'mp3'}`;
 async function download(it){
   toast('Downloading…');
-  try{saveBlob(await getBlob(it),fname(it));toast('Saved: '+fname(it))}
+  try{let b=await getBlob(it),x=it;
+    if(enOn()&&mayChange(it.lic)){toast('Enhancing the sound…',60000);try{const e=await enhanceFile(it,b);if(e){b=e.blob;x={...it,ext:e.ext}}}catch(_){toast('This file could not be enhanced: saved as it is.',4000)}}
+    saveBlob(b,fname(x));toast('Saved: '+fname(x))}
   catch(e){
     if(!e.blocked){toast(e.message,5000);return}
     const a=document.createElement('a');a.href=it.url;a.target='_blank';a.rel='noopener';a.download=fname(it);document.body.append(a);a.click();a.remove();
@@ -2098,7 +2220,7 @@ function licGuide(l){
   else how='Not a standard licence: read the terms on the original page before using it anywhere but your own table.';
   return {url,how};
 }
-function packReadme(title,bard,date,sounds){
+function packReadme(title,bard,date,sounds,nEn){
   const lic=s=>s.sound.origin[0].licence,groups={};
   sounds.forEach(s=>{(groups[lic(s)]=groups[lic(s)]||[]).push(s)});
   const any=re=>sounds.some(s=>re.test(lic(s))),L=[];
@@ -2106,6 +2228,7 @@ function packReadme(title,bard,date,sounds){
   L.push('HOW TO OPEN IT','Open this .zip in any Troubadour app (web, iPhone, Android): each sound goes in its row, with its credits. pack.json lists the sounds; the folders hold the files.','');
   L.push('WHICH LICENCE APPLIES','There is no licence for the pack as a whole: every sound keeps its own licence, listed below. Its author chose it, not Troubadour.');
   L.push('At your own table, every sound here can play.');
+  if(nEn)L.push(`${nEn===1?'One sound was':nEn+' sounds were'} enhanced by the Sound finder (too-high sounds cut, background hiss lowered). An enhanced file is a changed version: credit it as changed, and its licence's share-alike rule applies to it. Sounds whose licence forbids changes (ND) were kept as they are.`);
   L.push('To share the pack, or anything made with it, follow the strictest licence it holds:');
   if(any(/NC/))L.push('- Some sounds forbid commercial use (NC): no selling, no paid stream or product with them.');
   if(any(/ND/))L.push('- Some sounds may not be changed (ND): share them only as they are.');
@@ -2207,6 +2330,7 @@ $('#more').addEventListener('click',()=>run(false));
 function paintQuick(){$$('#qf [data-ty]').forEach(b=>b.setAttribute('aria-pressed',QF.k.has(b.dataset.ty)));$$('#qf [data-len]').forEach(b=>b.setAttribute('aria-pressed',QF.l.has(b.dataset.len)));store.set('qf',{k:[...QF.k],l:[...QF.l]})}
 $('#qf').addEventListener('click',e=>{const b=e.target.closest('[data-ty],[data-len]');if(!b)return;const set=b.dataset.ty?QF.k:QF.l,v=b.dataset.ty||b.dataset.len;set.has(v)?set.delete(v):set.add(v);paintQuick();render()});
 {const q=store.get('qf',null);if(q){(q.k||[]).forEach(k=>QF.k.add(k));(q.l||[]).forEach(k=>QF.l.add(k))}}
+['en','enHf','enNr'].forEach(id=>$('#'+id).addEventListener('change',e=>{EN[id==='en'?'on':id==='enHf'?'hf':'nr']=e.target.checked;enApply()}));
 $('#auto').addEventListener('change',()=>{store.set('listen',$('#auto').checked);render();paintFilters()});
 $('#tr').addEventListener('change',()=>store.set('tr',$('#tr').checked));
 $('#anaAll').addEventListener('click',()=>{const todo=st.list.filter(i=>!i.an||i.an.state==='err').slice(0,40);if(!todo.length){toast('Every shown sound is sorted already.');return}todo.forEach(i=>{if(i.an&&i.an.state==='err')i.an=null});queueAnalyse(todo)});
@@ -2395,19 +2519,23 @@ $('#vol').addEventListener('input',e=>{audio.volume=e.target.value/100;store.set
 const syncP=()=>{$('#pplay').innerHTML=audio.paused?ICON.play:ICON.pause;if(st.cur)refresh(st.cur)};
 // The ring stays until sound really comes out (playing), or the play stops or fails.
 const endLoad=()=>{if(st.loadU){st.loadU=null;if(st.cur)refresh(st.cur)}};
-['playing','pause','error','ended','emptied'].forEach(ev=>audio.addEventListener(ev,endLoad));
-audio.addEventListener('play',syncP);audio.addEventListener('pause',syncP);
-audio.addEventListener('ended',()=>{syncP();if(!st.loop&&st.list.length>1)step(1)});
-audio.addEventListener('loadedmetadata',()=>{const it=st.cur;if(it&&it.dur==null&&isFinite(audio.duration)){it.dur=audio.duration;savePackItem(it);refresh(it)}});
-audio.addEventListener('error',()=>{if(!audio.src)return;const it=st.cur;cantPlay(it,null,null,audio);try{audio.pause()}catch(_){}if(it)refresh(it)});
+function wireAudio(el){const on=(ev,f)=>el.addEventListener(ev,(...a)=>{if(el===audio)f(...a)});
+['playing','pause','error','ended','emptied'].forEach(ev=>on(ev,endLoad));
+on('play',syncP);on('pause',syncP);
+on('ended',()=>{syncP();if(!st.loop&&st.list.length>1)step(1)});
+on('loadedmetadata',()=>{const it=st.cur;if(it&&it.dur==null&&isFinite(audio.duration)){it.dur=audio.duration;savePackItem(it);refresh(it)}});
+on('error',()=>{if(!audio.src)return;const it=st.cur;cantPlay(it,null,null,audio);try{audio.pause()}catch(_){}if(it)refresh(it)});
+}
+wireAudio(audio);
 document.addEventListener('input',e=>{const r=e.target.closest('.card [data-a=vol]');if(!r)return;
   audio.volume=r.value/100;store.set('vol',audio.volume);$('#vol').value=r.value;r.style.setProperty('--p',r.value+'%');
   kitVol()});
-audio.addEventListener('timeupdate',()=>{
+wireAudio.tu=()=>{
   if(st.cur)document.querySelectorAll(`.card.on[data-u="${CSS.escape(st.cur.uid)}"]`).forEach(c=>{const f=c.querySelector('.fill'),t=c.querySelector('.ch .t');if(f)f.style.width=cardPct(true)+'%';if(t)t.textContent=cardTime(st.cur,true)});
   const d=audio.duration;$('#ptime').textContent=fmt(audio.currentTime)+(isFinite(d)?' / '+fmt(d):'');
   if(isFinite(d)&&!$('#seek').matches(':active'))$('#seek').value=audio.currentTime/d*1000;
-});
+};
+audioPlain.addEventListener('timeupdate',()=>{if(audioPlain===audio)wireAudio.tu()});
 $('#seek').addEventListener('input',e=>{if(isFinite(audio.duration))audio.currentTime=e.target.value/1000*audio.duration});
 document.addEventListener('keydown',e=>{
   if(dlg.open||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName))return;
@@ -2449,7 +2577,7 @@ $('#keys').addEventListener('click',async e=>{
 /* ---------- Start ---------- */
 ['pprev','pplay','pnext','ploop','pclose','cutX'].forEach((id,i)=>$('#'+id).innerHTML=[ICON.prev,ICON.play,ICON.next,ICON.loop,ICON.close,ICON.close][i]);
 const flt=store.get('flt',null);if(flt){['lic','sort'].forEach(k=>{if(flt[k]&&[...$('#'+k).options].some(o=>o.value===flt[k]))$('#'+k).value=flt[k]});$('#unk').checked=flt.unk!==false;$('#nv').checked=!!flt.nv}
-$('#auto').checked=store.get('listen',true);paintQuick();if(typeof paintFilters==='function')setTimeout(paintFilters);$('#tr').checked=store.get('tr',true);
+$('#en').checked=EN.on;$('#enHf').checked=EN.hf;$('#enNr').checked=EN.nr;enApply();$('#auto').checked=store.get('listen',true);paintQuick();if(typeof paintFilters==='function')setTimeout(paintFilters);$('#tr').checked=store.get('tr',true);
 favs.forEach(f=>{if(!f.row)f.row=defaultRow(f);if(!f.loop)f.loop=defaultLoop(f.row)});savePack();
 renderSources();renderKeys();renderHist();
 $('#kitClose').innerHTML=ICON.close;$('#cartClose').innerHTML=ICON.close;paintCount();
