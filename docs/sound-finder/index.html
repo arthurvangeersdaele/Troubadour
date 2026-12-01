@@ -1420,6 +1420,20 @@ function kindOf(p,dur,F){const q=p.slice(),pe=eventP(p,dur,F);
 
 /* A word heard by the pitch rule is confirmed by the learned voice when the clip is long enough for it (.64 s): a
    cough, a sneeze or a cow passes the pitch rule now and then, never the voice. */
+/* The whole file's shape (doc §9, 3), kept for the next training of the second stage, not used yet:
+   thirds: how much the loudness (dB) and the brightness (zero crossings) move between the three thirds of what was
+   heard (an ambiance keeps its texture, an event has a start, a peak and an end; McDermott and Simoncelli 2011);
+   when the whole file was downloaded: quiet at its start and at its end (an event stands alone in its file), and how
+   well its end joins its start (a loop). */
+function wholeOf(x16,ab,dur){
+  const part=(a)=>{let e=0,z=0;for(let i=1;i<a.length;i++){e+=a[i]*a[i];if((a[i]>=0)!==(a[i-1]>=0))z++}return [10*Math.log10(e/(a.length||1)+1e-10),z/(a.length||1)]};
+  const sd=v=>{const m=v.reduce((a,b)=>a+b,0)/v.length;return Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/v.length)};
+  const W={},n=Math.floor(x16.length/3);
+  if(n>=SR*1.5){const t=[0,1,2].map(k=>part(x16.subarray(k*n,(k+1)*n)));W.dbSd=+sd(t.map(v=>v[0])).toFixed(2);W.zSd=+(sd(t.map(v=>v[1]))/(t.reduce((a,v)=>a+v[1],0)/3+1e-6)).toFixed(3)}
+  if(ab&&(!dur||ab.duration>=dur-.5)){const c=ab.getChannelData(0),sr=ab.sampleRate,h=Math.min(Math.floor(sr*.5),c.length>>2);
+    if(h>sr*.05){const [all]=part(c),[a]=part(c.subarray(0,h)),[b]=part(c.subarray(c.length-h));W.edgeIn=+(a-all).toFixed(1);W.edgeOut=+(b-all).toFixed(1);
+      const [a2,za]=part(c.subarray(0,Math.floor(h/5))),[b2,zb]=part(c.subarray(c.length-Math.floor(h/5)));W.seam=+(Math.abs(a2-b2)+20*Math.abs(za-zb)).toFixed(1);W.whole=1}}
+  return W}
 function wordHeard(x,P){if(!spokenWord(x,P,voicedRuns(P)))return false;
   try{const F={...features(x),...singShare(P)};return lmRun(LM_VOICE,lmVec(F,descr(x,P)))[0]>=.3}catch(_){return true}}
 function decide(F,dur){
@@ -1529,7 +1543,7 @@ async function analyse(it){
       if(it.url){anCache[it.url]={type:'voi',sure:true,F:null,word:true,v:AN_V};store.set('anCache',anCache)}
       savePackItem(it);refresh(it);if(st.kit)kitHeard(it);scheduleRender();return}
     const F=features(x16);Object.assign(F,singShare(P));let r=decide(F,it.dur);
-    try{const x=lmVec(F,descr(x16,P));r={...r,...kindOf(lmRun(LM_KIND,x),it.dur,F),kw:kwOf(it.title)};r.pv=Math.round(lmRun(LM_VOICE,x)[0]*1000)/1000}catch(e){}
+    try{const x=lmVec(F,descr(x16,P));r={...r,...kindOf(lmRun(LM_KIND,x),it.dur,F),kw:kwOf(it.title)};try{r.W=wholeOf(x16,keep.ab,it.dur)}catch(_){}r.pv=Math.round(lmRun(LM_VOICE,x)[0]*1000)/1000}catch(e){}
     // A song often opens on its instruments: when the start sings no voice, a second piece from the middle is heard
     // (a byte range of an MP3, which can be decoded from any frame). Libraries that refuse ranges keep the start only.
     if(r.type==='mus'&&!(r.pv!=null?r.pv>=VOICE_AT:hasVoiceF(F))&&!it.blobKey&&/mp3/i.test(it.ext||it.url)&&total>got*1.6){

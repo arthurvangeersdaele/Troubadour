@@ -19,3 +19,11 @@ The Sound finder sorts each sound it hears into music, voice, ambiance or event,
 5. `node verify.js kind` and `node verify.js word` check the page's code on real files.
 
 Set `ML` to use another folder than `/tmp/ml`.
+
+## The second stage: ambiance or event, from the troubadour's own marks
+
+`python3 stage2.py marks/*.json` retrains it from the answers of Rate by ear ('Download my answers'), validates it
+one sound at a time and prints the weights to paste into `S2`. Marks made from version 8 also carry the first
+stage's own probabilities (`pc`), the title's words (`kw`) and the whole file's shape (`whole`: loudness and
+brightness spread between thirds, quiet at the start and at the end, how well the end joins the start). Once a few
+hundred marks carry them, try them as features of the second stage.
