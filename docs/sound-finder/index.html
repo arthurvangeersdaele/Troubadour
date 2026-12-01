@@ -2699,8 +2699,8 @@ const licName=it=>normLic(it.lic)||'Licence on its page';
 function calShow(fresh){
   const x=calSt.pool[calSt.i];$('#cal').className='rb'+(calSt.step==='mark'&&calSt.kind?' k-'+calSt.kind:'');
   if(!x){$('#rbStage').innerHTML=`<div class="rb-start"><h2>Rate by ear</h2><p>${calSt.pool.length?'This pool is done. Start a new one for more sounds.':'Hear sounds from the kits’ searches. Say what each one is, then swipe it: right excellent, up OK, left bad. Your answers teach the page to listen.'}</p><button class="rb-go" type="button" id="calGo">${calSt.pool.length?'New pool':'Start'}</button></div>`;$('#rbPanel').innerHTML='';calResults();return}
-  calSt.pool.slice(calSt.i+1,calSt.i+4).forEach(y=>queueAnalyse([y.it]));
-  const it=x.it;
+  rbPick();calSt.pool.slice(calSt.i+1,calSt.i+9).forEach(y=>queueAnalyse([y.it]));
+  const it=calSt.pool[calSt.i].it;
   // A sound the page cannot hear cannot be compared: it is passed over (this is not a skip of yours).
   if(it.an&&it.an.state==='err'){calSt.i++;calSt.step='kind';return calShow(true)}
   if(!it.an)queueAnalyse([it]);
@@ -2714,6 +2714,14 @@ function calShow(fresh){
     <div class="rb-actl"><span>Bad ←</span><span>OK ↑</span><span>→ Excellent</span></div>`;
   if(calSt.played!==it){calSt.played=it;play(it)}rbTick();calKinds();
 }
+/* Active learning (doc §9, 2): two cards in three are the one, among the next eight already heard, that the page is
+   least sure about (ambiance or event above all): each swipe then teaches where it hears wrong. The third is taken
+   as it comes, so that the results still measure the page fairly. Each answer keeps how it was picked. */
+const rbUnsure=a=>a.pe!=null&&(a.type==='amb'||a.type==='sfx')?1-Math.abs(2*a.pe-1):a.p?1-(([...a.p].sort((x,y)=>y-x)).reduce((d,v,i)=>i===0?v:i===1?d-v:d,0)):0;
+function rbPick(){if(calSt.step!=='kind'||calSt.picked===calSt.i)return;calSt.picked=calSt.i;calSt.n=(calSt.n||0)+1;calSt.mode=calSt.n%3===0?'random':'unsure';
+  if(calSt.mode!=='unsure')return;let bi=-1,bu=-1;
+  for(let j=calSt.i;j<Math.min(calSt.pool.length,calSt.i+8);j++){const a=calSt.pool[j].it.an;if(!a||a.state!=='ok'||a.v!==AN_V)continue;const u=rbUnsure(a);if(u>bu){bu=u;bi=j}}
+  if(bi>calSt.i){const t=calSt.pool[bi];calSt.pool[bi]=calSt.pool[calSt.i];calSt.pool[calSt.i]=t}}
 // The page's listening, shown as the answers of a poll, after the troubadour's own answer.
 function rbPoll(it,k){const a=it.an&&it.an.state==='ok'?it.an:null;
   const p=a&&a.p?{music:a.p[0],none:a.p[1],ambience:a.p[2],events:a.p[3]}:a?{[KIND_ROW[a.type]]:1}:null;
@@ -2734,7 +2742,7 @@ function calMark(m){
 }
 function calSave(m,why){
   const x=calSt.pool[calSt.i],it=x.it,k=calSt.kind,a=it.an&&it.an.state==='ok'?it.an:null,q=a&&a.q;
-  CAL[it.url]={row:k,mark:k==='none'?0:m,why,auto:a?a.type:'',autoRow:a?KIND_ROW[a.type]:'',agree:a?KIND_ROW[a.type]===k:null,p:a&&a.p||null,pc:a&&a.pc||null,pe:a&&a.pe!=null?a.pe:null,kw:a?a.kw:null,whole:a&&a.W||null,pv:a&&a.pv!=null?a.pv:null,
+  CAL[it.url]={row:k,mark:k==='none'?0:m,why,auto:a?a.type:'',autoRow:a?KIND_ROW[a.type]:'',agree:a?KIND_ROW[a.type]===k:null,p:a&&a.p||null,pick:calSt.mode||'',pc:a&&a.pc||null,pe:a&&a.pe!=null?a.pe:null,kw:a?a.kw:null,whole:a&&a.W||null,pv:a&&a.pv!=null?a.pv:null,
     asked:x.row,title:it.title,src:it.src,q:x.q,dur:it.dur,type:it.type||'',heard:a?a.type:'',
     fit:q&&k!=='none'?q.fit[k]:null,health:q&&k!=='none'?(k==='ambience'?q.healthAmb:q.health):null,
     kpi:q&&k!=='none'?{...q.H,...(k==='music'?q.M:k==='ambience'?q.A:q.E)}:null,facts:q?q.facts:null,capped:!!(q&&q.gateFail),F:a?a.F:null,at:Date.now()};
