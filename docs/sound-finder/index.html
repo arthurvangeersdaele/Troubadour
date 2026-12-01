@@ -1084,7 +1084,7 @@ function classify(it){
 }
 /* The library's own words come first: listening never replaces them. When they disagree, the sound shows both kinds,
    in a chip that blends their colours. Results from the first listener (before version 2) are dropped. */
-const AN_V=7;
+const AN_V=8;
 const heard=it=>it.an&&it.an.state==='ok'&&it.an.v===AN_V?it.an.type:'';
 const typeOf=it=>it.type||heard(it)||'';
 const kinds=it=>[...new Set([it.type,heard(it)].filter(Boolean))];
@@ -1403,8 +1403,20 @@ const KIND_OF=['mus','voi','amb','sfx'],VOICE_AT=.65;
 /* The clips it learned from are 5 to 30 s long, so the length of a file says what the sound alone cannot: a short
    file leans to an event, a long one to an ambiance. Arthur's first 78 marks by ear (30 Nov.) had no event longer
    than 36 s and many ambiances of minutes heard as events by their content: past 30 s the lean is strong. */
-function kindOf(p,dur){const q=p.slice();if(dur!=null){const k=dur<4?2:dur<10?1.2:dur<30?.7:dur<120?.15:.05;q[3]*=k;q[2]/=Math.sqrt(k)}
-  const t=q.reduce((a,b)=>a+b,0),n=q.map(v=>v/t),o=n.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]);return {type:KIND_OF[o[0][1]],sure:o[0][0]-o[1][0]>.3,p:n.map(v=>Math.round(v*1000)/1000)}}
+/* Ambiance or event, the second stage (doc §9): learned on Arthur's own marks (tools/listener-training/stage2.py),
+   from the file's length, its share of quiet, its attacks and the first stage's leaning. On his 56 ambiances and
+   events, validated one by one: 88 % (the first stage with the hand-set length lean: 70 %). It shares out the
+   first stage's ambiance and event weight between them. Retrain it as the marks grow. */
+const S2={"mu":[3.59911,0.20348,0.57345,-0.23189],"sd":[2.24719,0.19636,0.35474,3.23263],"w":[-1.63936,0.28288,0.15676,0.20702],"b":-1.10329,"n":56,"feats":["dur","low","imp","p"]};
+const AMB_KW=/ambien|ambianc|atmos|background|backdrop|room ?tone|loop|field ?rec|soundscape/i,EVT_KW=/\bhit\b|impact|slam|knock|one ?shot|click|crash|bang|thud|whoosh|swoosh|punch|stab|slash/i;
+const kwOf=t=>(AMB_KW.test(t||'')?1:0)-(EVT_KW.test(t||'')?1:0);
+function eventP(p,dur,F){if(dur==null||!F)return null;
+  const x={dur:Math.log(Math.max(dur,.3)),low:F.low,imp:Math.log10(Math.max(F.imp,1)),p:Math.log((p[3]+1e-3)/(p[2]+1e-3))};
+  const z=S2.feats.reduce((a,k,i)=>a+S2.w[i]*(x[k]-S2.mu[i])/S2.sd[i],S2.b);return 1/(1+Math.exp(-z))}
+function kindOf(p,dur,F){const q=p.slice(),pe=eventP(p,dur,F);
+  if(pe!=null){const m=q[2]+q[3];q[2]=m*(1-pe);q[3]=m*pe}
+  else if(dur!=null){const k=dur<4?2:dur<10?1.2:dur<30?.7:dur<120?.15:.05;q[3]*=k;q[2]/=Math.sqrt(k)}
+  const t=q.reduce((a,b)=>a+b,0),n=q.map(v=>v/t),o=n.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]),r3=v=>Math.round(v*1000)/1000;return {type:KIND_OF[o[0][1]],sure:o[0][0]-o[1][0]>.3,p:n.map(r3),pc:p.map(r3),pe:pe==null?null:r3(pe)}}
 
 /* A word heard by the pitch rule is confirmed by the learned voice when the clip is long enough for it (.64 s): a
    cough, a sneeze or a cow passes the pitch rule now and then, never the voice. */
@@ -1517,7 +1529,7 @@ async function analyse(it){
       if(it.url){anCache[it.url]={type:'voi',sure:true,F:null,word:true,v:AN_V};store.set('anCache',anCache)}
       savePackItem(it);refresh(it);if(st.kit)kitHeard(it);scheduleRender();return}
     const F=features(x16);Object.assign(F,singShare(P));let r=decide(F,it.dur);
-    try{const x=lmVec(F,descr(x16,P));r={...r,...kindOf(lmRun(LM_KIND,x),it.dur)};r.pv=Math.round(lmRun(LM_VOICE,x)[0]*1000)/1000}catch(e){}
+    try{const x=lmVec(F,descr(x16,P));r={...r,...kindOf(lmRun(LM_KIND,x),it.dur,F),kw:kwOf(it.title)};r.pv=Math.round(lmRun(LM_VOICE,x)[0]*1000)/1000}catch(e){}
     // A song often opens on its instruments: when the start sings no voice, a second piece from the middle is heard
     // (a byte range of an MP3, which can be decoded from any frame). Libraries that refuse ranges keep the start only.
     if(r.type==='mus'&&!(r.pv!=null?r.pv>=VOICE_AT:hasVoiceF(F))&&!it.blobKey&&/mp3/i.test(it.ext||it.url)&&total>got*1.6){
@@ -1784,6 +1796,8 @@ function card(it,ctx){
   if(w&&h&&w!==h)tb=`<span class="badge kblend" style="--ka:var(--k-${w});--kb:var(--k-${h})" title="Its library says ${TYPES[w].toLowerCase()}; listening to it heard ${TYPES[h].toLowerCase()}${a.sure?'':' (not sure)'}">${TYPES[w]} / ${TYPES[h]}${a.sure?'':' ?'}</span>`;
   else if(w)tb=`<span class="badge t-${w}${ok2?' an':''}" title="${ok2?'Its library and listening agree':'Sorted from the words of its library'}">${TYPES[w]}</span>`;
   else if(h)tb=`<span class="badge t-${h} an" title="Sorted by listening to it">${TYPES[h]}${a.sure?'':' ?'}</span>`;
+  // Between an ambiance and an event (doc §9, 6): said as such, with what to do with it.
+  if(ok2&&a.pe!=null&&a.pe>.3&&a.pe<.7&&(h==='amb'||h==='sfx')&&!(w&&w!==h&&w!=='amb'&&w!=='sfx'))tb=`<span class="badge kblend" style="--ka:var(--k-amb);--kb:var(--k-sfx)" title="Between an ambiance and an event (${Math.round(a.pe*100)} % event). In Ambiances, it can play on a random loop: it comes back now and then, like an event.">Ambiance or event</span>`;
   if(ok2)tb+=qBadges(it,zone);
   if(ok2){const F=a.F;tb+=`<span class="badge" title="held notes ${F.tonRun.toFixed(2)} s, pitched ${(F.tonAct*100).toFixed(0)} %, harmonics ${(F.harm*100).toFixed(0)} %, 4 Hz modulation ${F.mod4.toFixed(2)}, quiet frames ${F.low.toFixed(2)}, pulse ${F.pulse.toFixed(2)}">listened</span>`}
   else if(a&&a.state==='run')tb+='<span class="badge">listening…</span>';
@@ -2720,7 +2734,7 @@ function calMark(m){
 }
 function calSave(m,why){
   const x=calSt.pool[calSt.i],it=x.it,k=calSt.kind,a=it.an&&it.an.state==='ok'?it.an:null,q=a&&a.q;
-  CAL[it.url]={row:k,mark:k==='none'?0:m,why,auto:a?a.type:'',autoRow:a?KIND_ROW[a.type]:'',agree:a?KIND_ROW[a.type]===k:null,p:a&&a.p||null,pv:a&&a.pv!=null?a.pv:null,
+  CAL[it.url]={row:k,mark:k==='none'?0:m,why,auto:a?a.type:'',autoRow:a?KIND_ROW[a.type]:'',agree:a?KIND_ROW[a.type]===k:null,p:a&&a.p||null,pc:a&&a.pc||null,pe:a&&a.pe!=null?a.pe:null,kw:a?a.kw:null,whole:a&&a.W||null,pv:a&&a.pv!=null?a.pv:null,
     asked:x.row,title:it.title,src:it.src,q:x.q,dur:it.dur,type:it.type||'',heard:a?a.type:'',
     fit:q&&k!=='none'?q.fit[k]:null,health:q&&k!=='none'?(k==='ambience'?q.healthAmb:q.health):null,
     kpi:q&&k!=='none'?{...q.H,...(k==='music'?q.M:k==='ambience'?q.A:q.E)}:null,facts:q?q.facts:null,capped:!!(q&&q.gateFail),F:a?a.F:null,at:Date.now()};
