@@ -516,6 +516,8 @@ body.page-libs .cartpop.warn{display:grid}
 .rb-stamp.r{left:22px;color:var(--gold);transform:rotate(-16deg)}.rb-stamp.l{right:22px;color:var(--danger);transform:rotate(16deg)}.rb-stamp.u{left:50%;top:auto;bottom:130px;color:var(--amb);transform:translateX(-50%) rotate(-6deg)}
 .rb-wait{position:absolute;left:50%;top:18px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;padding:6px 12px;border-radius:999px;background:color-mix(in srgb,var(--bg) 85%,transparent);font:600 13px var(--font-ui);z-index:2}
 .rb-panel{max-width:520px;width:100%;margin:0 auto;display:grid;gap:10px}
+.rb-back{justify-self:center;border:0;background:none;color:var(--muted);font:600 14px var(--font-ui);padding:6px 10px;min-height:36px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.rb-sheet .rb-back{justify-self:start;padding-left:0}
 .rb-q{margin:0;text-align:center;font:800 20px/1.2 var(--font-ui)}
 .rb-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .rb-tile{position:relative;height:64px;border:0;border-radius:14px;background:var(--tc);color:var(--gold-ink);font:800 17px var(--font-ui);display:flex;align-items:center;gap:10px;padding:0 14px;cursor:pointer;box-shadow:0 4px 0 color-mix(in srgb,var(--tc) 60%,#000);transition:transform .12s,opacity .3s,box-shadow .12s}
@@ -682,6 +684,7 @@ body.page-libs .cartpop.warn{display:grid}
   <div class="rb-stage" id="rbStage"></div>
   <div class="rb-panel" id="rbPanel"></div>
   <div class="rb-sheet" id="calWhy" hidden role="dialog" aria-modal="true" aria-labelledby="calWhyT"><div>
+    <button class="rb-back" type="button" id="rbWhyBack">‹ Back</button>
     <h3 id="calWhyT">What was wrong?</h3><p class="note" style="margin:0">Pick everything that applies.</p>
     <div class="rb-why" id="calWhyL"></div>
     <button class="rb-send" type="button" id="calWhyOk" disabled>Send</button>
@@ -2692,7 +2695,7 @@ function calShow(fresh){
   $('#rbStage').innerHTML=ghosts+rbCard(it,k);
   if(!fresh)$('#rbCard').classList.remove('in');
   if(!k)$('#rbPanel').innerHTML=`<p class="rb-q">What is it?</p><div class="rb-tiles">${TILE.map(([id,t,l],j)=>`<button class="rb-tile" type="button" data-k="${id}"><kbd>${j+1}</kbd>${t}</button>`).join('')}</div>`;
-  else $('#rbPanel').innerHTML=`<p class="rb-q">How good is it as ${KIND_NAME[k]}?</p>
+  else $('#rbPanel').innerHTML=`<button class="rb-back" type="button" id="rbBack">‹ Not ${KIND_NAME[k]}? Change the kind</button><p class="rb-q">How good is it as ${KIND_NAME[k]}?</p>
     <div class="rb-acts"><button class="rb-act bad" type="button" data-m="1" aria-label="Bad"${wait?' disabled':''}>${RB_SVG.x}</button><button class="rb-act ok" type="button" data-m="2" aria-label="OK"${wait?' disabled':''}>${RB_SVG.up}</button><button class="rb-act best" type="button" data-m="3" aria-label="Excellent"${wait?' disabled':''}>${RB_SVG.star}</button></div>
     <div class="rb-actl"><span>Bad ←</span><span>OK ↑</span><span>→ Excellent</span></div>`;
   if(calSt.played!==it){calSt.played=it;play(it)}rbTick();calKinds();
@@ -2729,6 +2732,10 @@ function rbFly(m){const c=$('#rbCard');if(!c||calSt.step!=='mark'||fitOf(calSt.p
   c.style.transform=m===3?'translate(130%,-4%) rotate(18deg)':m===1?'translate(-130%,-4%) rotate(-18deg)':'translate(0,-130%)';c.style.opacity=0;
   const st_=c.querySelector(m===3?'.rb-stamp.r':m===1?'.rb-stamp.l':'.rb-stamp.u');if(st_)st_.style.opacity=1;
   setTimeout(()=>{if(calMark(m)===false){c.style.transform='';c.style.opacity=''}else if(m===1){c.style.transform='';c.style.opacity='';b&&b.classList.remove('hit')}},260)}
+// Back to the kind question: from the marks, or from the reasons of an unusable sound. From the reasons of a bad
+// sound, back to the marks.
+function calBack(){if(!$('#calWhy').hidden){$('#calWhy').hidden=true;if(calSt.kind!=='none'){calSt.step='mark';return calShow()}}
+  if(calSt.step!=='mark'&&calSt.kind!=='none')return;calSt.step='kind';calSt.kind=null;calShow()}
 function calWhy(){
   const k=calSt.kind,list=[...WHY[k],...(k==='none'?[]:WHY.common)];
   $('#calWhyT').textContent=k==='none'?'Why is it unusable?':`What was wrong with it as ${KIND_NAME[k]}?`;
@@ -2789,6 +2796,7 @@ $('#rbStatsBtn').addEventListener('click',()=>{calResults();$('#rbStats').hidden
 $('#rbStats').addEventListener('click',e=>{if(e.target===$('#rbStats'))$('#rbStats').hidden=true});
 $('#cal').addEventListener('click',e=>{
   if(e.target.closest('#calGo'))return calStart();
+  if(e.target.closest('#rbBack,#rbWhyBack'))return calBack();
   if(e.target.closest('#rbPlay')){const x=calSt.pool[calSt.i];if(x)play(x.it);setTimeout(rbTick,60);return}
   const k=e.target.closest('#rbPanel [data-k]');if(k)return calKind(k.dataset.k);
   const m=e.target.closest('#rbPanel [data-m]');if(m&&!m.disabled)rbFly(+m.dataset.m)});
@@ -2797,6 +2805,7 @@ $('#calRes').addEventListener('click',e=>{
   if(e.target.closest('#calClear')&&confirm('Forget all your answers?')){for(const k of Object.keys(CAL))delete CAL[k];store.set('calib',CAL);calKinds();calResults()}});
 document.addEventListener('keydown',e=>{if($('#cal').hidden||(e.target.closest&&e.target.closest('input,select,textarea')))return;
   if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!$('#rbStats').hidden){$('#rbStats').hidden=true;return}if(!$('#calWhy').hidden){$('#calWhy').hidden=true;return}closeCal();return}
+  if(e.key==='Backspace'&&(calSt.step==='mark'||!$('#calWhy').hidden)){e.preventDefault();e.stopImmediatePropagation();return calBack()}
   if(!$('#calWhy').hidden){const b=$$('#calWhyL [data-w]')[e.key.toUpperCase().charCodeAt(0)-65];if(e.key.length===1&&b){e.preventDefault();b.click()}else if(e.key==='Enter'&&!$('#calWhyOk').disabled){e.preventDefault();$('#calWhyOk').click()}return}
   if(!$('#rbStats').hidden||!calSt.pool[calSt.i])return;
   if(e.key===' '){e.preventDefault();e.stopImmediatePropagation();play(calSt.pool[calSt.i].it);return}
