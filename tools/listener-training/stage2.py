@@ -19,9 +19,14 @@ FEATS=['dur','low','imp','p','kw']
 def feat(m):
     q=content(m);F=m['F']
     return [np.log(max(m.get('dur') or 1,.3)),F['low'],np.log10(max(F['imp'],1)),np.log((q[3]+1e-3)/(q[2]+1e-3)),kw(m.get('title'))]
-M=[m for f in sys.argv[1:] for m in json.load(open(f)).values() if m.get('row') in('ambience','events','ambience+events') and m.get('F') and m.get('p')]
-# A sound said to be both (ambiance and event, from 2 Dec.) counts half for each: it is given twice, at half weight.
-M=[dict(m,row=r,_w=.5) for m in M for r in (['ambience','events'] if m['row']=='ambience+events' else [m['row']])]
+def shares(m):
+    # From 2 Dec. a mark carries a blend (how much music, ambiance, event); before, one kind or a pair.
+    b=m.get('blend')
+    if b:return b.get('ambience',0),b.get('events',0)
+    rs=(m.get('row') or '').split('+');return (1. if 'ambience' in rs else 0.)/max(1,len(rs)),(1. if 'events' in rs else 0.)/max(1,len(rs))
+M=[m for f in sys.argv[1:] for m in json.load(open(f)).values() if m.get('F') and m.get('p') and m.get('row')!='none' and sum(shares(m))>=.5]
+# A sound in between counts for each kind by its share: it is given twice, weighted.
+M=[dict(m,row=r,_w=w/(sum(shares(m)))) for m in M for r,w in zip(['ambience','events'],shares(m)) if w>0]
 y=np.array([m['row']=='events' for m in M]);X=np.array([feat(m) for m in M]);W=np.array([m.get('_w',1.) for m in M])
 print('marks',len(M),'events',int(y.sum()),'kw alone acc (sign)',np.mean((X[X[:,4]!=0,4]<0)==y[X[:,4]!=0]).round(2),'on',int((X[:,4]!=0).sum()))
 mk=lambda:make_pipeline(StandardScaler(),LogisticRegression(C=.5))
