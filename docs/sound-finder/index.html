@@ -318,22 +318,36 @@ em.ext{font-style:italic}
 .dhead h2{margin:0;font-size:30px;line-height:1}
 .dhead p{margin:4px 0 0;color:var(--muted);font-size:14px}
 .kprog{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);padding:0 20px 10px}.kprog:empty{display:none}
-/* Loading a kit: one bar. Above it, how many sounds are loaded and which one is coming; inside it, the time left. */
-.kload{padding:4px 20px 14px;display:grid;gap:8px}.kload[hidden]{display:none}
-.kload-top{display:flex;align-items:baseline;gap:10px;font-size:13px;color:var(--muted);min-width:0}.kload-top b{color:var(--text);font-variant-numeric:tabular-nums;flex:none}
+/* Loading a kit: one bar in the place of the two buttons (same height, same corners). Above it, how many sounds are
+   loaded and which one is coming; the time left rides with the progress cursor; light runs along what is loaded.
+   At 100 % the bar parts where the two buttons meet and becomes them. */
+.kdeck{position:relative;padding:0 20px 10px}
+.kload-top{display:flex;align-items:baseline;gap:10px;font-size:13px;color:var(--muted);min-width:0;margin:2px 0 8px}.kload-top b{color:var(--gold);font-variant-numeric:tabular-nums;flex:none;font-weight:700}
 .kload-top span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.kload-bar{position:relative;height:26px;border-radius:13px;background:color-mix(in srgb,var(--text) 8%,transparent);overflow:hidden}
-.kload-bar i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,color-mix(in srgb,var(--gold) 55%,#000),color-mix(in srgb,var(--gold) 80%,#000));border-right:2px solid var(--gold);transition:width .4s ease-out}
-.kload-bar span{position:relative;display:grid;place-items:center;height:100%;font:700 12px var(--font-ui);color:var(--gold-hot);font-variant-numeric:tabular-nums;letter-spacing:.2px;text-shadow:0 1px 2px rgba(0,0,0,.7)}
-.kprep .btn{margin-bottom:14px}
-/* Ready while the kit is closed: a gold bubble comes out of the kit orb. */
-.kitbub{position:fixed;z-index:7;padding:9px 14px;border-radius:12px;border:0;background:linear-gradient(180deg,var(--gold-hot),var(--gold));color:var(--gold-ink);font:700 14px var(--font-ui);white-space:nowrap;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.45),0 0 18px var(--gold-glow);transform-origin:var(--ox,50%) 0;animation:kbub .45s cubic-bezier(.2,1.4,.4,1)}
-.kitbub::before{content:"";position:absolute;top:-6px;left:var(--ox,50%);width:12px;height:12px;margin-left:-6px;background:var(--gold-hot);transform:rotate(45deg);border-radius:2px}
-.kitbub[hidden]{display:none}.kitbub.out{animation:kbubout .3s ease-in forwards}
-@keyframes kbub{from{transform:scale(.2);opacity:0}to{transform:none;opacity:1}}
-@keyframes kbubout{to{transform:scale(.6);opacity:0}}
-@media(prefers-reduced-motion:reduce){.kitbub,.kitbub.out{animation:none}}
-body.cart-open .kitbub{visibility:hidden}
+.kload-bar{position:relative;height:48px;border-radius:12px;background:var(--card);border:1px solid color-mix(in srgb,var(--gold) 28%,var(--line));overflow:hidden;--p:0}
+.kload-bar i{position:absolute;inset:0 auto 0 0;width:calc(var(--p)*1%);background:linear-gradient(90deg,color-mix(in srgb,var(--gold) 18%,var(--card)),color-mix(in srgb,var(--gold) 42%,var(--card)));transition:width .5s cubic-bezier(.3,.7,.3,1);overflow:hidden}
+/* the shimmer running along the loaded part, and the bright cursor at its head */
+.kload-bar i::before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 0 35%,color-mix(in srgb,var(--gold-hot) 38%,transparent) 50%,transparent 65% 100%);background-size:220px 100%;background-repeat:repeat-x;animation:kshine 1.6s linear infinite}
+.kload-bar i::after{content:"";position:absolute;top:0;bottom:0;right:0;width:3px;background:var(--gold-hot);box-shadow:0 0 10px 2px var(--gold-glow),0 0 22px 6px color-mix(in srgb,var(--gold) 30%,transparent);animation:kpulse 1.1s ease-in-out infinite alternate}
+@keyframes kshine{from{background-position:-220px 0}to{background-position:220px 0}}
+@keyframes kpulse{from{opacity:.65}to{opacity:1}}
+.kload-bar span{position:absolute;top:0;bottom:0;left:calc(var(--p)*1%);display:flex;align-items:center;padding:0 12px;font:700 13px var(--font-ui);color:var(--gold-hot);text-shadow:0 1px 3px rgba(0,0,0,.75);white-space:nowrap;font-variant-numeric:tabular-nums;transition:left .5s cubic-bezier(.3,.7,.3,1),transform .3s}
+.kload-bar span.in{transform:translateX(-100%)}
+.kactions{display:flex;gap:8px;align-items:stretch}
+.kactions .btn{height:48px;border-radius:12px;justify-content:center}
+.kactions .primary{flex:1 1 auto}
+.kdeck.loading .kactions{display:none}
+.kdeck:not(.loading):not(.morph) .kload{display:none}
+/* the bar becomes the buttons */
+.kdeck.morph .kload{position:absolute;left:20px;right:20px;bottom:10px;pointer-events:none}
+.kdeck.morph .kload-top{visibility:hidden}
+.kdeck.morph .kload-bar{animation:kpart .55s cubic-bezier(.4,0,.2,1) forwards}
+.kdeck.morph .kload-bar span{opacity:0}
+.kdeck.morph .kactions .btn{animation:kborn .55s cubic-bezier(.2,.8,.2,1) both}
+@keyframes kpart{0%{clip-path:inset(0 0 0 0 round 12px);opacity:1}45%{clip-path:inset(0 0 0 0 round 12px);opacity:1;filter:brightness(1.6)}
+  100%{clip-path:polygon(0 0,var(--split) 0,var(--split) 100%,calc(var(--split) + 8px) 100%,calc(var(--split) + 8px) 0,100% 0,100% 100%,0 100%);opacity:0}}
+@keyframes kborn{0%,35%{opacity:0;transform:scale(.98)}100%{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.kload-bar i::before,.kload-bar i::after{animation:none}.kdeck.morph .kload-bar,.kdeck.morph .kactions .btn{animation:none}}
 .kleave{padding:8px 20px 14px;text-align:center}.kleave button{border:0;background:none;color:var(--muted);font:500 13px var(--font-ui);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:36px}
 /* The open kit's button, left of the pack: a small gold orb of the nebula with the place's glyph. Closing the kit,
    the orb takes it in (absorb), then a ring fills around it as the kit loads; ready, it flashes. */
@@ -351,8 +365,6 @@ body.cart-open .kitbub{visibility:hidden}
 body.cart-open .kitbtn{visibility:hidden}
 /* The pack always opens over the kit. */
 #cart{z-index:9}#cartScrim{z-index:8}
-.kactions{display:flex;gap:8px;flex-wrap:wrap;padding:0 20px 10px}
-.kactions .primary{flex:1 1 220px;justify-content:center}
 .kopts{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;padding:0 20px 12px;border-bottom:1px solid var(--line);color:var(--muted);font-size:14px}
 .kopts .recwhy{flex-basis:100%;margin:0 0 4px;color:var(--muted);font-size:13px;line-height:1.4}
 .kopts .recwhy[hidden]{display:none}
@@ -814,11 +826,13 @@ body.page-libs .cartpop.warn{display:grid}
 <aside class="drawer" id="kit" aria-labelledby="kitTitle" aria-hidden="true">
   <div class="dhead"><span class="kmark" id="kitMark"></span><div><h2 id="kitTitle"></h2><p id="kitDesc"></p></div><button class="ico" id="kitClose" type="button" aria-label="Close the kit"></button></div>
   <div class="kprog"><span id="kitState" aria-live="polite"></span></div>
-  <div class="kload" id="kitLoad" hidden>
-    <div class="kload-top"><b id="kitCount"></b><span id="kitNow"></span></div>
-    <div class="kload-bar"><i id="kitBar"></i><span id="kitEta"></span></div>
+  <div class="kdeck" id="kitDeck">
+    <div class="kload" id="kitLoad">
+      <div class="kload-top"><b id="kitCount"></b><span id="kitNow"></span></div>
+      <div class="kload-bar" id="kitLBar" role="progressbar" aria-label="Loading the kit" aria-valuemin="0" aria-valuemax="100"><i id="kitBar"></i><span id="kitEta"></span></div>
+    </div>
+    <div class="kactions"><button class="btn" id="kitPlay" type="button" disabled></button><button class="btn primary" id="kitAdd" type="button" disabled>Add to my pack</button></div>
   </div>
-  <div class="kactions"><button class="btn primary" id="kitAdd" type="button" disabled>Add to my pack</button><button class="btn" id="kitPlay" type="button" disabled></button></div>
   <div class="kopts"><label title="The Recueil is the shared library of La Troupe, where troubadours share their tales so others can play them. A sound can go in a shared tale only if its licence lets anyone share it again: CC0, public domain, CC BY or CC BY-SA (3.0 and 4.0), OGA-BY 3.0, GNU GPL or BSD. Not taken: non commercial (NC), no changes (ND), or a licence of its own. The credit travels with each sound. Other sounds still play at your table."><input type="checkbox" id="kitStrict" aria-describedby="recWhy"> only sounds the Recueil takes</label><button class="ico sm" type="button" id="recInfo" aria-expanded="false" aria-controls="recWhy" aria-label="What is the Recueil?" title="What is the Recueil?"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button><p class="recwhy" id="recWhy" hidden>The Recueil is the shared library of La Troupe, where troubadours share their tales so others can play them. A sound can go in a shared tale only if its licence lets anyone share it again: CC0, public domain, CC BY or CC BY-SA (3.0 and 4.0), OGA-BY 3.0, GNU GPL or BSD. Not taken: non commercial (NC), no changes (ND), or a licence of its own. The credit travels with each sound. Other sounds still play at your table.</p></div>
   <div class="kdone" id="kitDone" hidden></div>
   <div class="kscroll" id="kitBody"></div>
@@ -2047,16 +2061,25 @@ const recKey=it=>(String(it.creator||'').toLowerCase().trim())+'|'+String(it.tit
 const usedKeys=(kit,except)=>new Set(kit.slots.filter(o=>o!==except&&!o.drop&&o.state==='ok').map(o=>curOf(o)).filter(Boolean).map(recKey));
 const LEVEL={music:-24,ambience:-27,events:-19};
 const fitOf=(c,row)=>c.an&&c.an.state==='ok'&&c.an.q&&c.an.q.fit[row]!=null?c.an.q.fit[row]:null;
+function kDeck(kit){const d=$('#kitDeck'),was=d.classList.contains('loading');
+  if(!kit.shown){d.classList.add('loading');d.classList.remove('morph');return}
+  if(!was||d.dataset.fin)return;
+  // The bar runs to its end, then parts where Play the kit ends and becomes the two buttons.
+  const lb=$('#kitLBar'),e=$('#kitEta');d.dataset.fin=1;lb.style.setProperty('--p',100);e.textContent='Ready';e.classList.add('in');
+  setTimeout(()=>{delete d.dataset.fin;if(st.kit!==kit)return;d.classList.remove('loading');const pl=$('#kitPlay');d.style.setProperty('--split',pl.offsetWidth+'px');d.classList.add('morph');
+    setTimeout(()=>d.classList.remove('morph'),600)},550)}
 function kLoadPaint(){const kit=st.kit;if(!kit||kit.shown)return;const live=kit.slots.filter(s=>!s.drop),n=live.length,ready=live.filter(s=>s.state!=='run'&&kReady(s)).length,p=kitProgress(kit);
   $('#kitCount').textContent=`${ready} / ${n} sounds loaded`;
   const run=live.find(s=>s.state==='run'),ld=live.find(s=>s.kv&&s.kv.state==='loading'),tr=live.find(s=>s.trial&&!s.userPick&&s.kv&&s.kv.state!=='loading');
   $('#kitNow').textContent=run?`Finding “${run.q}”…`:ld?`Loading “${ld.kv.sound.name}”`:tr?`Listening to the choices for “${tr.q}”`:'';
-  $('#kitBar').style.width=(p*100).toFixed(1)+'%';
+  const lb=$('#kitLBar');lb.style.setProperty('--p',(p*100).toFixed(1));lb.setAttribute('aria-valuenow',Math.round(p*100));
   // Time left from the pace of the last 12 seconds (the start, spent finding, says little about the files).
   const now=Date.now(),h=kit.hist||(kit.hist=[]);h.push([now,p]);while(h.length>2&&now-h[0][0]>12000)h.shift();
   const dt=(now-h[0][0])/1000,dp=p-h[0][1],el=(now-(kit.t0||now))/1000;
   let left=dt>=3&&dp>.002?(1-p)*dt/dp:p>.04&&el>2?el*(1-p)/p:null;if(left!=null){kit.eta=kit.eta==null?left:kit.eta*.7+left*.3;left=kit.eta}
-  $('#kitEta').textContent=left==null?'Estimating the time left…':left<5?'Almost there':`About ${fmt(Math.ceil(left/5)*5)} left`;kBtnPaint()}
+  const e=$('#kitEta');e.textContent=left==null?'Estimating the time left…':left<5?'Almost there':`About ${fmt(Math.ceil(left/5)*5)} left`;
+  // The time left rides with the cursor: inside the loaded part once it fits there, just ahead of it before.
+  e.classList.toggle('in',lb.clientWidth*p>e.offsetWidth+8);kBtnPaint()}
 setInterval(()=>{if(st.kit&&!st.kit.shown)kLoadPaint()},500);
 function kitHeard(it){
   const kit=st.kit;if(!kit||!it.an||it.an.state==='run')return;let ch=false;
@@ -2137,7 +2160,7 @@ async function openKit(id,fromHash){
   if(st.kit&&st.kit.k.id===id){showKit();return}
   stopMix(null,true);markKit(id);
   const kit={k,added:0,slots:k.slots.map(([row,q])=>newSlot(row,q))};
-  kit.t0=Date.now();st.kit=kit;kitStat('opened');kitStat('slots',kit.slots.length);$('#kitDone').hidden=true;$('#kitBody').scrollTop=0;
+  kit.t0=Date.now();$('#kitDeck').classList.add('loading');$('#kitDeck').classList.remove('morph');delete $('#kitDeck').dataset.fin;st.kit=kit;kitStat('opened');kitStat('slots',kit.slots.length);$('#kitDone').hidden=true;$('#kitBody').scrollTop=0;
   $('#kitOrb').innerHTML=sv(G[k.id],'i');
   renderKit();showKit();$('#kitBtn').hidden=false;kBtnPlace();
   if(!fromHash)try{history.replaceState(null,'','#kit-'+id)}catch(e){}
@@ -2182,7 +2205,7 @@ function renderKit(){
   const ready=live.filter(kReady).length;if(ready===live.length&&done===live.length&&!kit.shown){kit.shown=true;kitReadyNow(kit)}
   // A slot whose best pick is still being heard stops waiting after 40 s and keeps what it has.
   if(!kit.shown&&done===live.length&&!kit.trialT)kit.trialT=setTimeout(()=>{if(st.kit!==kit)return;kit.slots.forEach(s=>s.trial=null);renderKit();kPump()},40000);
-  $('#kitLoad').hidden=!!kit.shown;kLoadPaint();
+  kDeck(kit);kLoadPaint();
   $('#kitState').textContent=!kit.shown?'':picks.length?`${picks.length} sounds ready: listen, swap what does not fit, then add them.`:'Nothing found: allow every free licence, or try another place.';
   const add=$('#kitAdd');add.disabled=!kit.shown||!fresh||done<live.length&&!picks.length;
   add.innerHTML=kit.added&&!fresh?`${ICON.check}In your pack`:kit.added?`${ICON.add}Add ${fresh} new ${fresh>1?'picks':'pick'}`:`${ICON.add}Add ${fresh||''} sounds to my pack`.replace('  ',' ');
@@ -2378,7 +2401,13 @@ $('#kitPlay').addEventListener('click',()=>{if(!st.kit)return;if(mixOn()){stopMi
 $('#recInfo').addEventListener('click',()=>{const w=$('#recWhy'),o=w.hidden;w.hidden=!o;$('#recInfo').setAttribute('aria-expanded',o)});
 $('#kitStrict').addEventListener('change',()=>{stopMix();if(st.kit)st.kit.slots.forEach(s=>s.pick=0);renderKit()});
 $('#kitClose').addEventListener('click',hideKit);$('#kitScrim').addEventListener('click',hideKit);$('#kitLeave').addEventListener('click',closeKit);
-$('#kitBody').addEventListener('click',e=>{if(e.target.closest('[data-hide]'))hideKit()});
+const kDown={x:0,y:0,moved:false};
+$('#kitBody').addEventListener('pointerdown',e=>{kDown.x=e.clientX;kDown.y=e.clientY;kDown.moved=false});
+$('#kitBody').addEventListener('pointermove',e=>{if(e.buttons&&Math.hypot(e.clientX-kDown.x,e.clientY-kDown.y)>10)kDown.moved=true});
+$('#kitBody').addEventListener('click',e=>{if(e.target.closest('[data-hide]')){hideKit();return}
+  // A click on a kit card opens the same menu as a right click, unless it lands on one of its controls.
+  const c=e.target.closest('#kitBody .sw');if(!c||e.target.closest('button,input,select,a,label,[data-k],.lvl')||kDown.moved)return;
+  const t=ctxTarget(c);if(t)openCtx(t,e.clientX,e.clientY)});
 $('#kitBtn').addEventListener('click',()=>{if(st.kit){showKit();renderKit()}});
 function kitReadyNow(kit){kit.flash=!kitOpen();kBtnPaint();if(kit.flash)kBub(true)}
 function kBub(on){const u=$('#kitBub'),b=$('#kitBtn');clearTimeout(kBub.t);
