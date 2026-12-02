@@ -218,6 +218,7 @@ main{padding:16px max(4vw,16px);max-width:1272px}
 .lic-box ul{margin:6px 0 0;padding-left:18px}
 .kit-head{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .kit-head svg.big{width:44px;height:44px;flex:none}
+body.typing #player{visibility:hidden}
 #player{position:fixed;left:0;right:0;bottom:0;background:var(--bar);border-top:1px solid var(--line);padding:10px max(4vw,16px) max(10px,env(safe-area-inset-bottom));display:none;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;box-shadow:0 -10px 30px var(--shadow);z-index:3}
 #player.show{display:grid}
 .pctl,.pright{display:flex;gap:6px;align-items:center}
@@ -244,9 +245,13 @@ dialog h2{margin:0;font-size:26px;line-height:1.1}
 /* Other libraries: sites that only let a person download by hand. Open, download, then add the file. */
 .views::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:var(--bar);z-index:6}
 .views{position:sticky;top:env(safe-area-inset-top);z-index:6;background:var(--bar);border-bottom:1px solid var(--line);padding:8px 130px 8px max(4vw,16px,env(safe-area-inset-left))}
-.seg{display:inline-flex;gap:3px;padding:3px;background:var(--card);border:1px solid var(--line);border-radius:10px;max-width:100%}
+.seg{position:relative;isolation:isolate;display:inline-flex;gap:3px;padding:3px;background:var(--card);border:1px solid var(--line);border-radius:10px;max-width:100%}
 .seg button{height:34px;padding:0 14px;border:0;border-radius:7px;background:transparent;color:var(--muted);font:600 15px var(--font-ui);cursor:pointer;white-space:nowrap}
+.seg button{position:relative;z-index:1;transition:color .28s ease}
 .seg button[aria-selected="true"]{background:var(--text);color:var(--bg)}
+.seg.slide button[aria-selected="true"]{background:transparent}
+.seg-pill{position:absolute;z-index:0;top:3px;bottom:3px;left:0;width:0;border-radius:7px;background:var(--text);transition:transform .32s cubic-bezier(.3,.8,.3,1),width .32s cubic-bezier(.3,.8,.3,1);pointer-events:none}
+@media(prefers-reduced-motion:reduce){.seg-pill{transition:none}}
 .seg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 body.page-libs .v-search,body.page-places .v-search,body:not(.page-libs) .v-libs,body:not(.page-places) .v-places{display:none!important}
 body.page-libs .band.search,body.page-places .band.search,body.page-places main{display:none!important}
@@ -361,7 +366,7 @@ em.ext{font-style:italic}
 .kleave{padding:8px 20px 14px;text-align:center}.kleave button{border:0;background:none;color:var(--muted);font:500 13px var(--font-ui);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:36px}
 /* The open kit's button, left of the pack: a small gold orb of the nebula with the place's glyph. Closing the kit,
    the orb takes it in (absorb), then a ring fills around it as the kit loads; ready, it flashes. */
-.kitbtn{position:fixed;top:calc(env(safe-area-inset-top) + 8px);z-index:7;width:40px;height:40px;border-radius:50%;border:0;padding:0;background:none;cursor:pointer;display:grid;place-items:center}
+.kitbtn{position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:calc(max(12px,env(safe-area-inset-right)) + var(--cartw,110px) + 8px);transition:right .3s ease-out;z-index:7;width:40px;height:40px;border-radius:50%;border:0;padding:0;background:none;cursor:pointer;display:grid;place-items:center}
 .kitbtn[hidden]{display:none}
 .korb{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,var(--gold-hot),var(--gold) 70%);color:var(--gold-ink);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 35%,transparent),0 0 14px var(--gold-glow)}
 .korb svg{width:20px;height:20px}
@@ -519,7 +524,9 @@ body.cart-open .kitbtn{visibility:hidden}
 .cartbtn.bump{animation:glow 1.1s ease-out}
 @keyframes glow{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 0%,transparent),0 6px 18px var(--shadow);border-color:var(--line)}25%{box-shadow:0 0 14px 2px color-mix(in srgb,var(--accent) 55%,transparent),0 6px 18px var(--shadow);border-color:var(--accent)}100%{box-shadow:0 0 0 0 transparent,0 6px 18px var(--shadow);border-color:var(--line)}}
 body.cart-open .cartbtn{visibility:hidden}
-@media(min-width:900px){body.kit-open .cartbtn{right:calc(min(500px,100vw) + 12px)}}
+@media(min-width:900px){body.kit-open .cartbtn{right:calc(min(500px,100vw) + 12px)}body.kit-open .kitbtn{right:calc(min(500px,100vw) + 12px + var(--cartw,110px) + 8px)}}
+/* With a kit open, the top bars make room for its orb as for the pack button. */
+body.has-kit .top{padding-right:calc(130px + 48px)}body.has-kit .views{padding-right:calc(130px + 48px)}
 .cartpop{position:fixed;top:calc(env(safe-area-inset-top) + 56px);right:max(12px,env(safe-area-inset-right));z-index:7;width:min(320px,calc(100vw - 24px));background:var(--bar);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px var(--shadow);padding:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .2s,transform .2s}
 .cartpop.show{opacity:1;transform:none;pointer-events:auto}
 .cartpop b{display:flex;gap:6px;align-items:center;color:var(--text)}
@@ -690,7 +697,7 @@ body.page-libs .cartpop.warn{display:grid}
   <a class="install" href="install/">Install now</a>
 </header>
 <nav class="views" aria-label="Sound finder">
-  <div class="seg" role="tablist">
+  <div class="seg" role="tablist"><span class="seg-pill" aria-hidden="true"></span>
     <button type="button" role="tab" id="tabSearch" aria-controls="vSearch" aria-selected="true">Search</button>
     <button type="button" role="tab" id="tabPlaces" aria-controls="vPlaces" aria-selected="false"><span class="hide-s">Discover </span><span class="cap-s">places</span></button>
     <button type="button" role="tab" id="tabLibs" aria-controls="xl" aria-selected="false"><span class="hide-s">Other </span><span class="cap-s">libraries</span></button>
@@ -2123,6 +2130,14 @@ const KMP={
 const kmMix=(a,b,f)=>{const m=(x,y)=>x+(y-x)*f,fa=a.ft||[-90,-90],fb=b.ft||[-90,-90],o={t:m(a.t,b.t),n:m(a.n,b.n),hands:f<.5?a.hands:b.hands,ft:[m(fa[0],fb[0]),m(fa[1],fb[1])]};
   for(const k of ['a1','a2','l1','l2'])o[k]=[m(a[k][0],b[k][0]),m(a[k][1],b[k][1])];return o};
 const kmEase=f=>f<.5?2*f*f:1-2*(1-f)*(1-f),kmClamp=f=>Math.max(0,Math.min(1,f));
+/* The tab pill: one white shape behind the chosen tab, sliding to the next one. */
+function segPaint(){const g=$('.seg'),p=g&&g.querySelector('.seg-pill'),b=g&&g.querySelector('[aria-selected="true"]');if(!p||!b)return;
+  p.style.width=b.offsetWidth+'px';p.style.transform=`translateX(${b.offsetLeft}px)`;g.classList.add('slide')}
+addEventListener('resize',segPaint);document.fonts&&document.fonts.ready.then(segPaint);setTimeout(segPaint,0);
+/* While a text field has the keyboard, the bottom player hides (on phones the keyboard pushes fixed bars about). */
+const typingEl=e=>e&&e.matches&&e.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=button]),textarea,select,[contenteditable=true]');
+document.addEventListener('focusin',e=>{if(typingEl(e.target))document.body.classList.add('typing')});
+document.addEventListener('focusout',()=>setTimeout(()=>{if(!typingEl(document.activeElement))document.body.classList.remove('typing')},60));
 function kmBones(P){const r=d=>d*Math.PI/180,L=KM_L,seg=(p,a,l)=>[p[0]+Math.sin(r(a))*l,p[1]+Math.cos(r(a))*l];
   const hip=[0,0],neck=[Math.sin(r(P.t))*L.T,-Math.cos(r(P.t))*L.T],hd=[neck[0]+Math.sin(r(P.t+P.n))*(L.H+1.6),neck[1]-Math.cos(r(P.t+P.n))*(L.H+1.6)];
   const e1=seg(neck,P.a1[0],L.UA),h1=seg(e1,P.a1[1],L.LA),e2=seg(neck,P.a2[0],L.UA),h2=seg(e2,P.a2[1],L.LA);
@@ -2254,7 +2269,8 @@ function nextPick(sl){
   const c=curOf(sl);if(c&&!sl.drop){c.kitT=true;queueAnalyse([c],true)}
 }
 const kitLibs=row=>Object.keys(SRC).filter(s=>$('#src-'+s)?.checked&&usable(s)&&(row==='music'?['ov','ja','in','wm','ia']:['ov','fs','sx','wm','eu']).includes(s));
-const pickList=sl=>sl.cands.filter(c=>!oneWord(c)&&(!$('#kitStrict').checked||recOk(c.lic))&&(!$('#nv').checked||sl.row==='events'||!hasVoice(c)));
+// Never a sound the kit could not fetch or listen to (2 Dec.): only sounds that play.
+const pickList=sl=>sl.cands.filter(c=>!c.bad&&!(c.an&&c.an.state==='err')&&!oneWord(c)&&(!$('#kitStrict').checked||recOk(c.lic))&&(!$('#nv').checked||sl.row==='events'||!hasVoice(c)));
 const curOf=sl=>{const l=pickList(sl);return l.length?l[((sl.pick%l.length)+l.length)%l.length]:null};
 const mixOn=()=>!!st.kit&&st.kit.slots.some(s=>s.kv&&(s.kv.active||s.kv.waiting));
 const kitOpen=()=>$('#kit').classList.contains('open');
@@ -2270,12 +2286,8 @@ function hideKit(){if(!kitOpen())return;
   const b=$('#kitBtn');if(st.kit&&!b.hidden){b.classList.remove('absorb');void b.offsetWidth;b.classList.add('absorb');setTimeout(()=>b.classList.remove('absorb'),750);b.focus({preventScroll:true})}
   kBtnPaint();
 }
-function kBtnPlace(){const b=$('#kitBtn'),c=$('#cartBtn'),top=$('.top');if(b.hidden){top.style.paddingRight='';return}const r=c.getBoundingClientRect(),R=innerWidth-r.left+8;b.style.right=R+'px';b.style.top=(r.top+(r.height-40)/2)+'px';
-  // Install now and the rest of the bar make room for the kit orb.
-  top.style.paddingRight=`calc(${R+40+10}px)`}
+function kBtnPlace(){const c=$('#cartBtn');document.documentElement.style.setProperty('--cartw',c.offsetWidth+'px');document.body.classList.toggle('has-kit',!$('#kitBtn').hidden)}
 addEventListener('resize',kBtnPlace);
-// The pack button slides when the kit opens or closes (desktop): follow it each frame while it moves.
-{const c=$('#cartBtn');let raf=0;const follow=()=>{kBtnPlace();raf=requestAnimationFrame(follow)};c.addEventListener('transitionrun',()=>{if(!raf)follow()});c.addEventListener('transitionend',()=>{cancelAnimationFrame(raf);raf=0;kBtnPlace()});c.addEventListener('transitioncancel',()=>{cancelAnimationFrame(raf);raf=0;kBtnPlace()})}if(window.ResizeObserver)new ResizeObserver(kBtnPlace).observe($('#cartBtn'));
 /* Loading a kit, sound by sound: finding it in the libraries (15 %), choosing among the best three by ear (25 %),
    loading its file (60 %, by bytes; by an estimate from its length when the library gives no size). */
 function slotProgress(s){const now=Date.now();
@@ -2473,8 +2485,8 @@ async function kFetch(v){const sl=v.sl,it=v.it;
     if((sl.slow=(sl.slow||0)+1)<4&&pickList(sl).length>1){nextPick(sl);renderKit()}},25000);
   try{await ensure(it);const est=it.dur?Math.max(2e5,it.dur*2e4):1.5e6;const b=await getBlob(it,(q,got,len)=>{v.loadP=len?q:1-Math.exp(-got/est)});clearTimeout(slow);if(v.dead)return;v.attach(b);if(v.autoplay)kToggle(v);if(st.kit&&!st.kit.shown)renderKit()}
   catch(e){if(v.dead)return;v.set('error');v.why=e&&e.message;
-    // A sound this page cannot fetch rolls on by itself to the next one, unless the troubadour chose it.
-    if(sl.kv===v&&!sl.userPick&&(sl.fails=(sl.fails||0)+1)<4&&pickList(sl).length>1)nextPick(sl);
+    // A sound this page cannot fetch is never kept: it leaves the choices, and the next one takes its place.
+    it.bad=true;
     renderKit()}
 }
 const kReady=sl=>sl.drop||sl.state==='none'||(sl.state==='ok'&&(!curOf(sl)||!KVoice||(sl.kv&&sl.kv.state!=='loading'&&(!sl.trial||sl.userPick))));
@@ -2814,13 +2826,16 @@ addEventListener('resize',()=>{if(dlg.open){cut.peaks=null;drawWaveform();paintC
 async function play(it){
   if(mixOn()){stopMix();renderKit()}
   if(st.cur&&st.cur.uid===it.uid&&audio.src){audio.paused?audio.play().catch(()=>{}):audio.pause();return}
-  const old=st.cur;st.cur=it;st.loadU=it.uid;if(old)refresh(old);refresh(it);
+  const old=st.cur;st.cur=it;st.loadU=it.uid;if(old)refresh(old);refresh(it);const tok=st.playTok=(st.playTok||0)+1;
+  // The sound before stops now, not when the next one is ready: a sound that cannot play never lets it go on.
+  try{audio.pause();audio.removeAttribute('src');audio.load()}catch(_){}
   try{if(it.blobKey){const b=await getBlob(it);useEl(elFor(it));if(audio.dataset.obj)URL.revokeObjectURL(audio.dataset.obj);audio.dataset.obj=URL.createObjectURL(b);audio.src=audio.dataset.obj}else{await ensure(it);useEl(elFor(it));audio.src=it.url}}
-  catch(e){st.loadU=null;refresh(it);cantPlay(it,e.message);return}
+  catch(e){if(tok!==st.playTok)return;st.loadU=null;if(st.cur===it)st.cur=null;$('#player').classList.remove('show');refresh(it);cantPlay(it,e.message);return}
+  if(tok!==st.playTok)return;
   audio.loop=st.loop;
   $('#ptitle').textContent=it.title;$('#psub').textContent=[it.creator,it.src,normLic(it.lic)].filter(Boolean).join(', ');
   $('#player').classList.add('show');
-  const el=audio;el.play().catch(e=>{if(e&&e.name==='AbortError'||el!==audio)return;if(!audio.error)cantPlay(it,null,e,audio);refresh(it)});
+  const el=audio;el.play().catch(e=>{if(e&&e.name==='AbortError'||el!==audio||tok!==st.playTok)return;if(!audio.error)cantPlay(it,null,e,audio);refresh(it)});
 }
 function step(d){if(!st.cur||!st.list.length)return;const i=st.list.findIndex(x=>x.uid===st.cur.uid);const n=st.list[(i+d+st.list.length)%st.list.length];if(n)play(n)}
 function fxEl(){
@@ -2969,7 +2984,7 @@ $('#hist').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(
 $('#showAll').addEventListener('click',()=>{st.showAll=true;render();paintListen()});
 $('#f').addEventListener('submit',e=>{e.preventDefault();st.focusFirst=true;$('#q').blur();requestAnimationFrame(()=>$('.band.search').scrollIntoView({behavior:'smooth',block:'start'}));if(!$('#fPanel').hidden){$('#fPanel').hidden=true;$('#fTog').setAttribute('aria-expanded',false)}search($('#q').value)});
 /* Filters fold away under one button (with the number of filters changed from their default). */
-const FDEF={lic:'all',sort:'rel'},FCHK={nv:false,unk:true,auto:true,tr:true};
+const FDEF={lic:'all',sort:'rel'},FCHK={nv:true,unk:true,auto:true,tr:true};
 function paintFilters(){
   let n=Object.entries(FDEF).filter(([k,v])=>$('#'+k).value!==v).length+Object.entries(FCHK).filter(([k,v])=>$('#'+k).checked!==v).length;
   const c=$('#fCnt');c.hidden=!n;c.textContent=n;$('#fTog').setAttribute('aria-label',n?`Filters, ${n} changed`:'Filters');
@@ -3300,7 +3315,7 @@ function calHeard(it){const x=calSt.pool[calSt.i];if($('#cal').hidden||!x||x.it!
 function setPage(v,push){
   const libs=v==='libs',places=v==='places';
   document.body.classList.toggle('page-libs',libs);document.body.classList.toggle('page-places',places);
-  $('#tabSearch').setAttribute('aria-selected',!libs&&!places);$('#tabPlaces').setAttribute('aria-selected',places);$('#tabLibs').setAttribute('aria-selected',libs);
+  $('#tabSearch').setAttribute('aria-selected',!libs&&!places);$('#tabPlaces').setAttribute('aria-selected',places);$('#tabLibs').setAttribute('aria-selected',libs);segPaint();
   const b=$('#cartBtn');b.setAttribute('aria-disabled',libs);
   if(libs){closeCart();if(st.kit)hideKit();if(!$('#xq').value&&$('#q').value)$('#xq').value=$('#q').value;renderXl()}
   if(places){drawMap();neb.wake()}
@@ -3335,13 +3350,13 @@ $('#vol').value=Math.round(audio.volume*100);
 $('#vol').addEventListener('input',e=>{audio.volume=e.target.value/100;store.set('vol',audio.volume);kitVol()});
 const syncP=()=>{$('#pplay').innerHTML=audio.paused?ICON.play:ICON.pause;if(st.cur)refresh(st.cur)};
 // The ring stays until sound really comes out (playing), or the play stops or fails.
-const endLoad=()=>{if(st.loadU){st.loadU=null;if(st.cur)refresh(st.cur)}};
+const endLoad=()=>{if(!audio.getAttribute('src'))return;if(st.loadU){st.loadU=null;if(st.cur)refresh(st.cur)}};
 function wireAudio(el){const on=(ev,f)=>el.addEventListener(ev,(...a)=>{if(el===audio)f(...a)});
 ['playing','pause','error','ended','emptied'].forEach(ev=>on(ev,endLoad));
 on('play',syncP);on('pause',syncP);
 on('ended',()=>{syncP();if(!st.loop&&!st.alone&&st.list.length>1)step(1)});
 on('loadedmetadata',()=>{const it=st.cur;if(it&&it.dur==null&&isFinite(audio.duration)){it.dur=audio.duration;savePackItem(it);refresh(it)}});
-on('error',()=>{if(!audio.src)return;const it=st.cur;cantPlay(it,null,null,audio);try{audio.pause()}catch(_){}if(it)refresh(it)});
+on('error',()=>{if(!audio.src)return;const it=st.cur;cantPlay(it,null,null,audio);try{audio.pause()}catch(_){}st.cur=null;$('#player').classList.remove('show');if(it)refresh(it)});
 }
 wireAudio(audio);
 document.addEventListener('input',e=>{const r=e.target.closest('.card [data-a=vol]');if(!r)return;
