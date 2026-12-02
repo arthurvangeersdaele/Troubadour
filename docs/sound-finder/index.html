@@ -2116,7 +2116,7 @@ const kmEase=f=>f<.5?2*f*f:1-2*(1-f)*(1-f),kmClamp=f=>Math.max(0,Math.min(1,f));
 function kmBones(P){const r=d=>d*Math.PI/180,L=KM_L,seg=(p,a,l)=>[p[0]+Math.sin(r(a))*l,p[1]+Math.cos(r(a))*l];
   const hip=[0,0],neck=[Math.sin(r(P.t))*L.T,-Math.cos(r(P.t))*L.T],hd=[neck[0]+Math.sin(r(P.t+P.n))*(L.H+1.6),neck[1]-Math.cos(r(P.t+P.n))*(L.H+1.6)];
   const e1=seg(neck,P.a1[0],L.UA),h1=seg(e1,P.a1[1],L.LA),e2=seg(neck,P.a2[0],L.UA),h2=seg(e2,P.a2[1],L.LA);
-  const k1=seg(hip,P.l1[0],L.TH),f1=seg(k1,P.l1[1],L.SH),k2=seg(hip,P.l2[0],L.TH),f2=seg(k2,P.l2[1],L.SH),t1=seg(f1,P.l1[1]-90,3.2),t2=seg(f2,P.l2[1]-90,3.2);
+  const k1=seg(hip,P.l1[0],L.TH),f1=seg(k1,P.l1[1],L.SH),k2=seg(hip,P.l2[0],L.TH),f2=seg(k2,P.l2[1],L.SH),t1=seg(f1,P.l1[1]-90,2),t2=seg(f2,P.l2[1]-90,2);
   const low=Math.max(f1[1],f2[1],k1[1],k2[1],P.hands?Math.max(h1[1],h2[1]):-99)+1.6;
   return {hip,neck,hd,e1,h1,e2,h2,k1,f1,k2,f2,t1,t2,low}}
 // x, y: where his hip stands over the ground line y; rot turns him about his middle (a cartwheel) and he still
@@ -2132,14 +2132,17 @@ function kmDraw(svg,P,x,y,face,extra='',rot=0,lift=0){const B=kmBones(P),S=KM_S,
   svg.innerHTML=`<g style="stroke-width:${(3.2*S).toFixed(2)}">${ln('hip','neck')}<circle cx="${f(pt('hd')[0])}" cy="${f(pt('hd')[1])}" r="${(KM_L.H*S).toFixed(2)}"/>${ln('neck','e1','h1')}${ln('neck','e2','h2')}${ln('hip','k1','f1','t1')}${ln('hip','k2','f2','t2')}</g>${extra}`;
   return B}
 // Pulling: torso tugging back, legs stepping backwards as the cursor goes on (two steps a cycle, one tug a step).
-function kmPull(t){const g=t/700*2*Math.PI,P=kmMix(KMP.pullA,KMP.pullB,(Math.sin(g*2-1)+1)/2),leg=ph=>{const th=-14+24*Math.sin(ph),c=Math.cos(ph);return [th,th+(c>0?42*c:6)]};
+// Pulling: the torso tugs back; the legs step backwards only as the cursor goes on, one stride per 11 px of bar,
+// the foot on the ground staying put (no gliding). Still bar, still feet.
+function kmPull(t,g,amp){const P=kmMix(KMP.pullA,KMP.pullB,(Math.sin(t/700*4*Math.PI-1)+1)/2*(.35+.65*amp)),
+  leg=ph=>{const th=-14+24*Math.sin(ph),c=Math.cos(ph);return [th,th+(c>0?42*c*amp:0)+6]};
   return {...P,l1:leg(g),l2:leg(g+Math.PI)}}
 let kmRaf=0,kmSm=null;
 function kmSmooth(P,now){if(!kmSm||now-kmSm.at>300){kmSm={P,at:now};return P}const f=1-Math.exp(-(now-kmSm.at)/70);kmSm={P:kmMix(kmSm.P,P,f),at:now};kmSm.P.hands=P.hands;return kmSm.P}
 function kmStart(kit){cancelAnimationFrame(kmRaf);const svg=$('#kitMan');svg.innerHTML='';svg.style.opacity=1;
   if(!kitOpen()||kit.shown)return;
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,t0=performance.now(),PULL=Math.max(1500,5000-(Date.now()-kit.t0));
-  let J=0,from=null,to=null,face=1,landed=false,sparks=null;
+  let J=0,from=null,to=null,face=1,landed=false,sparks=null;const gait={g:0,x:null,v:0,at:0},cyc={at:1400,wait:3000};
   // Already landed once for this kit: he is found kneeling on the button.
   if(kit.manDone){J=t0-2400;landed=true}
   const rel=el=>{const d=$('#kit').getBoundingClientRect(),r=el.getBoundingClientRect();return {l:r.left-d.left,r:r.right-d.left,t:r.top-d.top,b:r.bottom-d.top,w:r.width,h:r.height}};
@@ -2151,8 +2154,11 @@ function kmStart(kit){cancelAnimationFrame(kmRaf);const svg=$('#kitMan');svg.inn
     if(!J&&t<PULL&&!reduce){
       // pulling: hands on the cursor, standing inside the bar
       const bar=$('#kitLBar'),B=rel(bar),cx=rel($('#kitBar')).r;  // the drawn end of the fill, as it slides
-      bar.classList.add('kmanon');const P=kmPull(t),Bn=kmBones(P);
-      const hx=(Bn.h1[0]+Bn.h2[0])/2*KM_S;from={x:Math.max(B.l+16,cx-hx+1),y:B.b-5};kmDraw(svg,kmSmooth(P,now),from.x,from.y,1)}
+      bar.classList.add('kmanon');
+      if(gait.x==null)gait.x=cx;const dx=Math.max(0,cx-gait.x);gait.x=cx;gait.g+=dx*Math.PI/11.4;
+      const dt=Math.max(1,now-(gait.at||now-16));gait.at=now;gait.v=gait.v*.85+dx/dt*1000*.15;
+      const P=kmPull(t,gait.g,Math.min(1,gait.v/18)),Bn=kmBones(P);
+      const hx=(Bn.h1[0]+Bn.h2[0])/2*KM_S;from={x:Math.max(B.l+16,cx-hx+1),y:B.b-1};kmDraw(svg,kmSmooth(P,now),from.x,from.y,1)}
     else if(!J){J=now;to=target();if(!to||reduce){J=now-2400}if(to)face=to.x>from?.x?-1:1}
     if(J){const j=now-J,tg=target()||to;if(!tg){kmRaf=requestAnimationFrame(frame);return}
       if(!from)from={x:tg.x,y:tg.y};
@@ -2165,8 +2171,9 @@ function kmStart(kit){cancelAnimationFrame(kmRaf);const svg=$('#kitMan');svg.inn
         const k=j-1000,breathe=()=>({...KMP.kneel,t:KMP.kneel.t+Math.sin(k/700)*2.5,n:KMP.kneel.n+Math.sin(k/700-.8)*3});
         if(k<600)P=KMP.land;else if(k<900)P=kmMix(KMP.land,KMP.bow,kmEase((k-600)/300));else if(k<1300)P=kmMix(KMP.bow,KMP.kneel,kmEase((k-900)/400));
         else{// bored on his knees for three seconds (sways, sighs, looks about), up slowly, a backflip in place, down again
-          const q=(k-1400)%7600,bored=()=>({...KMP.kneel,t:-4+Math.sin(q/1500)*5-Math.max(0,Math.sin(q/520))*3,n:Math.sin(q/950)*10+Math.sin(q/2300)*6,
-            a1:[KMP.kneel.a1[0]+Math.sin(q/1500)*4,KMP.kneel.a1[1]],a2:[KMP.kneel.a2[0]+Math.sin(q/1700)*3,KMP.kneel.a2[1]]});
+          if(k-cyc.at>=cyc.wait+4600){cyc.at=k;cyc.wait=2500+Math.random()*6500}
+          const W=cyc.wait-3000,q0=k-cyc.at,q=q0<cyc.wait?Math.min(q0,2999):q0-W,bored=()=>({...KMP.kneel,t:-4+Math.sin(q0/1500)*5-Math.max(0,Math.sin(q0/520))*3,n:Math.sin(q0/950)*10+Math.sin(q0/2300)*6,
+            a1:[KMP.kneel.a1[0]+Math.sin(q0/1500)*4,KMP.kneel.a1[1]],a2:[KMP.kneel.a2[0]+Math.sin(q0/1700)*3,KMP.kneel.a2[1]]});
           const E=kmEase,seg=(a,b)=>kmClamp((q-a)/(b-a));
           if(k<1400)P=KMP.kneel;
           else if(q<3000)P=bored();
