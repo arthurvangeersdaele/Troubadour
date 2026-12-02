@@ -19,15 +19,17 @@ FEATS=['dur','low','imp','p','kw']
 def feat(m):
     q=content(m);F=m['F']
     return [np.log(max(m.get('dur') or 1,.3)),F['low'],np.log10(max(F['imp'],1)),np.log((q[3]+1e-3)/(q[2]+1e-3)),kw(m.get('title'))]
-M=[m for f in sys.argv[1:] for m in json.load(open(f)).values() if m.get('row') in('ambience','events') and m.get('F') and m.get('p')]
-y=np.array([m['row']=='events' for m in M]);X=np.array([feat(m) for m in M])
+M=[m for f in sys.argv[1:] for m in json.load(open(f)).values() if m.get('row') in('ambience','events','ambience+events') and m.get('F') and m.get('p')]
+# A sound said to be both (ambiance and event, from 2 Dec.) counts half for each: it is given twice, at half weight.
+M=[dict(m,row=r,_w=.5) for m in M for r in (['ambience','events'] if m['row']=='ambience+events' else [m['row']])]
+y=np.array([m['row']=='events' for m in M]);X=np.array([feat(m) for m in M]);W=np.array([m.get('_w',1.) for m in M])
 print('marks',len(M),'events',int(y.sum()),'kw alone acc (sign)',np.mean((X[X[:,4]!=0,4]<0)==y[X[:,4]!=0]).round(2),'on',int((X[:,4]!=0).sum()))
 mk=lambda:make_pipeline(StandardScaler(),LogisticRegression(C=.5))
 for cols in [[0],[0,3],[0,1,2,3],[0,1,2,3,4],[0,4],[0,3,4]]:
     ok=0
     for i in range(len(y)):
-        k=np.ones(len(y),bool);k[i]=False;c=mk().fit(X[k][:,cols],y[k]);ok+=c.predict(X[i:i+1,cols])[0]==y[i]
+        k=np.ones(len(y),bool);k[i]=False;c=mk().fit(X[k][:,cols],y[k],logisticregression__sample_weight=W[k]);ok+=c.predict(X[i:i+1,cols])[0]==y[i]
     print([FEATS[c] for c in cols],'leave-one-out',round(ok/len(y),3))
-cols=[0,1,2,3];c=mk().fit(X[:,cols],y);s=c.steps[0][1];l=c.steps[1][1]
+cols=[0,1,2,3];c=mk().fit(X[:,cols],y,logisticregression__sample_weight=W);s=c.steps[0][1];l=c.steps[1][1]
 json.dump({'mu':np.round(s.mean_,5).tolist(),'sd':np.round(s.scale_,5).tolist(),'w':np.round(l.coef_[0],5).tolist(),'b':round(float(l.intercept_[0]),5),'n':len(M),'feats':[FEATS[i] for i in cols]},open(__import__('os').environ.get('ML','/tmp/ml')+'/stage2.json','w'))
 print(json.dumps(json.load(open(__import__('os').environ.get('ML','/tmp/ml')+'/stage2.json'))))

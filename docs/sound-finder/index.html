@@ -372,6 +372,7 @@ em.ext{font-style:italic}
 .sw.swiping{transition:none}
 .sw.gone{opacity:0;transform:translateX(-110%)}
 .ksec .kmore{margin-left:auto;width:30px;height:30px}
+.kprep{display:grid;justify-items:center;gap:14px;padding:48px 0;text-align:center;color:var(--muted)}.kprep p{margin:0}.kprep .ldr{--z:var(--gold)}
 /* Kit sounds are Troubadour table cards (docs/play/style.css, SlotCard): same look, same buttons, same behaviour. */
 .kcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:8px}
 .kcards>.layer,.kcards>.pad{margin:0}
@@ -556,6 +557,19 @@ body.page-libs .cartpop.warn{display:grid}
 .rb-back{justify-self:center;border:0;background:none;color:var(--muted);font:600 14px var(--font-ui);padding:6px 10px;min-height:36px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .rb-sheet .rb-back{justify-self:start;padding-left:0}
 .rb-q{margin:0;text-align:center;font:800 20px/1.2 var(--font-ui)}
+.rb-wheel{position:relative;width:min(300px,82vw);aspect-ratio:1;margin:0 auto 58px;--r:calc(min(300px,82vw)/2 - 34px)}
+.rb-tri{position:absolute;inset:0;margin:auto;width:calc(var(--r)*1.732);height:calc(var(--r)*1.5);transform:translateY(calc(var(--r)*.25));clip-path:polygon(50% 0,100% 100%,0 100%);background:linear-gradient(160deg,color-mix(in srgb,var(--music) 22%,transparent),transparent 55%),linear-gradient(20deg,color-mix(in srgb,var(--amb) 22%,transparent),transparent 55%),linear-gradient(-20deg,color-mix(in srgb,var(--evt) 22%,transparent),transparent 55%);opacity:.8;pointer-events:none}
+.rb-spot{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;border:0;padding:0;background:none;color:var(--text);cursor:pointer;transform:rotate(var(--a)) translateX(var(--r)) rotate(calc(-1 * var(--a)));display:grid;place-items:center}
+.rb-spot i{width:64px;height:64px;border-radius:50%;background:var(--c1);box-shadow:0 4px 0 color-mix(in srgb,var(--c1) 55%,#000),0 8px 20px color-mix(in srgb,var(--c1) 35%,transparent);transition:transform .12s}
+.rb-spot.mix{width:50px;height:50px;margin:-25px}
+.rb-spot.mix i{width:46px;height:46px;background:linear-gradient(90deg,var(--c1) 50%,var(--c2) 50%);box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.rb-spot span{position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);white-space:nowrap;font:700 13px var(--font-ui)}
+.rb-spot.mix span{font:600 11px var(--font-ui);color:var(--muted)}
+.rb-spot:active i,.rb-spot.pick i{transform:scale(.9)}
+.rb-wheel.done .rb-spot,.rb-wheel.done .rb-none{opacity:.3}.rb-wheel.done .pick{opacity:1}.rb-wheel.done .pick i{outline:3px solid var(--text);outline-offset:3px}
+.rb-none{position:absolute;left:50%;bottom:-56px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:999px;border:1px dashed var(--muted);background:var(--card);color:var(--muted);font:700 13px var(--font-ui);cursor:pointer}
+.rb-none i{width:10px;height:10px;border-radius:50%;background:var(--muted)}
+.rb-wheel.center .rb-none{top:50%;bottom:auto;transform:translate(-50%,-50%);flex-direction:column;gap:4px;height:auto;padding:10px;border-radius:50%;width:76px;height:76px;justify-content:center}
 .rb-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .rb-tile{position:relative;height:64px;border:0;border-radius:14px;background:var(--tc);color:var(--gold-ink);font:800 17px var(--font-ui);display:flex;align-items:center;gap:10px;padding:0 14px;cursor:pointer;box-shadow:0 4px 0 color-mix(in srgb,var(--tc) 60%,#000);transition:transform .12s,opacity .3s,box-shadow .12s}
 .rb-tile:active{transform:translateY(3px);box-shadow:0 1px 0 color-mix(in srgb,var(--tc) 60%,#000)}
@@ -2065,23 +2079,29 @@ function slotHtml(sl,i){
 function renderKit(){
   const kit=st.kit;if(!kit)return;const k=kit.k,live=kit.slots.filter(s=>!s.drop);
   $('#kitMark').innerHTML=sv(G[k.id],'i');$('#kitTitle').textContent=k.title;$('#kitDesc').textContent=k.desc;
+  kit.slots.forEach(sl=>{if(!sl.drop&&sl.state==='ok')kSync(sl)});
+  /* The kit shows once every first sound is found and loaded, ready to play at once, as a Troubadour story after
+     its Preparing step. A file too slow does not hold it back more than 30 s. */
   const done=live.filter(s=>s.state!=='run').length,picks=live.map(curOf).filter(Boolean),fresh=picks.filter(p=>!inPack(p)).length;
-  $('#kitBar').style.width=(live.length?done/live.length*100:100)+'%';
-  $('#kitState').textContent=done<live.length?`Gathering sounds, ${done} of ${live.length}`:picks.length?`${picks.length} sounds ready: listen, swap what does not fit, then add them.`:'Nothing found: allow every free licence, or try another place.';
-  const add=$('#kitAdd');add.disabled=!fresh||done<live.length&&!picks.length;
+  const ready=live.filter(kReady).length;if(ready===live.length&&done===live.length)kit.shown=true;
+  if(!kit.shown&&!kit.waitT)kit.waitT=setTimeout(()=>{kit.shown=true;if(st.kit===kit)renderKit()},30000);
+  $('#kitBar').style.width=(live.length?(kit.shown?100:(done+ready)/(2*live.length)*100):100)+'%';
+  $('#kitState').textContent=done<live.length?`Gathering sounds, ${done} of ${live.length}`:!kit.shown?`Preparing the sounds, ${ready} of ${live.length} ready`:picks.length?`${picks.length} sounds ready: listen, swap what does not fit, then add them.`:'Nothing found: allow every free licence, or try another place.';
+  const add=$('#kitAdd');add.disabled=!kit.shown||!fresh||done<live.length&&!picks.length;
   add.innerHTML=kit.added&&!fresh?`${ICON.check}In your pack`:kit.added?`${ICON.add}Add ${fresh} new ${fresh>1?'picks':'pick'}`:`${ICON.add}Add ${fresh||''} sounds to my pack`.replace('  ',' ');
-  const pl=$('#kitPlay');pl.disabled=!live.some(s=>s.row!=='events'&&curOf(s));pl.innerHTML=mixOn()?`${ICON.pause}Stop the kit`:`${ICON.play}Play the kit`;
+  const pl=$('#kitPlay');pl.disabled=!kit.shown||!live.some(s=>s.row!=='events'&&curOf(s));pl.innerHTML=mixOn()?`${ICON.pause}Stop the kit`:`${ICON.play}Play the kit`;
   const sec=(row,hint)=>{const rs=kit.slots.map((s,i)=>[s,i]).filter(([s])=>s.row===row&&!s.drop);if(!rs.length&&!moreWord(kit,row))return '';
     const inner=rs.map(([s,i])=>slotHtml(s,i)).join('');
     const w=moreWord(kit,row);
     return `<div class="ksec"><span class="z ${row}">${ROWS[row]}</span><span class="khint">${hint}</span><button class="ico sm kmore" type="button" data-k="more" data-row="${row}"${w?` aria-label="Add a suggestion: ${esc(w)}" title="Add “${esc(w)}”"`:' disabled aria-label="No more suggestions" title="No more suggestions"'}>${ICON.add}</button></div><div class="kcards">${inner}</div>`};
   const dropped=kit.slots.map((s,i)=>[s,i]).filter(([s])=>s.drop);
   const i=KITS.indexOf(k),prev=KITS[(i-1+KITS.length)%KITS.length],next=KITS[(i+1)%KITS.length];
+  if(!kit.shown){$('#kitBody').innerHTML=`<div class="kprep"><span class="ldr" style="width:40px;height:40px;border-width:4px"></span><p>${done<live.length?`Finding the sounds of ${esc(k.title.toLowerCase())}…`:`Loading them so they play at once: ${ready} of ${live.length}.`}</p></div>`;return}
   $('#kitBody').innerHTML=sec('music','one at a time, crossfaded')+sec('ambience','loop together')+sec('events','strike at once')+
     `<p class="khelp">The cards play as at your Troubadour table, with its settings. Swipe a sound left to remove it. Hold it for another sound, its licence, its credit and its page.</p>`+
     (dropped.length?`<div class="kdropped">Removed: ${dropped.map(([s,j])=>`<button type="button" data-k="back" data-i="${j}" title="Bring it back">${esc(s.q)}</button>`).join('')}</div>`:'')+
     `<nav class="knav" aria-label="Other places along the wire"><button class="btn" type="button" data-k="go" data-kit="${prev.id}">${ICON.prev}<span><small>Previous place</small>${esc(prev.title)}</span></button><button class="btn" type="button" data-k="go" data-kit="${next.id}"><span><small>Next place</small>${esc(next.title)}</span>${ICON.next}</button></nav>`;
-  kit.slots.forEach(sl=>{if(!sl.drop&&sl.state==='ok')kSync(sl)});kBind();
+  kBind();
 }
 /* Kit audio. iPhones ignore the volume of a media element: each voice goes through a Web Audio gain, then the
    kit's master gain (the page volume). A library without CORS cannot enter Web Audio: that voice plays straight, and
@@ -2182,11 +2202,13 @@ function kAfter(v){if(!st.kit)return;const row=st.kit.slots.filter(s=>s.row==='m
 let kLoading=0;const kQueue=[];
 function kPump(){while(kLoading<3&&kQueue.length){const v=kQueue.shift();if(v.dead)continue;kLoading++;kFetch(v).finally(()=>{kLoading--;kPump()})}}
 async function kFetch(v){const sl=v.sl,it=v.it;
-  try{await ensure(it);const b=await getBlob(it);if(v.dead)return;v.attach(b);if(v.autoplay)kToggle(v)}
+  try{await ensure(it);const b=await getBlob(it);if(v.dead)return;v.attach(b);if(v.autoplay)kToggle(v);if(st.kit&&!st.kit.shown)renderKit()}
   catch(e){if(v.dead)return;v.set('error');v.why=e&&e.message;
     // A sound this page cannot fetch rolls on by itself to the next one, unless the troubadour chose it.
-    if(sl.kv===v&&!sl.userPick&&(sl.fails=(sl.fails||0)+1)<4&&pickList(sl).length>1){nextPick(sl);renderKit()}}
+    if(sl.kv===v&&!sl.userPick&&(sl.fails=(sl.fails||0)+1)<4&&pickList(sl).length>1)nextPick(sl);
+    renderKit()}
 }
+const kReady=sl=>sl.drop||sl.state==='none'||(sl.state==='ok'&&(!curOf(sl)||!KVoice||(sl.kv&&sl.kv.state!=='loading')));
 function kDrop(v){if(!v||v.dead)return;v.dead=true;v.rnd=false;v.next=0;const ms=v.active?TB.fade:0;if(v.active)v.end(ms);setTimeout(()=>{try{v.destroy()}catch(_){}},ms+300)}
 function kSync(sl){const it=curOf(sl);
   if(!KVoice||!it||sl.drop){if(sl.kv){kDrop(sl.kv);sl.kv=null}return}
@@ -2770,7 +2792,14 @@ function spearman(xs,ys){const n=xs.length;if(n<5)return null;
   const a=rk(xs),b=rk(ys),ma=a.reduce((x,y)=>x+y,0)/n,mb=b.reduce((x,y)=>x+y,0)/n;let c=0,va=0,vb=0;
   for(let i=0;i<n;i++){c+=(a[i]-ma)*(b[i]-mb);va+=(a[i]-ma)**2;vb+=(b[i]-mb)**2}return va&&vb?c/Math.sqrt(va*vb):null}
 const CAL_ROWS=['music','ambience','events'],KIND_ROW={mus:'music',amb:'ambience',sfx:'events',voi:'none'};
-const KIND_NAME={music:'music',ambience:'an ambiance',events:'an event',none:'unusable'},AUTO_NAME={mus:'music',amb:'an ambiance',sfx:'an event',voi:'a voice'};
+const KIND_NAME={music:'music',ambience:'an ambiance',events:'an event',none:'unusable','music+ambience':'music and ambiance','ambience+events':'ambiance and event','music+events':'music and event'},AUTO_NAME={mus:'music',amb:'an ambiance',sfx:'an event',voi:'a voice'};
+/* The kinds as a wheel (2 Dec.): the three kinds at the corners of a triangle, and between two of them, a sound that
+   is both (an ambient drone is music and ambiance, a sting is music and event, gulls now and then are ambiance and
+   event). Unusable, none of them, stands apart: the wheel's centre would mean all three at once. A mix counts half
+   for each of its kinds in training, and shows both tags. */
+const MIXES=['music+ambience','ambience+events','music+events'],rowsOf=k=>k.split('+');
+const WHEEL=[['music','Music',1,-90],['music+events','Music & event',7,-30],['events','Event',3,30],['ambience+events','Ambiance & event',6,90],['ambience','Ambiance',2,150],['music+ambience','Music & ambiance',5,210]];
+const KEY_KIND={'1':'music','2':'ambience','3':'events','4':'none','5':'music+ambience','6':'ambience+events','7':'music+events'};
 const TILE=[['music','Music','A'],['ambience','Ambiance','B'],['events','Event','C'],['none','Unusable','D']],TC={music:'var(--music)',ambience:'var(--amb)',events:'var(--evt)',none:'var(--muted)'};
 const calMarks=row=>Object.values(CAL).filter(c=>c.row===row&&c.fit!=null&&c.mark);
 const WHY={
@@ -2780,7 +2809,7 @@ const WHY={
   events:[['weak','Weak, not clear or punchy'],['many','Several sounds in one'],['tail','Too long, or a long tail'],['notwhat','Does not sound like what it is meant to be']],
   none:[['voice','Speech, a voice or a single word'],['silent','Silent or almost'],['broken','Broken or glitched file'],['jingle','A jingle, advert or sound logo'],['test','A test tone, beep or measurement'],['other','Something else that fits no kind']]};
 const RB_SVG={x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',up:'<svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',star:'<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>'};
-function calKinds(){const n=r=>Object.values(CAL).filter(c=>c.row===r&&c.mark!=null).length;
+function calKinds(){const n=r=>Object.values(CAL).filter(c=>c.mark!=null&&(c.rows||[c.row]).includes(r)).length;
   $('#rbCount').innerHTML=[...CAL_ROWS,'none'].map(r=>`<span title="${r==='none'?'Unusable':ROWS[r]}" style="--c:${TC[r]}"><i></i>${n(r)}</span>`).join('')}
 async function calStart(){
   calSt.pool=[];calSt.i=0;calSt.step='kind';calKinds();
@@ -2796,29 +2825,31 @@ async function calStart(){
   calSt.pool.slice(0,4).forEach(x=>queueAnalyse([x.it]));calShow(true);
 }
 const rbBars=uid=>{let h=0;for(const c of uid)h=(h*31+c.charCodeAt(0))>>>0;return Array.from({length:26},(_,i)=>{h=(h*1103515245+12345)>>>0;const v=.25+(h%1000)/1000*.75;return `<b style="--h:${(v*(.6+.4*Math.sin(i/26*Math.PI))).toFixed(2)};--d:${((h>>10)%100/100).toFixed(2)}"></b>`}).join('')};
-function rbCard(it,k){const heard=it.an&&it.an.state==='ok'?it.an:null,auto=heard?KIND_ROW[heard.type]:null,wait=k&&fitOf(it,k)==null;
-  return `<article class="rb-card in" id="rbCard"${k?` data-k="${k}"`:''}>
+function rbCard(it,k){const heard=it.an&&it.an.state==='ok'?it.an:null,auto=heard?KIND_ROW[heard.type]:null,wait=k&&fitOf(it,rowsOf(k)[0])==null;
+  return `<article class="rb-card in" id="rbCard"${k?` data-k="${rowsOf(k)[0]}"`:''}>
     <span class="rb-stamp r">EXCELLENT</span><span class="rb-stamp l">BAD</span><span class="rb-stamp u">OK</span>
-    ${k&&heard?`<div class="rb-verdict"><span class="${auto===k?'ok':'miss'}">${auto===k?'✓ The page heard it too':'✗ The page heard '+AUTO_NAME[heard.type]}</span></div>`:k&&wait?'<div class="rb-wait"><span class="ldr" style="width:14px;height:14px;border-width:2px"></span> The page is measuring it</div>':''}
+    ${k&&heard?`<div class="rb-verdict"><span class="${k&&rowsOf(k).includes(auto)?'ok':'miss'}">${k&&rowsOf(k).includes(auto)?'✓ The page heard it too':'✗ The page heard '+AUTO_NAME[heard.type]}</span></div>`:k&&wait?'<div class="rb-wait"><span class="ldr" style="width:14px;height:14px;border-width:2px"></span> The page is measuring it</div>':''}
     <div class="rb-art">${rbBars(it.uid||it.url)}</div>
     <button class="rb-play" type="button" id="rbPlay" aria-label="Play">${ICON.play}</button>
     <div class="rb-info"><h2>${esc(it.title||'Untitled')}</h2><p>${esc(it.creator||'Unknown author')}, ${esc(it.src||'')}</p>
-      <div class="rb-tags">${k?`<span class="rk">${k==='none'?'Unusable':ROWS[k]}</span>`:''}<span>${esc(licName(it))}</span>${it.dur?`<span>${fmt(it.dur)}</span>`:''}</div></div>
+      <div class="rb-tags">${k?rowsOf(k).map(r=>`<span class="rk" style="--ck:${TC[r]}">${r==='none'?'Unusable':ROWS[r]}</span>`).join(''):''}<span>${esc(licName(it))}</span>${it.dur?`<span>${fmt(it.dur)}</span>`:''}</div></div>
     <div class="rb-time"><i id="rbTime"></i></div></article>`}
 const licName=it=>normLic(it.lic)||'Licence on its page';
 function calShow(fresh){
-  const x=calSt.pool[calSt.i];$('#cal').className='rb'+(calSt.step==='mark'&&calSt.kind?' k-'+calSt.kind:'');
+  const x=calSt.pool[calSt.i];$('#cal').className='rb'+(calSt.step==='mark'&&calSt.kind?' k-'+rowsOf(calSt.kind)[0]:'');
   if(!x){$('#rbStage').innerHTML=`<div class="rb-start"><h2>Rate by ear</h2><p>${calSt.pool.length?'This pool is done. Start a new one for more sounds.':'Hear sounds from the kits’ searches. Say what each one is, then swipe it: right excellent, up OK, left bad. Your answers teach the page to listen.'}</p><button class="rb-go" type="button" id="calGo">${calSt.pool.length?'New pool':'Start'}</button></div>`;$('#rbPanel').innerHTML='';calResults();return}
   rbPick();calSt.pool.slice(calSt.i+1,calSt.i+9).forEach(y=>queueAnalyse([y.it]));
   const it=calSt.pool[calSt.i].it;
   // A sound the page cannot hear cannot be compared: it is passed over (this is not a skip of yours).
   if(it.an&&it.an.state==='err'){calSt.i++;calSt.step='kind';return calShow(true)}
   if(!it.an)queueAnalyse([it]);
-  const k=calSt.step==='mark'?calSt.kind:null,wait=k&&fitOf(it,k)==null;
+  const k=calSt.step==='mark'?calSt.kind:null,wait=k&&fitOf(it,rowsOf(k)[0])==null;
   const ghosts=calSt.pool.slice(calSt.i+1,calSt.i+3).map((_,j)=>`<div class="rb-card ghost g${j+1}"></div>`).reverse().join('');
   $('#rbStage').innerHTML=ghosts+rbCard(it,k);
   if(!fresh)$('#rbCard').classList.remove('in');
-  if(!k)$('#rbPanel').innerHTML=`<p class="rb-q">What is it?</p><div class="rb-tiles">${TILE.map(([id,t,l],j)=>`<button class="rb-tile" type="button" data-k="${id}"><kbd>${j+1}</kbd>${t}</button>`).join('')}</div>`;
+  if(!k)$('#rbPanel').innerHTML=`<p class="rb-q">What is it?</p><div class="rb-wheel${calSt.wheelC?' center':''}"><span class="rb-tri"></span>${WHEEL.map(([id,t,key,ang])=>{const rs=rowsOf(id),c=rs.map(r=>TC[r]);
+      return `<button class="rb-spot${rs.length>1?' mix':''}" type="button" data-k="${id}" style="--a:${ang}deg;--c1:${c[0]};--c2:${c[1]||c[0]}" aria-label="${t} (key ${key})"><i></i><span>${t}</span></button>`}).join('')}
+    <button class="rb-none" type="button" data-k="none" aria-label="Unusable, none of the three (key 4)"><i></i><span>Unusable</span></button></div>`;
   else $('#rbPanel').innerHTML=`<button class="rb-back" type="button" id="rbBack">‹ Not ${KIND_NAME[k]}? Change the kind</button><p class="rb-q">How good is it as ${KIND_NAME[k]}?</p>
     <div class="rb-acts"><button class="rb-act bad" type="button" data-m="1" aria-label="Bad"${wait?' disabled':''}>${RB_SVG.x}</button><button class="rb-act ok" type="button" data-m="2" aria-label="OK"${wait?' disabled':''}>${RB_SVG.up}</button><button class="rb-act best" type="button" data-m="3" aria-label="Excellent"${wait?' disabled':''}>${RB_SVG.star}</button></div>
     <div class="rb-actl"><span>Bad ←</span><span>OK ↑</span><span>→ Excellent</span></div>`;
@@ -2837,29 +2868,30 @@ function rbPoll(it,k){const a=it.an&&it.an.state==='ok'?it.an:null;
   const p=a&&a.p?{music:a.p[0],none:a.p[1],ambience:a.p[2],events:a.p[3]}:a?{[KIND_ROW[a.type]]:1}:null;
   if(!p)return '<p class="note" style="text-align:center;margin:0">The page is still listening to it.</p>';
   const top=Object.entries(p).sort((x,y)=>y[1]-x[1])[0][0];
-  return `<p class="rb-q" style="font-size:16px">${top===k?'The page heard the same':'The page heard something else'}</p><div class="rb-poll">${TILE.map(([id,t])=>`<div class="${id===top?'lead':''}${id===k?' you':''}" style="--tc:${TC[id]}"><i data-w="${Math.round((p[id]||0)*100)}"></i><span>${t}</span><em>${Math.round((p[id]||0)*100)} %</em></div>`).join('')}</div>`}
+  return `<p class="rb-q" style="font-size:16px">${rowsOf(k).includes(top)?'The page heard the same':'The page heard something else'}</p><div class="rb-poll">${TILE.map(([id,t])=>`<div class="${id===top?'lead':''}${rowsOf(k).includes(id)?' you':''}" style="--tc:${TC[id]}"><i data-w="${Math.round((p[id]||0)*100)}"></i><span>${t}</span><em>${Math.round((p[id]||0)*100)} %</em></div>`).join('')}</div>`}
 function calKind(k){const x=calSt.pool[calSt.i];if(!x||calSt.step!=='kind'||calSt.busy)return;calSt.busy=true;calSt.kind=k;
-  const tiles=$('#rbPanel .rb-tiles');tiles&&tiles.classList.add('done');$(`#rbPanel .rb-tile[data-k="${k}"]`)?.classList.add('pick');
+  const w=$('#rbPanel .rb-wheel');w&&w.classList.add('done');$(`#rbPanel [data-k="${k}"]`)?.classList.add('pick');
   setTimeout(()=>{$('#rbPanel').innerHTML=rbPoll(x.it,k);requestAnimationFrame(()=>$$('#rbPanel .rb-poll i').forEach(i=>i.style.width=i.dataset.w+'%'))},350);
   setTimeout(()=>{calSt.busy=false;if(calSt.pool[calSt.i]!==x)return;if(k==='none')return calWhy();calSt.step='mark';calShow()},1900);
 }
 function calMark(m){
   const x=calSt.pool[calSt.i];if(!x||calSt.step!=='mark')return false;
-  if(fitOf(x.it,calSt.kind)==null)return false;
+  if(fitOf(x.it,rowsOf(calSt.kind)[0])==null)return false;
   navigator.vibrate&&navigator.vibrate(12);
   if(m===1)return calWhy(),true;
   calSave(m,[]);return true;
 }
 function calSave(m,why){
   const x=calSt.pool[calSt.i],it=x.it,k=calSt.kind,a=it.an&&it.an.state==='ok'?it.an:null,q=a&&a.q;
-  CAL[it.url]={row:k,mark:k==='none'?0:m,why,auto:a?a.type:'',autoRow:a?KIND_ROW[a.type]:'',agree:a?KIND_ROW[a.type]===k:null,p:a&&a.p||null,pick:calSt.mode||'',pc:a&&a.pc||null,pe:a&&a.pe!=null?a.pe:null,kw:a?a.kw:null,whole:a&&a.W||null,pv:a&&a.pv!=null?a.pv:null,
+  const rs=rowsOf(k),k1=rs.length>1?null:k;
+  CAL[it.url]={row:k,rows:rs,mix:rs.length>1,mark:k==='none'?0:m,why,auto:a?a.type:'',autoRow:a?KIND_ROW[a.type]:'',agree:a?rs.includes(KIND_ROW[a.type]):null,p:a&&a.p||null,pick:calSt.mode||'',pc:a&&a.pc||null,pe:a&&a.pe!=null?a.pe:null,kw:a?a.kw:null,whole:a&&a.W||null,pv:a&&a.pv!=null?a.pv:null,
     asked:x.row,title:it.title,src:it.src,q:x.q,dur:it.dur,type:it.type||'',heard:a?a.type:'',
-    fit:q&&k!=='none'?q.fit[k]:null,health:q&&k!=='none'?(k==='ambience'?q.healthAmb:q.health):null,
-    kpi:q&&k!=='none'?{...q.H,...(k==='music'?q.M:k==='ambience'?q.A:q.E)}:null,facts:q?q.facts:null,capped:!!(q&&q.gateFail),F:a?a.F:null,at:Date.now()};
+    fit:q&&k1&&k1!=='none'?q.fit[k1]:null,fits:q&&k!=='none'?Object.fromEntries(rs.map(r=>[r,q.fit[r]])):null,health:q&&k1&&k1!=='none'?(k1==='ambience'?q.healthAmb:q.health):null,
+    kpi:q&&k1&&k1!=='none'?{...q.H,...(k1==='music'?q.M:k1==='ambience'?q.A:q.E)}:null,facts:q?q.facts:null,capped:!!(q&&q.gateFail),F:a?a.F:null,at:Date.now()};
   store.set('calib',CAL);audio.pause();calSt.i++;calSt.step='kind';calSt.kind=null;calShow(true);
 }
 // The card leaves the way it was sent, then the next one comes up from the stack.
-function rbFly(m){const c=$('#rbCard');if(!c||calSt.step!=='mark'||fitOf(calSt.pool[calSt.i].it,calSt.kind)==null)return;
+function rbFly(m){const c=$('#rbCard');if(!c||calSt.step!=='mark'||fitOf(calSt.pool[calSt.i].it,rowsOf(calSt.kind)[0])==null)return;
   const b=$(`#rbPanel .rb-act[data-m="${m}"]`);b&&b.classList.add('hit');
   c.style.transform=m===3?'translate(130%,-4%) rotate(18deg)':m===1?'translate(-130%,-4%) rotate(-18deg)':'translate(0,-130%)';c.style.opacity=0;
   const st_=c.querySelector(m===3?'.rb-stamp.r':m===1?'.rb-stamp.l':'.rb-stamp.u');if(st_)st_.style.opacity=1;
@@ -2869,7 +2901,7 @@ function rbFly(m){const c=$('#rbCard');if(!c||calSt.step!=='mark'||fitOf(calSt.p
 function calBack(){if(!$('#calWhy').hidden){$('#calWhy').hidden=true;if(calSt.kind!=='none'){calSt.step='mark';return calShow()}}
   if(calSt.step!=='mark'&&calSt.kind!=='none')return;calSt.step='kind';calSt.kind=null;calShow()}
 function calWhy(){
-  const k=calSt.kind,list=[...WHY[k],...(k==='none'?[]:WHY.common)];
+  const k=calSt.kind,list=[...new Map([...rowsOf(k).flatMap(r=>WHY[r]),...(k==='none'?[]:WHY.common)].map(x=>[x[0],x])).values()];
   $('#calWhyT').textContent=k==='none'?'Why is it unusable?':`What was wrong with it as ${KIND_NAME[k]}?`;
   $('#calWhyL').innerHTML=list.map(([id,t],j)=>`<button type="button" aria-pressed="false" data-w="${id}"><kbd>${String.fromCharCode(65+j)}</kbd>${esc(t)}</button>`).join('');
   $('#calWhyOk').disabled=true;$('#calWhy').hidden=false;
@@ -2902,7 +2934,7 @@ function calResults(){
   const cmp=all.filter(c=>c.agree!=null),ok=cmp.filter(c=>c.agree).length,pc=v=>Math.round(v*100);
   const bars=(list,goal)=>`<div class="rb-bars">${list.map(([t,v,label,c])=>`<div><span>${esc(t)}</span><em>${label}</em><i class="${goal?'goal':''}" style="--v:${Math.max(0,Math.min(100,v))};--tc:${c||'var(--gold)'}"></i></div>`).join('')}</div>`;
   let html=`<div class="rb-big"><div class="rb-ring" style="--v:${cmp.length?pc(ok/cmp.length):0}"><b>${cmp.length?pc(ok/cmp.length)+'%':'–'}</b></div><div><p class="rb-h">The page heard the kind you gave</p><p style="margin:4px 0 0">${ok} of ${cmp.length} sounds, ${all.length} answered in all.</p></div></div>`;
-  html+=`<p class="rb-h">By kind you gave</p>`+bars(TILE.map(([id,t])=>{const l=cmp.filter(c=>c.row===id);return [t,l.length?pc(l.filter(c=>c.agree).length/l.length):0,l.length?`${pc(l.filter(c=>c.agree).length/l.length)} % of ${l.length}`:'–',TC[id]]}));
+  html+=`<p class="rb-h">By kind you gave</p>`+bars([...TILE,...MIXES.map(m=>[m,KIND_NAME[m][0].toUpperCase()+KIND_NAME[m].slice(1)])].filter(([id])=>!MIXES.includes(id)||cmp.some(c=>c.row===id)).map(([id,t])=>{const l=cmp.filter(c=>c.row===id);return [t,l.length?pc(l.filter(c=>c.agree).length/l.length):0,l.length?`${pc(l.filter(c=>c.agree).length/l.length)} % of ${l.length}`:'–',TC[id]]}));
   const conf={};cmp.filter(c=>!c.agree).forEach(c=>{const k=`${KIND_NAME[c.row]} heard as ${AUTO_NAME[c.auto]||c.auto}`;conf[k]=(conf[k]||0)+1});
   const ce=Object.entries(conf).sort((a,b)=>b[1]-a[1]),cm=ce.length?ce[0][1]:1;
   if(ce.length)html+=`<p class="rb-h">Heard wrong</p>`+bars(ce.map(([k,n])=>[k[0].toUpperCase()+k.slice(1),n/cm*100,String(n),'var(--danger)']));
@@ -2941,7 +2973,7 @@ document.addEventListener('keydown',e=>{if($('#cal').hidden||(e.target.closest&&
   if(!$('#calWhy').hidden){const b=$$('#calWhyL [data-w]')[e.key.toUpperCase().charCodeAt(0)-65];if(e.key.length===1&&b){e.preventDefault();b.click()}else if(e.key==='Enter'&&!$('#calWhyOk').disabled){e.preventDefault();$('#calWhyOk').click()}return}
   if(!$('#rbStats').hidden||!calSt.pool[calSt.i])return;
   if(e.key===' '){e.preventDefault();e.stopImmediatePropagation();play(calSt.pool[calSt.i].it);return}
-  const k=calSt.step==='kind'?{'1':'music','2':'ambience','3':'events','4':'none'}[e.key]:null,m=calSt.step==='mark'?{ArrowRight:3,ArrowUp:2,ArrowLeft:1}[e.key]:null;
+  const k=calSt.step==='kind'?KEY_KIND[e.key]:null,m=calSt.step==='mark'?{ArrowRight:3,ArrowUp:2,ArrowLeft:1}[e.key]:null;
   if(k){e.preventDefault();e.stopImmediatePropagation();calKind(k)}else if(m){e.preventDefault();e.stopImmediatePropagation();rbFly(m)}},true);
 // While rating, a sound heard late updates the card (the poll, and the marks open).
 function calHeard(it){const x=calSt.pool[calSt.i];if($('#cal').hidden||!x||x.it!==it||!$('#calWhy').hidden||calSt.busy)return;
