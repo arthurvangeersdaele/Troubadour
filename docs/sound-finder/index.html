@@ -348,6 +348,17 @@ em.ext{font-style:italic}
   100%{clip-path:polygon(0 0,var(--split) 0,var(--split) 100%,calc(var(--split) + 8px) 100%,calc(var(--split) + 8px) 0,100% 0,100% 100%,0 100%);opacity:0}}
 @keyframes kborn{0%,35%{opacity:0;transform:scale(.98)}100%{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.kload-bar i::before,.kload-bar i::after{animation:none}.kdeck.morph .kload-bar,.kdeck.morph .kactions .btn{animation:none}}
+.kman{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:4;filter:drop-shadow(0 0 3px var(--gold-glow));transition:opacity .3s}
+.kman line,.kman path{stroke:var(--gold-hot);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;fill:none}.kman circle{fill:var(--gold-hot)}
+.kman .spark{stroke:var(--gold-hot);stroke-width:2}
+.kload-bar.kmanon span:not(.in){padding-left:46px}
+/* The landing of the little gold man: the button flashes gold, a light sweeps it; then it keeps a gold edge while he waits. */
+.kprep [data-hide]{position:relative;overflow:hidden}
+.kprep [data-hide].man{border-color:color-mix(in srgb,var(--gold) 60%,var(--line))}
+.kprep [data-hide].hero{animation:khero .9s ease-out}
+.kprep [data-hide].hero::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--gold-hot) 70%,transparent) 50%,transparent 70%);transform:translateX(-100%);animation:kheroshine .7s ease-out forwards}
+@keyframes khero{0%{box-shadow:0 0 0 0 var(--gold-glow);border-color:var(--gold-hot);background:color-mix(in srgb,var(--gold) 35%,var(--card))}40%{box-shadow:0 0 26px 8px var(--gold-glow);border-color:var(--gold-hot)}100%{box-shadow:0 0 0 0 transparent}}
+@keyframes kheroshine{to{transform:translateX(100%)}}
 .kleave{padding:8px 20px 14px;text-align:center}.kleave button{border:0;background:none;color:var(--muted);font:500 13px var(--font-ui);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:36px}
 /* The open kit's button, left of the pack: a small gold orb of the nebula with the place's glyph. Closing the kit,
    the orb takes it in (absorb), then a ring fills around it as the kit loads; ready, it flashes. */
@@ -837,6 +848,7 @@ body.page-libs .cartpop.warn{display:grid}
   <div class="kdone" id="kitDone" hidden></div>
   <div class="kscroll" id="kitBody"></div>
   <div class="kleave"><button type="button" id="kitLeave">Leave this place</button></div>
+  <svg class="kman" id="kitMan" aria-hidden="true"></svg>
 </aside>
 <div id="player" aria-label="Player">
   <div class="pctl">
@@ -2081,6 +2093,67 @@ function kLoadPaint(){const kit=st.kit;if(!kit||kit.shown)return;const live=kit.
   // The time left rides with the cursor: inside the loaded part once it fits there, just ahead of it before.
   e.classList.toggle('in',lb.clientWidth*p>e.offsetWidth+8);kBtnPaint()}
 setInterval(()=>{if(st.kit&&!st.kit.shown)kLoadPaint()},500);
+/* ---------- The little gold man of the loading bar ----------
+   For the first five seconds he pulls the progress cursor along; then he leaps onto "Tell me when it is ready",
+   lands like a hero (the button flashes gold), kneels and waits. A stick figure: angles in degrees, 0 = straight
+   down, 90 = forward to the right; he is drawn facing left and mirrored when he faces right. */
+const KM_L={T:12,H:4.3,UA:7,LA:7,TH:8.5,SH:8.5},KM_S=.85;
+const KMP={
+  pullA:{t:28,n:-10,a1:[-80,-88],a2:[-72,-84],l1:[-35,-22],l2:[18,-4]},
+  pullB:{t:36,n:-16,a1:[-76,-84],a2:[-68,-80],l1:[-42,-30],l2:[10,-12]},
+  crouch:{t:-22,n:4,a1:[60,30],a2:[50,20],l1:[-78,22],l2:[-62,32]},
+  air:{t:-6,n:6,a1:[-150,-170],a2:[150,165],l1:[-42,8],l2:[35,85]},
+  land:{t:-42,n:16,a1:[-12,-4],a2:[112,140],l1:[-86,-4],l2:[38,96],hands:1},
+  bow:{t:-62,n:12,a1:[-22,-6],a2:[-16,0],l1:[-92,94],l2:[-94,96],hands:1},
+  kneel:{t:0,n:4,a1:[-10,-60],a2:[-4,-54],l1:[-88,96],l2:[-92,98]}};
+const kmMix=(a,b,f)=>{const m=(x,y)=>x+(y-x)*f,o={t:m(a.t,b.t),n:m(a.n,b.n),hands:f<.5?a.hands:b.hands};
+  for(const k of ['a1','a2','l1','l2'])o[k]=[m(a[k][0],b[k][0]),m(a[k][1],b[k][1])];return o};
+const kmEase=f=>f<.5?2*f*f:1-2*(1-f)*(1-f),kmClamp=f=>Math.max(0,Math.min(1,f));
+function kmBones(P){const r=d=>d*Math.PI/180,L=KM_L,seg=(p,a,l)=>[p[0]+Math.sin(r(a))*l,p[1]+Math.cos(r(a))*l];
+  const hip=[0,0],neck=[Math.sin(r(P.t))*L.T,-Math.cos(r(P.t))*L.T],hd=[neck[0]+Math.sin(r(P.t+P.n))*(L.H+1.6),neck[1]-Math.cos(r(P.t+P.n))*(L.H+1.6)];
+  const e1=seg(neck,P.a1[0],L.UA),h1=seg(e1,P.a1[1],L.LA),e2=seg(neck,P.a2[0],L.UA),h2=seg(e2,P.a2[1],L.LA);
+  const k1=seg(hip,P.l1[0],L.TH),f1=seg(k1,P.l1[1],L.SH),k2=seg(hip,P.l2[0],L.TH),f2=seg(k2,P.l2[1],L.SH);
+  const low=Math.max(f1[1],f2[1],k1[1],k2[1],P.hands?Math.max(h1[1],h2[1]):-99)+1.6;
+  return {hip,neck,hd,e1,h1,e2,h2,k1,f1,k2,f2,low}}
+function kmDraw(svg,P,x,y,face,extra=''){const B=kmBones(P),f=n=>n.toFixed(1),ln=(a,b,c)=>`<path d="M${f(a[0])} ${f(a[1])}L${f(b[0])} ${f(b[1])}${c?`L${f(c[0])} ${f(c[1])}`:''}"/>`;
+  // x, y: where he touches the ground (or would, in the air)
+  svg.innerHTML=`<g transform="translate(${f(x)} ${f(y)}) scale(${face*KM_S} ${KM_S}) translate(0 ${f(-B.low)})">${ln(B.hip,B.neck)}<circle cx="${f(B.hd[0])}" cy="${f(B.hd[1])}" r="${KM_L.H}"/>${ln(B.neck,B.e1,B.h1)}${ln(B.neck,B.e2,B.h2)}${ln(B.hip,B.k1,B.f1)}${ln(B.hip,B.k2,B.f2)}</g>${extra}`;
+  return B}
+let kmRaf=0;
+function kmStart(kit){cancelAnimationFrame(kmRaf);const svg=$('#kitMan');svg.innerHTML='';svg.style.opacity=1;
+  if(!kitOpen()||kit.shown)return;
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,t0=performance.now(),PULL=Math.max(1500,5000-(Date.now()-kit.t0));
+  let J=0,from=null,to=null,face=1,landed=false,sparks=null;
+  // Already landed once for this kit: he is found kneeling on the button.
+  if(kit.manDone){J=t0-2400;landed=true}
+  const rel=el=>{const d=$('#kit').getBoundingClientRect(),r=el.getBoundingClientRect();return {l:r.left-d.left,r:r.right-d.left,t:r.top-d.top,b:r.bottom-d.top,w:r.width,h:r.height}};
+  const target=()=>{const b=$('#kitBody .kprep [data-hide]');if(!b)return null;const R=rel(b),body=rel($('#kitBody'));return {x:R.l+R.w/2+8,y:R.t,vis:R.t>body.t-4&&R.b<body.b+4,el:b}};
+  const end=()=>{cancelAnimationFrame(kmRaf);$('#kitLBar').classList.remove('kmanon');svg.style.opacity=0;setTimeout(()=>{if(svg.style.opacity==='0')svg.innerHTML=''},320);const b=$('#kitBody .kprep [data-hide]');b&&b.classList.remove('man','hero')};
+  const frame=now=>{
+    if(st.kit!==kit||kit.shown){end();return}
+    const t=now-t0;
+    if(!J&&t<PULL&&!reduce){
+      // pulling: hands on the cursor, standing inside the bar
+      const bar=$('#kitLBar'),B=rel(bar),p=(parseFloat(bar.style.getPropertyValue('--p'))||0)/100,cx=B.l+B.w*p;
+      bar.classList.add('kmanon');const f=(Math.sin(t/260)+1)/2,P=kmMix(KMP.pullA,KMP.pullB,f),Bn=kmBones(P);
+      const hx=(Bn.h1[0]+Bn.h2[0])/2*KM_S;from={x:Math.max(B.l+16,cx-hx+1),y:B.b-5};kmDraw(svg,P,from.x,from.y,1)}
+    else if(!J){J=now;to=target();if(!to||reduce){J=now-2400}if(to)face=to.x>from?.x?-1:1}
+    if(J){const j=now-J,tg=target()||to;if(!tg){kmRaf=requestAnimationFrame(frame);return}
+      if(!from)from={x:tg.x,y:tg.y};
+      let P,x,y,extra='';
+      if(j<260){P=kmMix(KMP.pullA,KMP.crouch,kmEase(kmClamp(j/200)));x=from.x;y=from.y}
+      else if(j<1000){$('#kitLBar').classList.remove('kmanon');const s=kmClamp((j-260)/740),e=s;x=from.x+(tg.x-from.x)*kmEase(s);const hgt=50+Math.abs(tg.y-from.y)*.25;y=from.y+(tg.y-from.y)*e-hgt*4*s*(1-s);
+        P=s<.15?kmMix(KMP.crouch,KMP.air,s/.15):s>.82?kmMix(KMP.air,KMP.land,(s-.82)/.18):KMP.air}
+      else{x=tg.x;y=tg.y;
+        if(!landed){landed=true;kit.manDone=true;sparks=performance.now();const b=tg.el;b.classList.add('man');b.classList.remove('hero');void b.offsetWidth;b.classList.add('hero');navigator.vibrate&&navigator.vibrate(18)}
+        const k=j-1000;P=k<600?KMP.land:k<900?kmMix(KMP.land,KMP.bow,kmEase((k-600)/300)):k<1300?kmMix(KMP.bow,KMP.kneel,kmEase((k-900)/400)):
+          {...KMP.kneel,t:KMP.kneel.t+Math.sin(k/700)*2.5,n:KMP.kneel.n+Math.sin(k/700-.8)*3};
+        if(!tg.el.classList.contains('man'))tg.el.classList.add('man')}
+      if(sparks){const q=(performance.now()-sparks)/450;if(q<1){const o=1-q;extra=[[-1,20],[-1,45],[-1,70],[1,20],[1,45],[1,70]].map(([sd,a])=>{const r=a*Math.PI/180,d0=8+q*14,d1=d0+7*o,X=v=>(x+sd*Math.cos(r)*v).toFixed(1),Y=v=>(y-Math.sin(r)*v*.8).toFixed(1);return `<line class="spark" opacity="${o.toFixed(2)}" x1="${X(d0)}" y1="${Y(d0)}" x2="${X(d1)}" y2="${Y(d1)}"/>`}).join('')}}
+      kmDraw(svg,P,x,y,face,extra);svg.style.opacity=tg.vis===false?0:1}
+    kmRaf=requestAnimationFrame(frame)};
+  kmRaf=requestAnimationFrame(frame);
+}
 function kitHeard(it){
   const kit=st.kit;if(!kit||!it.an||it.an.state==='run')return;let ch=false;
   kit.slots.forEach((sl,i)=>{
@@ -2162,7 +2235,7 @@ async function openKit(id,fromHash){
   const kit={k,added:0,slots:k.slots.map(([row,q])=>newSlot(row,q))};
   kit.t0=Date.now();$('#kitDeck').classList.add('loading');$('#kitDeck').classList.remove('morph');delete $('#kitDeck').dataset.fin;st.kit=kit;kitStat('opened');kitStat('slots',kit.slots.length);$('#kitDone').hidden=true;$('#kitBody').scrollTop=0;
   $('#kitOrb').innerHTML=sv(G[k.id],'i');
-  renderKit();showKit();$('#kitBtn').hidden=false;kBtnPlace();
+  renderKit();showKit();$('#kitBtn').hidden=false;kBtnPlace();kmStart(kit);
   if(!fromHash)try{history.replaceState(null,'','#kit-'+id)}catch(e){}
   await Promise.all(kit.slots.map(sl=>fillSlot(kit,sl)));
 }
@@ -2216,7 +2289,7 @@ function renderKit(){
     return `<div class="ksec"><span class="z ${row}">${ROWS[row]}</span><span class="khint">${hint}</span><button class="ico sm kmore" type="button" data-k="more" data-row="${row}"${w?` aria-label="Add a suggestion: ${esc(w)}" title="Add “${esc(w)}”"`:' disabled aria-label="No more suggestions" title="No more suggestions"'}>${ICON.add}</button></div><div class="kcards">${inner}</div>`};
   const dropped=kit.slots.map((s,i)=>[s,i]).filter(([s])=>s.drop);
   const i=KITS.indexOf(k),prev=KITS[(i-1+KITS.length)%KITS.length],next=KITS[(i+1)%KITS.length];
-  if(!kit.shown){$('#kitBody').innerHTML=`<div class="kprep"><button class="btn" type="button" data-hide>Tell me when it is ready</button><p>The kit opens once every sound is loaded, so that each one plays at once.</p></div>`;kBtnPaint();return}
+  if(!kit.shown){if(!$('#kitBody .kprep'))$('#kitBody').innerHTML=`<div class="kprep"><button class="btn" type="button" data-hide>Tell me when it is ready</button><p>The kit opens once every sound is loaded, so that each one plays at once.</p></div>`;kBtnPaint();return}
   $('#kitBody').innerHTML=sec('music','one at a time, crossfaded')+sec('ambience','loop together')+sec('events','strike at once')+
     `<p class="khelp">The cards play as at your Troubadour table, with its settings. Swipe a sound left to remove it. Hold it for another sound, its licence, its credit and its page.</p>`+
     (dropped.length?`<div class="kdropped">Removed: ${dropped.map(([s,j])=>`<button type="button" data-k="back" data-i="${j}" title="Bring it back">${esc(s.q)}</button>`).join('')}</div>`:'')+
@@ -2408,7 +2481,7 @@ $('#kitBody').addEventListener('click',e=>{if(e.target.closest('[data-hide]')){h
   // A click on a kit card opens the same menu as a right click, unless it lands on one of its controls.
   const c=e.target.closest('#kitBody .sw');if(!c||e.target.closest('button,input,select,a,label,[data-k],.lvl')||kDown.moved)return;
   const t=ctxTarget(c);if(t)openCtx(t,e.clientX,e.clientY)});
-$('#kitBtn').addEventListener('click',()=>{if(st.kit){showKit();renderKit()}});
+$('#kitBtn').addEventListener('click',()=>{if(st.kit){showKit();renderKit();if(!st.kit.shown)setTimeout(()=>kmStart(st.kit),320)}});
 function kitReadyNow(kit){kit.flash=!kitOpen();kBtnPaint();if(kit.flash)kBub(true)}
 function kBub(on){const u=$('#kitBub'),b=$('#kitBtn');clearTimeout(kBub.t);
   if(!on){if(!u.hidden){u.classList.add('out');kBub.t=setTimeout(()=>{u.hidden=true;u.classList.remove('out')},300)}return}
