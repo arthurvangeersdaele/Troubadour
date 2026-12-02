@@ -442,6 +442,7 @@ body.cart-open .kitbtn{visibility:hidden}
 #kitBody .c .ch small,#kitBody .c.vm-hidden .ctrl small{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 #kitBody .c.vm-hidden .ctrl small{flex:1;text-align:right}
 #kitBody .c small.warn{color:var(--evt);font-weight:600}
+#kitBody .c .roll{width:30px;height:24px;padding:0;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--text);cursor:pointer;display:grid;place-items:center;flex:none}#kitBody .c .roll .i{width:16px;height:16px}#kitBody .c .roll:hover:not(:disabled){border-color:var(--z)}#kitBody .c .roll:disabled{opacity:.35;cursor:default}
 #kitBody .c .loop{min-width:34px;height:24px;padding:0 7px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--text);font-size:12px;font-weight:600;cursor:pointer;display:grid;place-items:center}
 #kitBody .c .loop.inf{color:var(--blue,#5aa9ff);border-color:color-mix(in srgb,var(--blue,#5aa9ff) 50%,var(--line))}
 #kitBody .c .loop.rnd{color:var(--evt);border-color:color-mix(in srgb,var(--evt) 55%,var(--line))}
@@ -1955,7 +1956,7 @@ function card(it,ctx){
     </div>`;
   }
   const kitBtns=ctx&&ctx.kit?`<button class="ico" data-a="swap" aria-label="Another sound" title="Another sound">${ICON.swap}</button><button class="ico" data-a="drop" aria-label="Leave this slot out" title="Leave this slot out">${ICON.close}</button>`:'';
-  const z=zone||ZONE_OF[ty]||'';
+  const hk=ok2&&a.p?['mus','voi','amb','sfx'][a.p.indexOf(Math.max(...a.p))]:h,z=zone||ZONE_OF[hk||ty]||'';
   return `<article class="card${on?' on':''}${z?' z-'+z:''}" data-u="${esc(it.uid)}"${ctx&&ctx.kit?` data-slot="${ctx.slot}"`:''}>
     <div class="ch"><b title="${esc(it.title)}">${esc(it.title)}</b>${f&&f.loop&&f.row!=='soundbox'&&f.row!=='off'?loopBadge(f.loop):''}<small class="t">${cardTime(it,on)}</small></div>
     <p class="sub">${it.creator?esc(it.creator):'Unknown author'}, ${esc(it.src)}${it.via&&it.via.toLowerCase()!==String(it.src).toLowerCase()?' via '+esc(it.via):''}</p>
@@ -1979,10 +1980,11 @@ function refresh(it){
 let rT=0;function scheduleRender(){clearTimeout(rT);rT=setTimeout(render,120)}
 /* Listening first: the best matches are heard first (6 at a time, the first 800 kB, 12 s at most each) and show as
    they are heard, so results arrive one by one from the top. "Show them all now" skips the wait for this search. */
+const listenCand=()=>st.items.filter(it=>visLic(it)&&!oneWord(it)&&!($('#nv').checked&&hasVoice(it))&&passQuick(it));
 function paintListen(){
   const box=$('#lprog');
   if(!listening()||!st.q||st.showAll){box.hidden=true;return}
-  const cand=sorted(st.items.filter(it=>visLic(it)&&!($('#nv').checked&&hasVoice(it))&&passQuick(it)));
+  const cand=sorted(listenCand());
   const rank=new Map(cand.map((it,i)=>[it,i]));
   queueAnalyse(cand.filter(it=>!it.an));
   anQueue.sort((a,b)=>(rank.has(a)?rank.get(a):1e9)-(rank.has(b)?rank.get(b):1e9));
@@ -1994,7 +1996,15 @@ function paintListen(){
   box.querySelector('.txt small').textContent=done?`${done} of ${cand.length} heard, the best matches first`:`${cand.length} sounds found, the best matches first`;
 }
 function render(){
-  const vis=sorted(st.items.filter(visible));st.list=vis;
+  let vis=sorted(st.items.filter(visible));
+  /* While listening sorts the sounds, nothing shows until every candidate is heard (or 15 s have passed): then the
+     list appears sorted, and keeps its order; a sound heard later joins at the end instead of shuffling the list. */
+  if(waitHeard()&&st.q){const pend=listenCand().some(it=>!heardYet(it));
+    if(!st.shownOnce&&pend&&!st.release){const list=$('#list');if(!list.querySelector('.skel.listen'))list.innerHTML='<div class="skel listen"></div><div class="skel listen"></div><div class="skel listen"></div>';$('#anaAll').hidden=true;paintListen();return}
+    const key=$('#sort').value;if(st.orderKey!==key){st.order=[];st.orderKey=key}
+    if(st.shownOnce&&st.order.length){const pos=new Map(st.order.map((u,i)=>[u,i]));vis=[...vis.filter(i=>pos.has(i.uid)).sort((a,b)=>pos.get(a.uid)-pos.get(b.uid)),...vis.filter(i=>!pos.has(i.uid))]}
+    if(vis.length)st.shownOnce=true;st.order=vis.map(i=>i.uid)}
+  st.list=vis;
   $('#anaAll').hidden=!vis.length||listening();
   const list=$('#list');
   if(!vis.length&&waitHeard()&&st.q&&st.items.some(it=>visLic(it)&&!heardYet(it))){if(!list.querySelector('.skel.listen'))list.innerHTML='<div class="skel listen"></div><div class="skel listen"></div><div class="skel listen"></div>';paintListen();return}
@@ -2026,7 +2036,7 @@ function mergeInto(arr,seen,items,srcKey){
 }
 async function run(reset){
   const id=++st.run;
-  if(reset){st.page=1;st.items=[];st.seen.clear();st.more={};st.stat={};st.err={}}else st.page++;
+  if(reset){st.page=1;st.items=[];st.seen.clear();st.more={};st.stat={};st.err={};st.shownOnce=false;st.order=[];st.release=false;clearTimeout(st.relT);st.relT=setTimeout(()=>{if(id===st.run){st.release=true;render()}},15000)}else st.page++;
   const active=Object.keys(SRC).filter(k=>$('#src-'+k)?.checked&&usable(k)&&(reset||st.more[k]));
   if(!active.length){toast('Tick at least one library.');return}
   active.forEach(k=>st.stat[k]='searching…');setView('res');renderStatus();
@@ -2406,7 +2416,7 @@ const kRandom=()=>5000+Math.floor(Math.random()*20001);
 const kNextLoop=(l,z)=>z==='music'?(l===2?4:l===4?0:(l+1)%3):(l+1)%4;
 function kCard(sl,i,cur){const mode=TB.vol[sl.row]||'simple',v=sl.kv;
   return `<div class="c sw vm-${mode}" data-i="${i}" style="--z:${KZ[sl.row].color}">
-    <div class="ch"><b class="nm" title="${esc(cur.title)}"><span>${esc(cur.title)}</span></b>${mode!=='hidden'?'<small class="rem"></small>':''}<button class="loop" type="button" data-k="loop" title="${sl.row==='music'?'Loop: once, twice, forever, play after':'Loop: once, twice, forever, random'}"></button></div>
+    <div class="ch"><b class="nm" title="${esc(cur.title)}"><span>${esc(cur.title)}</span></b>${mode!=='hidden'?'<small class="rem"></small>':''}<button class="roll" type="button" data-k="next" aria-label="Roll another sound for ${esc(sl.q)}" title="${pickList(sl).length>1?'Roll another':'No other sound found'}"${pickList(sl).length>1?'':' disabled'}>${ICON.dice}</button><button class="loop" type="button" data-k="loop" title="${sl.row==='music'?'Loop: once, twice, forever, play after':'Loop: once, twice, forever, random'}"></button></div>
     <div class="track"><div class="fill"></div></div>
     <div class="ctrl"><button class="pb play" type="button" data-k="tplay"></button><button class="pb end" type="button" data-k="tend" aria-label="Fade out ${esc(cur.title)}" title="Fade out">${ICON.stop}</button>${
       mode==='full'?`<input type="range" min="0" max="1" step="0.01" value="${v?v.vol:sl.vol}" data-k="tvol" aria-label="${esc(cur.title)} volume">`:
