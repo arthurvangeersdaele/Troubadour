@@ -559,10 +559,10 @@ body.page-libs .cartpop.warn{display:grid}
 .rb-q{margin:0;text-align:center;font:800 20px/1.2 var(--font-ui)}
 .rb-kring{position:relative;width:min(270px,70vw,34vh);aspect-ratio:1;margin:0 auto 4px;touch-action:none;user-select:none;-webkit-user-select:none}
 .rb-donut{position:absolute;inset:0;border-radius:50%;cursor:crosshair;background:conic-gradient(var(--music) 0deg 10deg,var(--evt) 110deg 130deg,var(--amb) 230deg 250deg,var(--music) 350deg 360deg);
-  -webkit-mask:radial-gradient(circle,transparent 0 44%,#000 calc(44% + 1px));mask:radial-gradient(circle,transparent 0 44%,#000 calc(44% + 1px));box-shadow:0 10px 30px var(--shadow)}
+  -webkit-mask:radial-gradient(circle closest-side,transparent 0 40%,#000 calc(40% + 1px));mask:radial-gradient(circle closest-side,transparent 0 40%,#000 calc(40% + 1px));box-shadow:0 10px 30px var(--shadow)}
 /* The kinds' names follow the ring, in its band, upright all round (the top one above its arc, the bottom ones below). */
 .rb-labs{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-.rb-labs text{font:900 6.4px var(--font-ui);letter-spacing:.9px;text-transform:uppercase;fill:var(--gold-ink);fill-opacity:.82}
+.rb-labs text{font:900 7.5px var(--font-ui);letter-spacing:.9px;text-transform:uppercase;fill:var(--gold-ink);fill-opacity:.82}
 .rb-trash{position:absolute;left:50%;top:50%;width:34%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:2px dashed var(--muted);background:var(--card);color:var(--muted);display:grid;place-content:center;justify-items:center;gap:2px;cursor:pointer;font:700 12px var(--font-ui)}
 .rb-trash svg{width:26px;height:26px}
 .rb-trash:active,.rb-trash.pick{border-color:var(--text);color:var(--text)}
@@ -2857,10 +2857,10 @@ function calShow(fresh){
   $('#rbStage').innerHTML=ghosts+rbCard(it,k);
   if(!fresh)$('#rbCard').classList.remove('in');
   if(!k)$('#rbPanel').innerHTML=`<p class="rb-q">What is it? Press where it sits</p><div class="rb-kring" id="rbRing"><div class="rb-donut" role="slider" tabindex="0" aria-label="Music, ambiance or event, and how much of each: keys 1 to 3 for one kind alone" aria-valuetext="not set"></div>
-      <svg class="rb-labs" viewBox="0 0 100 100" aria-hidden="true"><path id="rbTop" d="M15.5 50A34.5 34.5 0 0 1 84.5 50" fill="none"/><path id="rbBot" d="M10.5 50A39.5 39.5 0 0 0 89.5 50" fill="none"/>
+      <svg class="rb-labs" viewBox="0 0 100 100" aria-hidden="true"><path id="rbTop" d="M17.7 50A32.3 32.3 0 0 1 82.3 50" fill="none"/><path id="rbBot" d="M17.35 31.15A37.7 37.7 0 1 0 82.65 31.15" fill="none"/>
         <text><textPath href="#rbTop" startOffset="50%" text-anchor="middle">Music</textPath></text>
-        <text><textPath href="#rbBot" startOffset="16.7%" text-anchor="middle">Ambiance</textPath></text>
-        <text><textPath href="#rbBot" startOffset="83.3%" text-anchor="middle">Event</textPath></text></svg>
+        <text><textPath href="#rbBot" startOffset="25%" text-anchor="middle">Ambiance</textPath></text>
+        <text><textPath href="#rbBot" startOffset="75%" text-anchor="middle">Event</textPath></text></svg>
       <button class="rb-trash" type="button" data-k="none" aria-label="Unusable, none of the three (key 4)">${ICON.trash}<span>Unusable</span></button><i class="rb-mark" hidden></i></div><output class="rb-mixout" id="rbMixOut"></output>`;
   else $('#rbPanel').innerHTML=`<button class="rb-back" type="button" id="rbBack">‹ Not ${kindName(k,calSt.mix)}? Change the kind</button><p class="rb-q">How good is it as ${kindName(k,calSt.mix)}?</p>
     <div class="rb-acts"><button class="rb-act bad" type="button" data-m="1" aria-label="Bad"${wait?' disabled':''}>${RB_SVG.x}</button><button class="rb-act ok" type="button" data-m="2" aria-label="OK"${wait?' disabled':''}>${RB_SVG.up}</button><button class="rb-act best" type="button" data-m="3" aria-label="Excellent"${wait?' disabled':''}>${RB_SVG.star}</button></div>
@@ -2880,11 +2880,11 @@ function rbPick(){if(calSt.step!=='kind'||calSt.picked===calSt.i)return;calSt.pi
     return {deg:(Math.atan2(dx,-dy)*180/Math.PI+360)%360,d,x:dx+r.width/2,y:dy+r.height/2}};
   const show=(ring,p)=>{const m=ringMix(p.deg),k=ring.querySelector('.rb-mark');k.hidden=false;
     // The mark sits on the middle of the ring, at the angle pressed.
-    const rr=ring.clientWidth/2*.72,a=p.deg*Math.PI/180;k.style.left=(ring.clientWidth/2+rr*Math.sin(a))+'px';k.style.top=(ring.clientWidth/2-rr*Math.cos(a))+'px';
+    const rr=ring.clientWidth/2*.7,a=p.deg*Math.PI/180;k.style.left=(ring.clientWidth/2+rr*Math.sin(a))+'px';k.style.top=(ring.clientWidth/2-rr*Math.cos(a))+'px';
     k.style.background=TCOL(Object.entries(m).sort((x,y)=>y[1]-x[1])[0][0]);
     const o=$('#rbMixOut');if(o)o.innerHTML=`<b>${mixText(m)}</b>`;ring.querySelector('.rb-donut').setAttribute('aria-valuetext',mixText(m));return m};
   $('#cal').addEventListener('pointerdown',e=>{const ring=e.target.closest('#rbRing');if(!ring||e.target.closest('.rb-trash')||calSt.step!=='kind'||calSt.busy)return;
-    const p=at(e,ring);if(p.d<.44||p.d>1.08)return;e.preventDefault();on={id:e.pointerId,ring,m:show(ring,p)};try{ring.setPointerCapture(e.pointerId)}catch(_){}});
+    const p=at(e,ring);if(p.d<.4||p.d>1.08)return;e.preventDefault();on={id:e.pointerId,ring,m:show(ring,p)};try{ring.setPointerCapture(e.pointerId)}catch(_){}});
   addEventListener('pointermove',e=>{if(!on||e.pointerId!==on.id)return;on.m=show(on.ring,at(e,on.ring))});
   addEventListener('pointerup',e=>{if(!on||e.pointerId!==on.id)return;const m=on.m;on=null;navigator.vibrate&&navigator.vibrate(10);setTimeout(()=>calKind(mixKind(m),m),250)});
   addEventListener('pointercancel',e=>{if(on&&e.pointerId===on.id){on.ring.querySelector('.rb-mark').hidden=true;on=null}});
