@@ -245,7 +245,7 @@ dialog h2{margin:0;font-size:26px;line-height:1.1}
 /* Other libraries: sites that only let a person download by hand. Open, download, then add the file. */
 .views::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:var(--bar);z-index:6}
 .views{position:sticky;top:env(safe-area-inset-top);z-index:6;background:var(--bar);border-bottom:1px solid var(--line);padding:8px 130px 8px max(4vw,16px,env(safe-area-inset-left))}
-.seg{position:relative;isolation:isolate;display:inline-flex;gap:3px;padding:3px;background:var(--card);border:1px solid var(--line);border-radius:10px;max-width:100%}
+.seg{position:relative;isolation:isolate;display:inline-flex;flex:none;gap:3px;padding:3px;background:var(--card);border:1px solid var(--line);border-radius:10px;max-width:100%}
 .seg button{height:34px;padding:0 14px;border:0;border-radius:7px;background:transparent;color:var(--muted);font:600 15px var(--font-ui);cursor:pointer;white-space:nowrap}
 .seg button{position:relative;z-index:1;transition:color .28s ease}
 .seg button[aria-selected="true"]{background:var(--text);color:var(--bg)}
@@ -526,7 +526,7 @@ body.cart-open .kitbtn{visibility:hidden}
 body.cart-open .cartbtn{visibility:hidden}
 @media(min-width:900px){body.kit-open .cartbtn{right:calc(min(500px,100vw) + 12px)}body.kit-open .kitbtn{right:calc(min(500px,100vw) + 12px + var(--cartw,110px) + 8px)}}
 /* With a kit open, the top bars make room for its orb as for the pack button. */
-body.has-kit .top{padding-right:calc(130px + 48px)}body.has-kit .views{padding-right:calc(130px + 48px)}
+body.has-kit .top{padding-right:calc(130px + 48px)}
 .cartpop{position:fixed;top:calc(env(safe-area-inset-top) + 56px);right:max(12px,env(safe-area-inset-right));z-index:7;width:min(320px,calc(100vw - 24px));background:var(--bar);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px var(--shadow);padding:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .2s,transform .2s}
 .cartpop.show{opacity:1;transform:none;pointer-events:auto}
 .cartpop b{display:flex;gap:6px;align-items:center;color:var(--text)}
@@ -3285,7 +3285,10 @@ function calResults(){
   html+=`<div class="row-btns"><button class="btn small" type="button" id="calExport">Download my answers</button><button class="btn small danger" type="button" id="calClear">Forget all my answers</button></div>`;
   $('#calRes').innerHTML=html;
 }
-function openCal(){$('#cal').hidden=false;document.body.style.overflow='hidden';calKinds();calShow(true)}
+// Opening Rate by ear silences everything first: the sound of the search stops for good (player closed), and a kit's sounds too.
+function stopAll(){const it=st.cur;st.playTok=(st.playTok||0)+1;try{audio.pause();audio.removeAttribute('src');audio.load()}catch(_){}
+  st.cur=null;st.loadU=null;$('#player').classList.remove('show');if(it)refresh(it);if(mixOn()){stopMix();renderKit()}}
+function openCal(){stopAll();calSt.played=null;$('#cal').hidden=false;document.body.style.overflow='hidden';calKinds();calShow(true)}
 function closeCal(){$('#cal').hidden=true;$('#calWhy').hidden=true;$('#rbStats').hidden=true;document.body.style.overflow='';audio.pause();if(location.hash==='#rate')try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
 $('#calClose').innerHTML=ICON.close;$('#rbStatsX').innerHTML=ICON.close;$('#calClose').addEventListener('click',closeCal);
 $('#rbStatsBtn').addEventListener('click',()=>{calResults();$('#rbStats').hidden=false});$('#rbStatsX').addEventListener('click',()=>{$('#rbStats').hidden=true});
