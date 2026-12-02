@@ -1144,7 +1144,7 @@ async function getBlob(it,onp){
   if(!r.ok)throw new Error('HTTP '+r.status);
   let b;const hd=k=>r.headers&&r.headers.get?r.headers.get(k):null,len=+hd('content-length')||0;
   if(onp&&r.body&&r.body.getReader){const rd=r.body.getReader(),parts=[];let got=0;
-    for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onp(len?Math.min(1,got/len):0)}
+    for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onp(len?Math.min(1,got/len):0,got,len)}
     b=new Blob(parts,{type:hd('content-type')||''});
   }else b=await r.blob();
   blobCache.set(it.url,b);return b;
@@ -1303,10 +1303,10 @@ async function fetchHeadIn(url,max,ac,kick,range){
   if(range&&r.status!==206){try{r.body.cancel()}catch(_){}throw new Error('no range')}
   const total=+(r.headers.get&&r.headers.get('content-length'))||0;
   const rd=r.body.getReader(),parts=[];let n=0;
-  while(n<max){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;kick&&kick()}
-  rd.cancel().catch(()=>{});
+  let whole=false;while(n<max){const {done,value}=await rd.read();if(done){whole=true;break}parts.push(value);n+=value.length;kick&&kick()}
+  if(!whole)rd.cancel().catch(()=>{});
   const b=new Uint8Array(n);let o=0;for(const p of parts){b.set(p,o);o+=p.length}
-  const out=fixWav(b,n);out.total=total;return out;
+  const out=fixWav(b,n);out.total=total;out.whole=whole&&!range;out.type=r.headers.get&&r.headers.get('content-type')||'';return out;
 }
 let actxV=null;const actx=()=>actxV||(actxV=new (window.AudioContext||window.webkitAudioContext)());
 let decV=null;
@@ -1632,7 +1632,9 @@ async function analyse(it){
   if(it.url&&anCache[it.url]&&anCache[it.url].v===AN_V){it.an={state:'ok',...anCache[it.url]};refresh(it);return}
   it.an={state:'run'};refresh(it);
   try{
-    let buf;if(it.blobKey){const b=await getBlob(it);buf=fixWav(new Uint8Array(await b.slice(0,2500000).arrayBuffer()),Math.min(b.size,2500000))}else{await timeout(ensure(it),8000,'the library answers too slowly');buf=await fetchHead(it.url,listening()?500000:1500000)}
+    let buf;if(it.blobKey){const b=await getBlob(it);buf=fixWav(new Uint8Array(await b.slice(0,2500000).arrayBuffer()),Math.min(b.size,2500000))}else{await timeout(ensure(it),8000,'the library answers too slowly');buf=await fetchHead(it.url,listening()||it.kitT?600000:1500000);
+      // A short file heard whole (most events) is kept: the kit plays it without fetching it again.
+      if(buf.whole&&!blobCache.has(it.url))blobCache.set(it.url,new Blob([buf],{type:buf.type}))}
     const total=buf.total||0,got=buf.byteLength,keep={},x16=await decodeHead(buf,keep),P=pitchTrack(x16);
     // One person saying one word (dictionary recordings): never shown.
     if(wordHeard(x16,P)){it.an={state:'ok',type:'voi',sure:true,F:null,word:true,v:AN_V};
@@ -1654,9 +1656,9 @@ async function analyse(it){
   if(QF.k.size||$('#nv').checked||listening())scheduleRender();
 }
 const anQueue=[];let anBusy=0;
-function queueAnalyse(list){for(const it of list)if(!it.an&&!anQueue.includes(it))anQueue.push(it);pump()}
+function queueAnalyse(list,first){for(const it of first?[...list].reverse():list){if(it.an)continue;const i=anQueue.indexOf(it);if(i>=0){if(!first)continue;anQueue.splice(i,1)}first?anQueue.unshift(it):anQueue.push(it)}pump()}
 const phoneNet=matchMedia('(pointer:coarse)').matches;
-function pump(){while(anBusy<(listening()?(phoneNet?3:6):2)&&anQueue.length){const it=anQueue.shift();anBusy++;analyse(it).finally(()=>{anBusy--;pump();anStatus()})}anStatus()}
+function pump(){const kitting=st.kit&&!st.kit.shown;while(anBusy<(kitting?(phoneNet?4:6):listening()?(phoneNet?3:6):2)&&anQueue.length){const it=anQueue.shift();anBusy++;analyse(it).finally(()=>{anBusy--;pump();anStatus()})}anStatus()}
 function anStatus(){if(listening())$('#anaAll').hidden=true;
   if(!anQueue.length&&!anBusy&&listening()&&st.items){const again=st.items.filter(it=>it.an&&it.an.state==='err'&&/stopped answering/.test(it.an.msg)&&!it.retried);if(again.length){again.forEach(it=>{it.retried=true;it.an=null});queueAnalyse(again);return}}const b=$('#anaAll'),n=anQueue.length+anBusy;b.textContent=n?`Listening, ${n} to go`:'Listen to sort the shown sounds';b.disabled=!!n}
 function wmLen(md){
@@ -2050,13 +2052,19 @@ function kLoadPaint(){const kit=st.kit;if(!kit||kit.shown)return;const live=kit.
   const run=live.find(s=>s.state==='run'),ld=live.find(s=>s.kv&&s.kv.state==='loading'),tr=live.find(s=>s.trial&&!s.userPick&&s.kv&&s.kv.state!=='loading');
   $('#kitNow').textContent=run?`Finding “${run.q}”…`:ld?`Loading “${ld.kv.sound.name}”`:tr?`Listening to the choices for “${tr.q}”`:'';
   $('#kitBar').style.width=(p*100).toFixed(1)+'%';
-  const el=(Date.now()-(kit.t0||Date.now()))/1000,left=p>.04&&el>2?el*(1-p)/p:null;
+  // Time left from the pace of the last 12 seconds (the start, spent finding, says little about the files).
+  const now=Date.now(),h=kit.hist||(kit.hist=[]);h.push([now,p]);while(h.length>2&&now-h[0][0]>12000)h.shift();
+  const dt=(now-h[0][0])/1000,dp=p-h[0][1],el=(now-(kit.t0||now))/1000;
+  let left=dt>=3&&dp>.002?(1-p)*dt/dp:p>.04&&el>2?el*(1-p)/p:null;if(left!=null){kit.eta=kit.eta==null?left:kit.eta*.7+left*.3;left=kit.eta}
   $('#kitEta').textContent=left==null?'Estimating the time left…':left<5?'Almost there':`About ${fmt(Math.ceil(left/5)*5)} left`;kBtnPaint()}
 setInterval(()=>{if(st.kit&&!st.kit.shown)kLoadPaint()},500);
 function kitHeard(it){
   const kit=st.kit;if(!kit||!it.an||it.an.state==='run')return;let ch=false;
   kit.slots.forEach((sl,i)=>{
-    if(sl.trial&&!sl.userPick&&sl.trial.includes(it)&&sl.trial.every(c=>c.an&&c.an.state!=='run')){
+    // The first of the three, heard and fitting well, is kept at once: its file starts loading without waiting for the other two.
+    const sc=c=>{const b=blendOf(c);return (fitOf(c,sl.row)??60)-(b?(1-b[sl.row])*25:0)};
+    const first=sl.trial&&!sl.userPick&&sl.trial[0]===it&&it.an.state==='ok'&&curOf(sl)===it&&sc(it)>=78;
+    if(sl.trial&&!sl.userPick&&sl.trial.includes(it)&&(first||sl.trial.every(c=>c.an&&c.an.state!=='run'))){
       const used=usedKeys(kit,sl),l=pickList(sl);
       // Unheard ones (the library refused) count 60; earlier ranks keep a small edge.
       const best=sl.trial.filter(c=>!used.has(recKey(c))&&l.includes(c)).map((c,j)=>{const b=blendOf(c);return [c,(fitOf(c,sl.row)??60)-j*4-(b?(1-b[sl.row])*25:0)]}).sort((x,y)=>y[1]-x[1])[0];
@@ -2071,13 +2079,13 @@ function kitHeard(it){
       const g=Math.pow(10,(LEVEL[sl.row]-(second?3:0)-it.an.F.lvl)/20)*(sl.row==='music'?.8:1);
       sl.vol=Math.max(.12,Math.min(1,g));if(sl.kv&&!sl.kv.active&&sl.kv.state!=='paused')sl.kv.setVol(sl.vol);ch=true}
   });
-  if(ch)renderKit();
+  if(ch)renderKit();kPump();
 }
 function kitStat(k,n=1){const v=store.get('kitStats',{opened:0,swaps:0,slots:0,kept:0});v[k]=(v[k]||0)+n;store.set('kitStats',v)}
 function nextPick(sl){
   const l=pickList(sl);if(l.length<2)return;const used=usedKeys(st.kit,sl);
   for(let k=1;k<=l.length;k++){const j=((sl.pick+k)%l.length+l.length)%l.length;if(!used.has(recKey(l[j]))||k===l.length){sl.pick=j;break}}
-  const c=curOf(sl);if(c&&!sl.drop)queueAnalyse([c]);
+  const c=curOf(sl);if(c&&!sl.drop){c.kitT=true;queueAnalyse([c],true)}
 }
 const kitLibs=row=>Object.keys(SRC).filter(s=>$('#src-'+s)?.checked&&usable(s)&&(row==='music'?['ov','ja','in','wm','ia']:['ov','fs','sx','wm','eu']).includes(s));
 const pickList=sl=>sl.cands.filter(c=>!oneWord(c)&&(!$('#kitStrict').checked||recOk(c.lic))&&(!$('#nv').checked||sl.row==='events'||!hasVoice(c)));
@@ -2102,8 +2110,17 @@ function kBtnPlace(){const b=$('#kitBtn'),c=$('#cartBtn'),top=$('.top');if(b.hid
 addEventListener('resize',kBtnPlace);
 // The pack button slides when the kit opens or closes (desktop): follow it each frame while it moves.
 {const c=$('#cartBtn');let raf=0;const follow=()=>{kBtnPlace();raf=requestAnimationFrame(follow)};c.addEventListener('transitionrun',()=>{if(!raf)follow()});c.addEventListener('transitionend',()=>{cancelAnimationFrame(raf);raf=0;kBtnPlace()});c.addEventListener('transitioncancel',()=>{cancelAnimationFrame(raf);raf=0;kBtnPlace()})}if(window.ResizeObserver)new ResizeObserver(kBtnPlace).observe($('#cartBtn'));
+/* Loading a kit, sound by sound: finding it in the libraries (15 %), choosing among the best three by ear (25 %),
+   loading its file (60 %, by bytes; by an estimate from its length when the library gives no size). */
+function slotProgress(s){const now=Date.now();
+  if(s.state==='run')return .15*Math.min(.9,(now-(s.t0||now))/6000);
+  if(kReady(s))return 1;
+  let ch=1;if(s.trial&&!s.userPick){const t=s.trial;ch=t.length?t.filter(c=>c.an&&c.an.state!=='run').length/t.length:1;
+    ch=Math.min(.95,ch+t.filter(c=>c.an&&c.an.state==='run').length/t.length*.4)}
+  const v=s.kv,f=!v||v.state!=='loading'?(v&&v.state==='error'?0:ch<1?0:1):Math.min(.98,v.loadP||0);
+  return .15+.25*ch+.6*f}
 function kitProgress(kit){const live=kit.slots.filter(s=>!s.drop);if(!live.length||kit.shown)return 1;
-  return live.reduce((a,s)=>a+(s.state==='run'?0:.15+.85*(kReady(s)?1:Math.min(.99,(s.kv&&s.kv.loadP)||0))),0)/live.length}
+  return live.reduce((a,s)=>a+slotProgress(s),0)/live.length}
 function kBtnPaint(){const b=$('#kitBtn'),kit=st.kit;if(!kit){b.hidden=true;kBtnPlace();return}
   b.hidden=false;kBtnPlace();const p=kitProgress(kit);b.style.setProperty('--p',Math.round(p*100));
   b.classList.toggle('loading',!kit.shown&&!kitOpen());b.classList.toggle('ready',!!kit.shown&&!!kit.flash&&!kitOpen());
@@ -2129,7 +2146,9 @@ async function openKit(id,fromHash){
 async function fillSlot(kit,sl){
   const inSt=new Set(favs.map(f=>f.uid));
     const seen=new Set(),all=[];
-    await Promise.all(kitLibs(sl.row).map(async s=>{try{const r=await SRC[s].search({raw:sl.q,en:''},1,keyOf(s));mergeInto(all,seen,r.items,s)}catch(e){}}));
+    // The libraries answer at their own pace: once one has found sounds, the others get 3.5 s more, not up to 15 s.
+    await new Promise(res=>{const libs=kitLibs(sl.row);let left=libs.length,grace=0;if(!left)return res();
+      libs.forEach(s=>SRC[s].search({raw:sl.q,en:''},1,keyOf(s)).then(r=>{if(grace===-1)return;mergeInto(all,seen,r.items,s);if(r.items.length&&!grace)grace=setTimeout(()=>{grace=-1;res()},3500)},()=>{}).finally(()=>{if(--left===0){if(grace>0)clearTimeout(grace);grace=-1;res()}}))});
     if(st.kit!==kit)return;
     const ranked=all.filter(c=>!inSt.has(c.uid)).map((it,j)=>[it,score(it,sl.row,j,sl.q)]).sort((x,y)=>y[1]-x[1]).map(x=>x[0]),keys=new Set();
     sl.cands=ranked.filter(c=>{const k=recKey(c);if(keys.has(k))return false;keys.add(k);return true});
@@ -2138,9 +2157,9 @@ async function fillSlot(kit,sl){
     sl.state=sl.cands.length?'ok':'none';
     // Listen to the three best different recordings and keep the one with the best Table fit (doc 261129_sound_quality_kpis).
     const tk=new Set();sl.trial=[];for(const c of l.slice(p)){const k=recKey(c);if(used.has(k)||tk.has(k))continue;tk.add(k);sl.trial.push(c);if(sl.trial.length===3)break}
-    renderKit();queueAnalyse(sl.trial);
+    sl.trial.forEach(c=>c.kitT=true);renderKit();queueAnalyse(sl.trial,true);
 }
-const newSlot=(row,q)=>({row,q,cands:[],pick:0,state:'run',drop:false,vol:row==='music'?.5:.8,v:null,on:false});
+const newSlot=(row,q)=>({row,q,t0:Date.now(),cands:[],pick:0,state:'run',drop:false,vol:row==='music'?.5:.8,v:null,on:false});
 function moreWord(kit,row){const used=new Set(kit.slots.map(s=>s.q));return ((KIT_MORE[kit.k.id]||{})[row]||[]).find(w=>!used.has(w))}
 
 function slotHtml(sl,i){
@@ -2162,7 +2181,7 @@ function renderKit(){
   const done=live.filter(s=>s.state!=='run').length,picks=live.map(curOf).filter(Boolean),fresh=picks.filter(p=>!inPack(p)).length;
   const ready=live.filter(kReady).length;if(ready===live.length&&done===live.length&&!kit.shown){kit.shown=true;kitReadyNow(kit)}
   // A slot whose best pick is still being heard stops waiting after 40 s and keeps what it has.
-  if(!kit.shown&&done===live.length&&!kit.trialT)kit.trialT=setTimeout(()=>{if(st.kit!==kit)return;kit.slots.forEach(s=>s.trial=null);renderKit()},40000);
+  if(!kit.shown&&done===live.length&&!kit.trialT)kit.trialT=setTimeout(()=>{if(st.kit!==kit)return;kit.slots.forEach(s=>s.trial=null);renderKit();kPump()},40000);
   $('#kitLoad').hidden=!!kit.shown;kLoadPaint();
   $('#kitState').textContent=!kit.shown?'':picks.length?`${picks.length} sounds ready: listen, swap what does not fit, then add them.`:'Nothing found: allow every free licence, or try another place.';
   const add=$('#kitAdd');add.disabled=!kit.shown||!fresh||done<live.length&&!picks.length;
@@ -2279,11 +2298,14 @@ function kAfter(v){if(!st.kit)return;const row=st.kit.slots.filter(s=>s.row==='m
   if(row.some(o=>o!==v&&o.active))return;const at=row.indexOf(v),order=v.loop===4?row.slice(at+1):[...row.slice(at+1),...row.slice(0,at)];
   const next=order.find(o=>o.loop===4&&o.usable);if(next&&next.state!=='playing')kToggle(next)}
 let kLoading=0;const kQueue=[];
-function kPump(){while(kLoading<3&&kQueue.length){const v=kQueue.shift();if(v.dead)continue;kLoading++;kFetch(v).finally(()=>{kLoading--;kPump()})}}
+const kWaits=v=>{const sl=v.sl;return !!(sl&&sl.trial&&!sl.userPick&&st.kit&&!st.kit.shown)};
+function kPump(){for(let i=kQueue.length-1;i>=0;i--)if(kQueue[i].dead)kQueue.splice(i,1);
+  // A slot still choosing between its best three fetches nothing yet: the pick may change, the file would be lost.
+  while(kLoading<3){const i=kQueue.findIndex(v=>!kWaits(v));if(i<0)break;const v=kQueue.splice(i,1)[0];kLoading++;kFetch(v).finally(()=>{kLoading--;kPump()})}}
 async function kFetch(v){const sl=v.sl,it=v.it;
-  const slow=setTimeout(()=>{if(v.dead||v.state!=='loading'||!st.kit||st.kit.shown||sl.userPick||sl.kv!==v)return;
+  v.f0=Date.now();const slow=setTimeout(()=>{if(v.dead||v.state!=='loading'||!st.kit||st.kit.shown||sl.userPick||sl.kv!==v)return;
     if((sl.slow=(sl.slow||0)+1)<4&&pickList(sl).length>1){nextPick(sl);renderKit()}},25000);
-  try{await ensure(it);const b=await getBlob(it,q=>{v.loadP=q});clearTimeout(slow);if(v.dead)return;v.attach(b);if(v.autoplay)kToggle(v);if(st.kit&&!st.kit.shown)renderKit()}
+  try{await ensure(it);const est=it.dur?Math.max(2e5,it.dur*2e4):1.5e6;const b=await getBlob(it,(q,got,len)=>{v.loadP=len?q:1-Math.exp(-got/est)});clearTimeout(slow);if(v.dead)return;v.attach(b);if(v.autoplay)kToggle(v);if(st.kit&&!st.kit.shown)renderKit()}
   catch(e){if(v.dead)return;v.set('error');v.why=e&&e.message;
     // A sound this page cannot fetch rolls on by itself to the next one, unless the troubadour chose it.
     if(sl.kv===v&&!sl.userPick&&(sl.fails=(sl.fails||0)+1)<4&&pickList(sl).length>1)nextPick(sl);
