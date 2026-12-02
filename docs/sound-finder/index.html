@@ -2214,7 +2214,8 @@ const KLOOP=['1×','2×','∞'],KSVG={random:'<svg width="13" height="13" viewBo
 const KVoice=window.TroubadourVoice?TroubadourVoice.define({audio:()=>actx(),ctx:()=>actx(),master:()=>kitMaster(),settings:TB,curve:v=>v*v,paintCard:v=>kPaint(v),playAfter:v=>kAfter(v)}):null;
 const kAll=()=>st.kit?st.kit.slots.map(s=>s.kv).filter(Boolean):[];
 const kStartFade=()=>Math.max(.03,(+TB.fadeIn||0)/1000);
-const kRandom=()=>500+Math.floor(Math.random()*Math.max(1,Math.min(60,Math.max(1,Math.round(+TB.randomMax||17)))*1000-500));
+// In a kit, an event on random comes back 5 to 25 s after it ends.
+const kRandom=()=>5000+Math.floor(Math.random()*20001);
 const kNextLoop=(l,z)=>z==='music'?(l===2?4:l===4?0:(l+1)%3):(l+1)%4;
 function kCard(sl,i,cur){const mode=TB.vol[sl.row]||'simple',v=sl.kv;
   return `<div class="c sw vm-${mode}" data-i="${i}" style="--z:${KZ[sl.row].color}">
