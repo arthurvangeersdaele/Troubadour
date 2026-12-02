@@ -447,7 +447,7 @@ body.cart-open .kitbtn{visibility:hidden}
 #kitBody .c .ch small,#kitBody .c.vm-hidden .ctrl small{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 #kitBody .c.vm-hidden .ctrl small{flex:1;text-align:right}
 #kitBody .c small.warn{color:var(--evt);font-weight:600}
-#kitBody .c .roll{width:30px;height:24px;padding:0;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--text);cursor:pointer;display:grid;place-items:center;flex:none}#kitBody .c .roll .i{width:16px;height:16px}#kitBody .c .roll:hover:not(:disabled){border-color:var(--z)}#kitBody .c .roll:disabled{opacity:.35;cursor:default}
+#kitBody .c .roll .i{width:18px;height:18px}#kitBody .c .roll:disabled{opacity:.35;cursor:default}
 #kitBody .c .loop{min-width:34px;height:24px;padding:0 7px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--text);font-size:12px;font-weight:600;cursor:pointer;display:grid;place-items:center}
 #kitBody .c .loop.inf{color:var(--blue,#5aa9ff);border-color:color-mix(in srgb,var(--blue,#5aa9ff) 50%,var(--line))}
 #kitBody .c .loop.rnd{color:var(--evt);border-color:color-mix(in srgb,var(--evt) 55%,var(--line))}
@@ -2428,9 +2428,9 @@ const kRandom=()=>5000+Math.floor(Math.random()*20001);
 const kNextLoop=(l,z)=>z==='music'?(l===2?4:l===4?0:(l+1)%3):(l+1)%4;
 function kCard(sl,i,cur){const mode=TB.vol[sl.row]||'simple',v=sl.kv;
   return `<div class="c sw vm-${mode}" data-i="${i}" style="--z:${KZ[sl.row].color}">
-    <div class="ch"><b class="nm" title="${esc(cur.title)}"><span>${esc(cur.title)}</span></b>${mode!=='hidden'?'<small class="rem"></small>':''}<button class="roll" type="button" data-k="next" aria-label="Roll another sound for ${esc(sl.q)}" title="${pickList(sl).length>1?'Roll another':'No other sound found'}"${pickList(sl).length>1?'':' disabled'}>${ICON.dice}</button><button class="loop" type="button" data-k="loop" title="${sl.row==='music'?'Loop: once, twice, forever, play after':'Loop: once, twice, forever, random'}"></button></div>
+    <div class="ch"><b class="nm" title="${esc(cur.title)}"><span>${esc(cur.title)}</span></b>${mode!=='hidden'?'<small class="rem"></small>':''}<button class="loop" type="button" data-k="loop" title="${sl.row==='music'?'Loop: once, twice, forever, play after':'Loop: once, twice, forever, random'}"></button></div>
     <div class="track"><div class="fill"></div></div>
-    <div class="ctrl"><button class="pb play" type="button" data-k="tplay"></button><button class="pb end" type="button" data-k="tend" aria-label="Fade out ${esc(cur.title)}" title="Fade out">${ICON.stop}</button>${
+    <div class="ctrl"><button class="pb play" type="button" data-k="tplay"></button><button class="pb end" type="button" data-k="tend" aria-label="Fade out ${esc(cur.title)}" title="Fade out">${ICON.stop}</button><button class="pb roll" type="button" data-k="next" aria-label="Roll another sound for ${esc(sl.q)}" title="${pickList(sl).length>1?'Roll another':'No other sound found'}"${pickList(sl).length>1?'':' disabled'}>${ICON.dice}</button>${
       mode==='full'?`<input type="range" min="0" max="1" step="0.01" value="${v?v.vol:sl.vol}" data-k="tvol" aria-label="${esc(cur.title)} volume">`:
       mode==='simple'?`<button class="vb" type="button" data-k="vdn" aria-label="Lower ${esc(cur.title)}" title="Lower">${KSVG.dn}</button><span class="lvl"></span><button class="vb" type="button" data-k="vup" aria-label="Raise ${esc(cur.title)}" title="Raise">${KSVG.up}</button>`:'<small class="rem"></small>'}</div></div>`}
 function kBind(){
