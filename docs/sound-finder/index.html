@@ -322,8 +322,8 @@ em.ext{font-style:italic}
 .kload{padding:4px 20px 14px;display:grid;gap:8px}.kload[hidden]{display:none}
 .kload-top{display:flex;align-items:baseline;gap:10px;font-size:13px;color:var(--muted);min-width:0}.kload-top b{color:var(--text);font-variant-numeric:tabular-nums;flex:none}
 .kload-top span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.kload-bar{position:relative;height:26px;border-radius:13px;background:var(--line);overflow:hidden}
-.kload-bar i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,var(--gold),var(--gold-hot));box-shadow:0 0 12px var(--gold-glow);transition:width .4s ease-out}
+.kload-bar{position:relative;height:26px;border-radius:13px;background:color-mix(in srgb,var(--text) 8%,transparent);overflow:hidden}
+.kload-bar i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,color-mix(in srgb,var(--gold) 55%,#000),color-mix(in srgb,var(--gold) 80%,#000));border-right:2px solid var(--gold);transition:width .4s ease-out}
 .kload-bar span{position:relative;display:grid;place-items:center;height:100%;font:700 12px var(--font-ui);color:var(--text);font-variant-numeric:tabular-nums;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 .kload .btn{justify-self:start}.kload .btn[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
 .kleave{padding:8px 20px 14px;text-align:center}.kleave button{border:0;background:none;color:var(--muted);font:500 13px var(--font-ui);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:36px}
@@ -2077,8 +2077,8 @@ const curOf=sl=>{const l=pickList(sl);return l.length?l[((sl.pick%l.length)+l.le
 const mixOn=()=>!!st.kit&&st.kit.slots.some(s=>s.kv&&(s.kv.active||s.kv.waiting));
 const kitOpen=()=>$('#kit').classList.contains('open');
 function showKit(){
-  if(st.kit)st.kit.flash=false;kBtnPaint();
-  const d=$('#kit');d.classList.add('open');d.setAttribute('aria-hidden','false');$('#kitScrim').classList.add('open');document.body.classList.add('kit-open');
+  if(st.kit)st.kit.flash=false;
+  const d=$('#kit');d.classList.add('open');d.setAttribute('aria-hidden','false');$('#kitScrim').classList.add('open');document.body.classList.add('kit-open');kBtnPaint();
   setTimeout(()=>$('#kitClose').focus({preventScroll:true}),60);
 }
 /* The kit's panel works like the pack's: closing it keeps the kit (it goes on loading, its sounds go on playing),
@@ -2086,14 +2086,16 @@ function showKit(){
 function hideKit(){if(!kitOpen())return;
   $('#kit').classList.remove('open');$('#kit').setAttribute('aria-hidden','true');$('#kitScrim').classList.remove('open');document.body.classList.remove('kit-open');
   const b=$('#kitBtn');if(st.kit&&!b.hidden){b.classList.remove('absorb');void b.offsetWidth;b.classList.add('absorb');setTimeout(()=>b.classList.remove('absorb'),750);b.focus({preventScroll:true})}
-  kBtnPaint();setTimeout(kBtnPlace,320);
+  kBtnPaint();
 }
 function kBtnPlace(){const b=$('#kitBtn'),c=$('#cartBtn');if(b.hidden)return;const r=c.getBoundingClientRect();b.style.right=(innerWidth-r.left+8)+'px';b.style.top=(r.top+(r.height-40)/2)+'px'}
-addEventListener('resize',kBtnPlace);if(window.ResizeObserver)new ResizeObserver(kBtnPlace).observe($('#cartBtn'));
+addEventListener('resize',kBtnPlace);
+// The pack button slides when the kit opens or closes (desktop): follow it each frame while it moves.
+{const c=$('#cartBtn');let raf=0;const follow=()=>{kBtnPlace();raf=requestAnimationFrame(follow)};c.addEventListener('transitionrun',()=>{if(!raf)follow()});c.addEventListener('transitionend',()=>{cancelAnimationFrame(raf);raf=0;kBtnPlace()});c.addEventListener('transitioncancel',()=>{cancelAnimationFrame(raf);raf=0;kBtnPlace()})}if(window.ResizeObserver)new ResizeObserver(kBtnPlace).observe($('#cartBtn'));
 function kitProgress(kit){const live=kit.slots.filter(s=>!s.drop);if(!live.length||kit.shown)return 1;
   return live.reduce((a,s)=>a+(s.state==='run'?0:.15+.85*(kReady(s)?1:Math.min(.99,(s.kv&&s.kv.loadP)||0))),0)/live.length}
 function kBtnPaint(){const b=$('#kitBtn'),kit=st.kit;if(!kit){b.hidden=true;return}
-  b.hidden=false;const p=kitProgress(kit);b.style.setProperty('--p',Math.round(p*100));
+  b.hidden=false;kBtnPlace();const p=kitProgress(kit);b.style.setProperty('--p',Math.round(p*100));
   b.classList.toggle('loading',!kit.shown&&!kitOpen());b.classList.toggle('ready',!!kit.shown&&!!kit.flash&&!kitOpen());
   b.setAttribute('aria-label',kit.shown?`Open the kit: ${kit.k.title}, ready`:`Open the kit: ${kit.k.title}, loading ${Math.round(p*100)} %`)}
 function closeKit(){
