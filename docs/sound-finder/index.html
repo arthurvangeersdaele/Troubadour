@@ -349,16 +349,15 @@ em.ext{font-style:italic}
 @keyframes kborn{0%,35%{opacity:0;transform:scale(.98)}100%{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.kload-bar i::before,.kload-bar i::after{animation:none}.kdeck.morph .kload-bar,.kdeck.morph .kactions .btn{animation:none}}
 .kman{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:4;filter:drop-shadow(0 0 3px var(--gold-glow));transition:opacity .3s}
-.kman line,.kman path{stroke:var(--gold-hot);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;fill:none}.kman circle{fill:var(--gold-hot)}
+.kman line,.kman path{stroke:var(--gold-hot);stroke-linecap:round;stroke-linejoin:round;fill:none}.kman circle{fill:var(--gold-hot)}
 .kman .spark{stroke:var(--gold-hot);stroke-width:2}
 .kload-bar.kmanon span:not(.in){padding-left:46px}
 /* The landing of the little gold man: the button flashes gold, a light sweeps it; then it keeps a gold edge while he waits. */
 .kprep [data-hide]{position:relative;overflow:hidden}
 .kprep [data-hide].man{border-color:color-mix(in srgb,var(--gold) 60%,var(--line))}
 .kprep [data-hide].hero{animation:khero .9s ease-out}
-.kprep [data-hide].hero::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--gold-hot) 70%,transparent) 50%,transparent 70%);transform:translateX(-100%);animation:kheroshine .7s ease-out forwards}
-@keyframes khero{0%{box-shadow:0 0 0 0 var(--gold-glow);border-color:var(--gold-hot);background:color-mix(in srgb,var(--gold) 35%,var(--card))}40%{box-shadow:0 0 26px 8px var(--gold-glow);border-color:var(--gold-hot)}100%{box-shadow:0 0 0 0 transparent}}
-@keyframes kheroshine{to{transform:translateX(100%)}}
+.kprep [data-hide].hero::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 40%,color-mix(in srgb,var(--gold-hot) 70%,transparent) 50%,transparent 60%) no-repeat;background-size:300% 100%;background-position:100% 0;animation:kheroshine .7s ease-out forwards}
+@keyframes kheroshine{to{background-position:0 0}}
 .kleave{padding:8px 20px 14px;text-align:center}.kleave button{border:0;background:none;color:var(--muted);font:500 13px var(--font-ui);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:36px}
 /* The open kit's button, left of the pack: a small gold orb of the nebula with the place's glyph. Closing the kit,
    the orb takes it in (absorb), then a ring fills around it as the kit loads; ready, it flashes. */
@@ -2105,7 +2104,9 @@ const KMP={
   air:{t:-6,n:6,a1:[-150,-170],a2:[150,165],l1:[-42,8],l2:[35,85]},
   land:{t:-42,n:16,a1:[-12,-4],a2:[112,140],l1:[-86,-4],l2:[38,96],hands:1},
   bow:{t:-62,n:12,a1:[-22,-6],a2:[-16,0],l1:[-92,94],l2:[-94,96],hands:1},
-  kneel:{t:0,n:4,a1:[-10,-60],a2:[-4,-54],l1:[-88,96],l2:[-92,98]}};
+  kneel:{t:0,n:4,a1:[-10,-60],a2:[-4,-54],l1:[-88,96],l2:[-92,98]},
+  stand:{t:0,n:0,a1:[-12,-6],a2:[12,6],l1:[-8,-4],l2:[8,4]},
+  star:{t:0,n:0,a1:[-135,-140],a2:[135,140],l1:[-32,-32],l2:[32,32]}};
 const kmMix=(a,b,f)=>{const m=(x,y)=>x+(y-x)*f,o={t:m(a.t,b.t),n:m(a.n,b.n),hands:f<.5?a.hands:b.hands};
   for(const k of ['a1','a2','l1','l2'])o[k]=[m(a[k][0],b[k][0]),m(a[k][1],b[k][1])];return o};
 const kmEase=f=>f<.5?2*f*f:1-2*(1-f)*(1-f),kmClamp=f=>Math.max(0,Math.min(1,f));
@@ -2115,10 +2116,19 @@ function kmBones(P){const r=d=>d*Math.PI/180,L=KM_L,seg=(p,a,l)=>[p[0]+Math.sin(
   const k1=seg(hip,P.l1[0],L.TH),f1=seg(k1,P.l1[1],L.SH),k2=seg(hip,P.l2[0],L.TH),f2=seg(k2,P.l2[1],L.SH);
   const low=Math.max(f1[1],f2[1],k1[1],k2[1],P.hands?Math.max(h1[1],h2[1]):-99)+1.6;
   return {hip,neck,hd,e1,h1,e2,h2,k1,f1,k2,f2,low}}
-function kmDraw(svg,P,x,y,face,extra=''){const B=kmBones(P),f=n=>n.toFixed(1),ln=(a,b,c)=>`<path d="M${f(a[0])} ${f(a[1])}L${f(b[0])} ${f(b[1])}${c?`L${f(c[0])} ${f(c[1])}`:''}"/>`;
-  // x, y: where he touches the ground (or would, in the air)
-  svg.innerHTML=`<g transform="translate(${f(x)} ${f(y)}) scale(${face*KM_S} ${KM_S}) translate(0 ${f(-B.low)})">${ln(B.hip,B.neck)}<circle cx="${f(B.hd[0])}" cy="${f(B.hd[1])}" r="${KM_L.H}"/>${ln(B.neck,B.e1,B.h1)}${ln(B.neck,B.e2,B.h2)}${ln(B.hip,B.k1,B.f1)}${ln(B.hip,B.k2,B.f2)}</g>${extra}`;
+// x, y: where his hip stands over the ground line y; rot turns him about his middle (a cartwheel) and he still
+// rests on whatever touches the ground (feet, hands).
+function kmDraw(svg,P,x,y,face,extra='',rot=0){const B=kmBones(P),S=KM_S,ks=['hip','neck','hd','e1','h1','e2','h2','k1','f1','k2','f2'];
+  const mid=[(B.hip[0]+B.neck[0])/2*face*S,(B.hip[1]+B.neck[1])/2*S],a=rot*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a),Q={};
+  for(const k of ks){let X=B[k][0]*face*S,Y=B[k][1]*S;if(rot){const dx=X-mid[0],dy=Y-mid[1];X=mid[0]+dx*ca-dy*sa;Y=mid[1]+dx*sa+dy*ca}Q[k]=[X,Y]}
+  const ends=rot?['h1','h2','f1','f2','k1','k2','hd']:['f1','f2','k1','k2'].concat(P.hands?['h1','h2']:[]);
+  const low=Math.max(...ends.map(k=>Q[k][1]+(k==='hd'?KM_L.H*S:1.6*S))),f=n=>n.toFixed(1),pt=k=>[x+Q[k][0],y-low+Q[k][1]];
+  const ln=(...k)=>`<path d="${k.map((q,i)=>(i?'L':'M')+f(pt(q)[0])+' '+f(pt(q)[1])).join('')}"/>`;
+  svg.innerHTML=`<g style="stroke-width:${(3.2*S).toFixed(2)}">${ln('hip','neck')}<circle cx="${f(pt('hd')[0])}" cy="${f(pt('hd')[1])}" r="${(KM_L.H*S).toFixed(2)}"/>${ln('neck','e1','h1')}${ln('neck','e2','h2')}${ln('hip','k1','f1')}${ln('hip','k2','f2')}</g>${extra}`;
   return B}
+// Pulling: torso tugging back, legs stepping backwards as the cursor goes on (two steps a cycle, one tug a step).
+function kmPull(t){const g=t/700*2*Math.PI,P=kmMix(KMP.pullA,KMP.pullB,(Math.sin(g*2-1)+1)/2),leg=ph=>{const th=-14+24*Math.sin(ph),c=Math.cos(ph);return [th,th+(c>0?42*c:6)]};
+  return {...P,l1:leg(g),l2:leg(g+Math.PI)}}
 let kmRaf=0;
 function kmStart(kit){cancelAnimationFrame(kmRaf);const svg=$('#kitMan');svg.innerHTML='';svg.style.opacity=1;
   if(!kitOpen()||kit.shown)return;
@@ -2127,30 +2137,39 @@ function kmStart(kit){cancelAnimationFrame(kmRaf);const svg=$('#kitMan');svg.inn
   // Already landed once for this kit: he is found kneeling on the button.
   if(kit.manDone){J=t0-2400;landed=true}
   const rel=el=>{const d=$('#kit').getBoundingClientRect(),r=el.getBoundingClientRect();return {l:r.left-d.left,r:r.right-d.left,t:r.top-d.top,b:r.bottom-d.top,w:r.width,h:r.height}};
-  const target=()=>{const b=$('#kitBody .kprep [data-hide]');if(!b)return null;const R=rel(b),body=rel($('#kitBody'));return {x:R.l+R.w/2+8,y:R.t,vis:R.t>body.t-4&&R.b<body.b+4,el:b}};
+  const target=()=>{const b=$('#kitBody .kprep [data-hide]');if(!b)return null;const R=rel(b),body=rel($('#kitBody'));return {x:R.l+R.w/2+8,y:R.t,r:R.r,vis:R.t>body.t-4&&R.b<body.b+4,el:b}};
   const end=()=>{cancelAnimationFrame(kmRaf);$('#kitLBar').classList.remove('kmanon');svg.style.opacity=0;setTimeout(()=>{if(svg.style.opacity==='0')svg.innerHTML=''},320);const b=$('#kitBody .kprep [data-hide]');b&&b.classList.remove('man','hero')};
   const frame=now=>{
     if(st.kit!==kit||kit.shown){end();return}
     const t=now-t0;
     if(!J&&t<PULL&&!reduce){
       // pulling: hands on the cursor, standing inside the bar
-      const bar=$('#kitLBar'),B=rel(bar),p=(parseFloat(bar.style.getPropertyValue('--p'))||0)/100,cx=B.l+B.w*p;
-      bar.classList.add('kmanon');const f=(Math.sin(t/260)+1)/2,P=kmMix(KMP.pullA,KMP.pullB,f),Bn=kmBones(P);
+      const bar=$('#kitLBar'),B=rel(bar),cx=rel($('#kitBar')).r;  // the drawn end of the fill, as it slides
+      bar.classList.add('kmanon');const P=kmPull(t),Bn=kmBones(P);
       const hx=(Bn.h1[0]+Bn.h2[0])/2*KM_S;from={x:Math.max(B.l+16,cx-hx+1),y:B.b-5};kmDraw(svg,P,from.x,from.y,1)}
     else if(!J){J=now;to=target();if(!to||reduce){J=now-2400}if(to)face=to.x>from?.x?-1:1}
     if(J){const j=now-J,tg=target()||to;if(!tg){kmRaf=requestAnimationFrame(frame);return}
       if(!from)from={x:tg.x,y:tg.y};
-      let P,x,y,extra='';
+      let P,x,y,extra='',rot=0;
       if(j<260){P=kmMix(KMP.pullA,KMP.crouch,kmEase(kmClamp(j/200)));x=from.x;y=from.y}
       else if(j<1000){$('#kitLBar').classList.remove('kmanon');const s=kmClamp((j-260)/740),e=s;x=from.x+(tg.x-from.x)*kmEase(s);const hgt=50+Math.abs(tg.y-from.y)*.25;y=from.y+(tg.y-from.y)*e-hgt*4*s*(1-s);
         P=s<.15?kmMix(KMP.crouch,KMP.air,s/.15):s>.82?kmMix(KMP.air,KMP.land,(s-.82)/.18):KMP.air}
       else{x=tg.x;y=tg.y;
-        if(!landed){landed=true;kit.manDone=true;sparks=performance.now();const b=tg.el;b.classList.add('man');b.classList.remove('hero');void b.offsetWidth;b.classList.add('hero');navigator.vibrate&&navigator.vibrate(18)}
-        const k=j-1000;P=k<600?KMP.land:k<900?kmMix(KMP.land,KMP.bow,kmEase((k-600)/300)):k<1300?kmMix(KMP.bow,KMP.kneel,kmEase((k-900)/400)):
-          {...KMP.kneel,t:KMP.kneel.t+Math.sin(k/700)*2.5,n:KMP.kneel.n+Math.sin(k/700-.8)*3};
+        if(!landed){landed=true;kit.manDone=true;sparks=performance.now();const b=tg.el;b.classList.add('man');b.classList.remove('hero');void b.offsetWidth;b.classList.add('hero');setTimeout(()=>b.classList.remove('hero'),950);navigator.vibrate&&navigator.vibrate(18)}
+        const k=j-1000,breathe=()=>({...KMP.kneel,t:KMP.kneel.t+Math.sin(k/700)*2.5,n:KMP.kneel.n+Math.sin(k/700-.8)*3});
+        if(k<600)P=KMP.land;else if(k<900)P=kmMix(KMP.land,KMP.bow,kmEase((k-600)/300));else if(k<1300)P=kmMix(KMP.bow,KMP.kneel,kmEase((k-900)/400));
+        else{// three seconds on his knees, then up, a cartwheel along the button and one back, and down again
+          const q=(k-1300)%5900,D=Math.max(0,Math.min(110,tg.r-tg.x-22));
+          if(q<3000)P=breathe();
+          else if(q<3500)P=kmMix(KMP.kneel,KMP.stand,kmEase((q-3000)/500));
+          else if(q<3650)P=kmMix(KMP.stand,KMP.star,kmEase((q-3500)/150));
+          else if(q<4550){const s=kmEase((q-3650)/900);P=KMP.star;rot=360*s;x=tg.x+D*s}
+          else if(q<5450){const s=kmEase((q-4550)/900);P=KMP.star;rot=-360*s;x=tg.x+D*(1-s)}
+          else if(q<5600)P=kmMix(KMP.star,KMP.stand,kmEase((q-5450)/150));
+          else P=kmMix(KMP.stand,KMP.kneel,kmEase((q-5600)/300))}
         if(!tg.el.classList.contains('man'))tg.el.classList.add('man')}
       if(sparks){const q=(performance.now()-sparks)/450;if(q<1){const o=1-q;extra=[[-1,20],[-1,45],[-1,70],[1,20],[1,45],[1,70]].map(([sd,a])=>{const r=a*Math.PI/180,d0=8+q*14,d1=d0+7*o,X=v=>(x+sd*Math.cos(r)*v).toFixed(1),Y=v=>(y-Math.sin(r)*v*.8).toFixed(1);return `<line class="spark" opacity="${o.toFixed(2)}" x1="${X(d0)}" y1="${Y(d0)}" x2="${X(d1)}" y2="${Y(d1)}"/>`}).join('')}}
-      kmDraw(svg,P,x,y,face,extra);svg.style.opacity=tg.vis===false?0:1}
+      kmDraw(svg,P,x,y,face,extra,rot);svg.style.opacity=tg.vis===false?0:1}
     kmRaf=requestAnimationFrame(frame)};
   kmRaf=requestAnimationFrame(frame);
 }
