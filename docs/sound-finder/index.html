@@ -405,7 +405,8 @@ em.ext{font-style:italic}
 #kitBody .c.vm-simple .ctrl{gap:4px}
 #kitBody .c .vb{width:30px;height:30px;flex:none;border-radius:8px;border:1px solid var(--line);background:transparent;display:grid;place-items:center;padding:0;color:var(--text);cursor:pointer}
 #kitBody .c .vb:active{background:var(--line)}
-#kitBody .c .lvl{flex:1;min-width:26px;text-align:center;font-size:12px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+#kitBody .c.vm-simple .ctrl [data-k=vdn]{margin-left:auto}
+#kitBody .c .lvl{flex:none;width:34px;min-width:26px;text-align:center;font-size:12px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
 #kitBody .c .lvl.moving{color:var(--z)}
 #kitBody .c input[type=range]{flex:1;min-width:0;accent-color:var(--z)}
 .khelp{margin:12px 0 0;color:var(--muted);font-size:13px}
@@ -558,7 +559,7 @@ body.page-libs .cartpop.warn{display:grid}
 .rb-sheet .rb-back{justify-self:start;padding-left:0}
 .rb-q{margin:0;text-align:center;font:800 20px/1.2 var(--font-ui)}
 .rb-kring{position:relative;width:min(270px,70vw,34vh);aspect-ratio:1;margin:0 auto 4px;touch-action:none;user-select:none;-webkit-user-select:none}
-.rb-donut{position:absolute;inset:0;border-radius:50%;cursor:crosshair;background:conic-gradient(var(--music) 0deg 10deg,var(--evt) 110deg 130deg,var(--amb) 230deg 250deg,var(--music) 350deg 360deg);
+.rb-donut{position:absolute;inset:0;border-radius:50%;cursor:crosshair;background:conic-gradient(var(--music) 0deg 12deg,var(--evt) 108deg 132deg,var(--amb) 228deg 252deg,var(--music) 348deg 360deg);
   -webkit-mask:radial-gradient(circle closest-side,transparent 0 40%,#000 calc(40% + 1px));mask:radial-gradient(circle closest-side,transparent 0 40%,#000 calc(40% + 1px));box-shadow:0 10px 30px var(--shadow)}
 /* The kinds' names follow the ring, in its band, upright all round (the top one above its arc, the bottom ones below). */
 .rb-labs{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
@@ -566,7 +567,8 @@ body.page-libs .cartpop.warn{display:grid}
 .rb-trash{position:absolute;left:50%;top:50%;width:34%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:2px dashed var(--muted);background:var(--card);color:var(--muted);display:grid;place-content:center;justify-items:center;gap:2px;cursor:pointer;font:700 12px var(--font-ui)}
 .rb-trash svg{width:26px;height:26px}
 .rb-trash:active,.rb-trash.pick{border-color:var(--text);color:var(--text)}
-.rb-mark{position:absolute;width:30px;height:30px;margin:-15px;border-radius:50%;border:3px solid var(--text);background:var(--mc,transparent);box-shadow:0 2px 10px rgba(0,0,0,.6);pointer-events:none;transition:left .05s,top .05s}
+/* The mark fills the band's width and takes the ring's own colour where it stands; it moves on the compositor. */
+.rb-mark{position:absolute;left:0;top:0;width:var(--mw,60px);height:var(--mw,60px);border-radius:50%;border:3px solid var(--text);box-shadow:0 2px 12px rgba(0,0,0,.6);pointer-events:none;will-change:transform}
 .rb-mark[hidden]{display:none}
 .rb-mixout{display:block;min-height:22px;text-align:center;font:700 15px var(--font-ui);font-variant-numeric:tabular-nums;color:var(--muted)}
 .rb-mixout b{color:var(--text)}
@@ -693,7 +695,7 @@ body.page-libs .cartpop.warn{display:grid}
         <option value="src">library</option>
       </select>
     </label>
-    <label><input type="checkbox" id="nv"> no voice or speech</label>
+    <label><input type="checkbox" id="nv" checked> no voice or speech</label>
     <label><input type="checkbox" id="unk" checked> keep sounds of unknown kind or length</label>
     <label><input type="checkbox" id="auto"> listen to every sound to sort and score it (slower: sounds show once heard)</label>
     <label><input type="checkbox" id="tr" checked> translate French words</label>
@@ -1860,17 +1862,17 @@ function playCtl(it,on,playing,noStop){const v=Math.round(audio.volume*100);
   const busy=st.loadU===it.uid;
   return `<button class="pb play${busy?' loading':''}" data-a="play" aria-busy="${busy}" aria-label="${busy?'Loading':playing?'Pause':'Play'} ${esc(it.title)}">${busy?'<span class="ldr"></span>':playing?ICON.pause:ICON.play}</button>${on&&!noStop?`<button class="pb end" data-a="stop" aria-label="Stop">${ICON.stop}</button>`:''}`}
 function card(it,ctx){
-  const on=st.cur&&st.cur.uid===it.uid,playing=on&&!audio.paused,a=it.an,ty=typeOf(it),kept=inPack(it),ok=a&&a.state==='ok'&&a.v===AN_V;
+  const on=st.cur&&st.cur.uid===it.uid&&!audio.ended,playing=on&&!audio.paused,a=it.an,ty=typeOf(it),kept=inPack(it),ok=a&&a.state==='ok'&&a.v===AN_V;
   const f=ctx==='sto'?it:null,zone=f?f.row:ctx&&ctx.row||'';
   const w=it.type||'',h=heard(it),ok2=!!h;
   let tb='';
-  if(w&&h&&w!==h)tb=`<span class="badge kblend" style="--ka:var(--k-${w});--kb:var(--k-${h})" title="Its library says ${TYPES[w].toLowerCase()}; listening to it heard ${TYPES[h].toLowerCase()}${a.sure?'':' (not sure)'}">${TYPES[w]} / ${TYPES[h]}${a.sure?'':' ?'}</span>`;
-  else if(w)tb=`<span class="badge t-${w}${ok2?' an':''}" title="${ok2?'Its library and listening agree':'Sorted from the words of its library'}">${TYPES[w]}</span>`;
-  else if(h)tb=`<span class="badge t-${h} an" title="Sorted by listening to it">${TYPES[h]}${a.sure?'':' ?'}</span>`;
-  // A sound that is two kinds at once (its blend, doc §10): both, with their share, and what to do with it.
-  const bl=blendOf(it),two=bl&&Object.entries(bl).filter(([,v])=>v>=.2).sort((x,y)=>y[1]-x[1]);
-  if(two&&two.length>1&&!(w&&!two.some(([k])=>BL_T[k]===w))){const [[k1,v1],[k2,v2]]=two,tip={ambience:{events:'In Ambiances, it can play on a random loop: it comes back now and then, like an event.',music:'A melodic ambiance: it can carry a scene as music.'},events:{ambience:'Looped, it can become an ambiance.',music:'A short musical cue: it can strike as an event.'},music:{ambience:'A soft music that can stay under a scene like an ambiance.',events:'A short musical cue: it can strike as an event.'}}[k1][k2];
-    tb=`<span class="badge kblend" style="--ka:var(--k-${BL_T[k1]});--kb:var(--k-${BL_T[k2]})" title="Listening hears ${Math.round(v1*100)} % ${TYPES[BL_T[k1]].toLowerCase()} and ${Math.round(v2*100)} % ${TYPES[BL_T[k2]].toLowerCase()}. ${tip}">${TYPES[BL_T[k1]]} ${Math.round(v1*100)} % · ${TYPES[BL_T[k2]]} ${Math.round(v2*100)} %</span>`}
+  /* What listening heard, in % only (2 Dec.): each kind of 20 % or more, voice included, in its colour. Before it is
+     heard, the library's own word. */
+  if(ok2&&a.p){const P={mus:a.p[0],voi:a.p[1],amb:a.p[2],sfx:a.p[3]},ks=Object.entries(P).filter(([,v])=>v>=.2).sort((x,y)=>y[1]-x[1]);
+    const tip={amb:{sfx:' Looped, an event can become an ambiance; in Ambiances on a random loop, this one comes back like an event.',mus:' A melodic ambiance: it can carry a scene as music.'},sfx:{amb:' Looped, it can become an ambiance.',mus:' A short musical cue: it can strike as an event.'},mus:{amb:' A soft music that can stay under a scene.',sfx:' A short musical cue: it can strike as an event.'}};
+    const t=ks.length>1&&tip[ks[0][0]]&&tip[ks[0][0]][ks[1][0]]||'';
+    tb=ks.map(([k,v])=>`<span class="badge t-${k} an" title="Listening hears ${Math.round(v*100)} % ${TYPES[k].toLowerCase()}.${t}">${TYPES[k]} ${Math.round(v*100)} %</span>`).join('')}
+  else if(w)tb=`<span class="badge t-${w}" title="Sorted from the words of its library">${TYPES[w]}</span>`;
   if(ok2)tb+=qBadges(it,zone);
   if(ok2){const F=a.F;tb+=`<span class="badge" title="held notes ${F.tonRun.toFixed(2)} s, pitched ${(F.tonAct*100).toFixed(0)} %, harmonics ${(F.harm*100).toFixed(0)} %, 4 Hz modulation ${F.mod4.toFixed(2)}, quiet frames ${F.low.toFixed(2)}, pulse ${F.pulse.toFixed(2)}">listened</span>`}
   else if(a&&a.state==='run')tb+='<span class="badge">listening…</span>';
@@ -2087,10 +2089,12 @@ function renderKit(){
   $('#kitMark').innerHTML=sv(G[k.id],'i');$('#kitTitle').textContent=k.title;$('#kitDesc').textContent=k.desc;
   kit.slots.forEach(sl=>{if(!sl.drop&&sl.state==='ok')kSync(sl)});
   /* The kit shows once every first sound is found and loaded, ready to play at once, as a Troubadour story after
-     its Preparing step. A file too slow does not hold it back more than 30 s. */
+     its Preparing step, and once the automatic picks are settled, so nothing changes under the troubadour's finger.
+     A file too slow (25 s) gives way to the next candidate (kFetch). */
   const done=live.filter(s=>s.state!=='run').length,picks=live.map(curOf).filter(Boolean),fresh=picks.filter(p=>!inPack(p)).length;
   const ready=live.filter(kReady).length;if(ready===live.length&&done===live.length)kit.shown=true;
-  if(!kit.shown&&!kit.waitT)kit.waitT=setTimeout(()=>{kit.shown=true;if(st.kit===kit)renderKit()},30000);
+  // A slot whose best pick is still being heard stops waiting after 40 s and keeps what it has.
+  if(!kit.shown&&done===live.length&&!kit.trialT)kit.trialT=setTimeout(()=>{if(st.kit!==kit)return;kit.slots.forEach(s=>s.trial=null);renderKit()},40000);
   $('#kitBar').style.width=(live.length?(kit.shown?100:(done+ready)/(2*live.length)*100):100)+'%';
   $('#kitState').textContent=done<live.length?`Gathering sounds, ${done} of ${live.length}`:!kit.shown?`Preparing the sounds, ${ready} of ${live.length} ready`:picks.length?`${picks.length} sounds ready: listen, swap what does not fit, then add them.`:'Nothing found: allow every free licence, or try another place.';
   const add=$('#kitAdd');add.disabled=!kit.shown||!fresh||done<live.length&&!picks.length;
@@ -2208,13 +2212,15 @@ function kAfter(v){if(!st.kit)return;const row=st.kit.slots.filter(s=>s.row==='m
 let kLoading=0;const kQueue=[];
 function kPump(){while(kLoading<3&&kQueue.length){const v=kQueue.shift();if(v.dead)continue;kLoading++;kFetch(v).finally(()=>{kLoading--;kPump()})}}
 async function kFetch(v){const sl=v.sl,it=v.it;
-  try{await ensure(it);const b=await getBlob(it);if(v.dead)return;v.attach(b);if(v.autoplay)kToggle(v);if(st.kit&&!st.kit.shown)renderKit()}
+  const slow=setTimeout(()=>{if(v.dead||v.state!=='loading'||!st.kit||st.kit.shown||sl.userPick||sl.kv!==v)return;
+    if((sl.slow=(sl.slow||0)+1)<4&&pickList(sl).length>1){nextPick(sl);renderKit()}},25000);
+  try{await ensure(it);const b=await getBlob(it);clearTimeout(slow);if(v.dead)return;v.attach(b);if(v.autoplay)kToggle(v);if(st.kit&&!st.kit.shown)renderKit()}
   catch(e){if(v.dead)return;v.set('error');v.why=e&&e.message;
     // A sound this page cannot fetch rolls on by itself to the next one, unless the troubadour chose it.
     if(sl.kv===v&&!sl.userPick&&(sl.fails=(sl.fails||0)+1)<4&&pickList(sl).length>1)nextPick(sl);
     renderKit()}
 }
-const kReady=sl=>sl.drop||sl.state==='none'||(sl.state==='ok'&&(!curOf(sl)||!KVoice||(sl.kv&&sl.kv.state!=='loading')));
+const kReady=sl=>sl.drop||sl.state==='none'||(sl.state==='ok'&&(!curOf(sl)||!KVoice||(sl.kv&&sl.kv.state!=='loading'&&(!sl.trial||sl.userPick))));
 function kDrop(v){if(!v||v.dead)return;v.dead=true;v.rnd=false;v.next=0;const ms=v.active?TB.fade:0;if(v.active)v.end(ms);setTimeout(()=>{try{v.destroy()}catch(_){}},ms+300)}
 function kSync(sl){const it=curOf(sl);
   if(!KVoice||!it||sl.drop){if(sl.kv){kDrop(sl.kv);sl.kv=null}return}
@@ -2313,7 +2319,7 @@ function renderPack(){
 }
 /* A line of the cart: listen, what it is, its row and how it plays, and remove. */
 function cartItem(f){
-  const on=st.cur&&st.cur.uid===f.uid,playing=on&&!audio.paused,lic=normLic(f.lic),rok=recOk(lic);
+  const on=st.cur&&st.cur.uid===f.uid&&!audio.ended,playing=on&&!audio.paused,lic=normLic(f.lic),rok=recOk(lic);
   const loops=f.row==='music'?['once','twice','infinite','after']:f.row==='soundbox'||f.row==='off'?[]:['once','twice','infinite','random'];
   const LL={once:'Plays 1×',twice:'Plays 2×',infinite:'Loops ∞',random:'Random',after:'After'};
   return `<article class="card citem z-${f.row}${on?' on':''}" data-u="${esc(f.uid)}">
@@ -2884,11 +2890,15 @@ function rbPick(){if(calSt.step!=='kind'||calSt.picked===calSt.i)return;calSt.pi
 (()=>{let on=null;
   const at=(e,ring)=>{const r=ring.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,d=Math.hypot(dx,dy)/(r.width/2);
     return {deg:(Math.atan2(dx,-dy)*180/Math.PI+360)%360,d,x:dx+r.width/2,y:dy+r.height/2}};
-  const show=(ring,p)=>{const m=ringMix(p.deg),k=ring.querySelector('.rb-mark');k.hidden=false;
-    // The mark sits on the middle of the ring, at the angle pressed.
-    const rr=ring.clientWidth/2*.7,a=p.deg*Math.PI/180;k.style.left=(ring.clientWidth/2+rr*Math.sin(a))+'px';k.style.top=(ring.clientWidth/2-rr*Math.cos(a))+'px';
-    k.style.background=TCOL(Object.entries(m).sort((x,y)=>y[1]-x[1])[0][0]);
-    const o=$('#rbMixOut');if(o)o.innerHTML=`<b>${mixText(m)}</b>`;ring.querySelector('.rb-donut').setAttribute('aria-valuetext',mixText(m));return m};
+  // The colour the ring shows at an angle: the two kinds around it, mixed as the gradient mixes them.
+  const ringColor=deg=>{deg=(deg%360+360)%360;const seg=[['music','events',0],['events','ambience',120],['ambience','music',240]].find(([, ,a0])=>deg>=a0&&deg<a0+120);
+    let t=(deg-seg[2]-12)/96;t=Math.max(0,Math.min(1,t));return `color-mix(in srgb,${TCOL(seg[1])} ${(t*100).toFixed(1)}%,${TCOL(seg[0])})`};
+  let raf=0,want=null;
+  const show=(ring,p)=>{const m=ringMix(p.deg);want={ring,p,m};
+    if(!raf)raf=requestAnimationFrame(()=>{raf=0;const {ring,p,m}=want,k=ring.querySelector('.rb-mark'),w=ring.clientWidth,R=w/2,mw=R*.6-6,rr=R*.7,a=p.deg*Math.PI/180;
+      k.hidden=false;k.style.setProperty('--mw',mw+'px');k.style.transform=`translate(${R+rr*Math.sin(a)-mw/2}px,${R-rr*Math.cos(a)-mw/2}px)`;k.style.background=ringColor(p.deg);
+      const o=$('#rbMixOut');if(o)o.innerHTML=`<b>${mixText(m)}</b>`;ring.querySelector('.rb-donut').setAttribute('aria-valuetext',mixText(m))});
+    return m};
   $('#cal').addEventListener('pointerdown',e=>{const ring=e.target.closest('#rbRing');if(!ring||e.target.closest('.rb-trash')||calSt.step!=='kind'||calSt.busy)return;
     const p=at(e,ring);if(p.d<.4||p.d>1.08)return;e.preventDefault();on={id:e.pointerId,ring,m:show(ring,p)};try{ring.setPointerCapture(e.pointerId)}catch(_){}});
   addEventListener('pointermove',e=>{if(!on||e.pointerId!==on.id)return;on.m=show(on.ring,at(e,on.ring))});
@@ -3111,7 +3121,7 @@ $('#keys').addEventListener('click',async e=>{
 
 /* ---------- Start ---------- */
 ['pprev','pplay','pnext','ploop','pclose','cutX'].forEach((id,i)=>$('#'+id).innerHTML=[ICON.prev,ICON.play,ICON.next,ICON.loop,ICON.close,ICON.close][i]);
-const flt=store.get('flt',null);if(flt){['lic','sort'].forEach(k=>{if(flt[k]&&[...$('#'+k).options].some(o=>o.value===flt[k]))$('#'+k).value=flt[k]});$('#unk').checked=flt.unk!==false;$('#nv').checked=!!flt.nv}
+const flt=store.get('flt',null);if(flt){['lic','sort'].forEach(k=>{if(flt[k]&&[...$('#'+k).options].some(o=>o.value===flt[k]))$('#'+k).value=flt[k]});$('#unk').checked=flt.unk!==false;$('#nv').checked=store.get('nvOn',false)?flt.nv!==false:true}store.set('nvOn',true);
 $('#en').checked=EN.on;$('#enHf').checked=EN.hf;$('#enNr').checked=EN.nr;enApply();$('#auto').checked=store.get('listen',true);paintQuick();if(typeof paintFilters==='function')setTimeout(paintFilters);$('#tr').checked=store.get('tr',true);
 favs.forEach(f=>{if(!f.row)f.row=defaultRow(f);if(!f.loop)f.loop=defaultLoop(f.row)});savePack();
 renderSources();renderKeys();renderHist();
