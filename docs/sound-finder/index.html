@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <script src="nebula.js"></script>
+<script src="../shared/troubadour-voice.js?v=261118.9"></script>
 <script>
   /* No zoom in the web app: iOS ignores user-scalable, so pinches and double taps are stopped here too. */
   (function(){var last=0;
@@ -371,6 +372,41 @@ em.ext{font-style:italic}
 .sw.swiping{transition:none}
 .sw.gone{opacity:0;transform:translateX(-110%)}
 .ksec .kmore{margin-left:auto;width:30px;height:30px}
+/* Kit sounds are Troubadour table cards (docs/play/style.css, SlotCard): same look, same buttons, same behaviour. */
+.kcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:8px}
+.kcards>.layer,.kcards>.pad{margin:0}
+#kitBody .c{border-radius:12px;background:var(--card);border:1px solid var(--line);padding:8px 10px;display:flex;flex-direction:column;gap:7px;transition:border-color .15s,box-shadow .15s,transform .25s ease-out,opacity .2s;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#kitBody .c.swiping{transition:none}
+#kitBody .c.on{border-color:var(--z);box-shadow:0 0 0 1px var(--z) inset}
+#kitBody .c .ch{gap:5px;min-height:24px}
+#kitBody .c .nm{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:clip;font-weight:600;font-size:15px}
+#kitBody .c .nm>span{display:inline-block}
+#kitBody .c .nm.roll{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 6px,#000 calc(100% - 10px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 6px,#000 calc(100% - 10px),transparent 100%)}
+#kitBody .c .nm.roll>span{padding:0 4px;animation:kroll var(--rd,5s) ease-in-out infinite alternate}
+@keyframes kroll{0%,18%{transform:translateX(0)}82%,100%{transform:translateX(var(--roll,0))}}
+@media(prefers-reduced-motion:reduce){#kitBody .c .nm.roll>span{animation:none}}
+#kitBody .c .ch small,#kitBody .c.vm-hidden .ctrl small{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+#kitBody .c.vm-hidden .ctrl small{flex:1;text-align:right}
+#kitBody .c small.warn{color:var(--evt);font-weight:600}
+#kitBody .c .loop{min-width:34px;height:24px;padding:0 7px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--text);font-size:12px;font-weight:600;cursor:pointer;display:grid;place-items:center}
+#kitBody .c .loop.inf{color:var(--blue,#5aa9ff);border-color:color-mix(in srgb,var(--blue,#5aa9ff) 50%,var(--line))}
+#kitBody .c .loop.rnd{color:var(--evt);border-color:color-mix(in srgb,var(--evt) 55%,var(--line))}
+#kitBody .c .loop.aft{color:var(--music);border-color:color-mix(in srgb,var(--music) 55%,var(--line))}
+#kitBody .c .loop svg{display:block}
+#kitBody .c .fill{height:100%;width:0;border-radius:3px}
+#kitBody .c.loading .track{background:linear-gradient(90deg,var(--line) 0 40%,var(--muted) 50%,var(--line) 60% 100%) 0 0/300% 100%;animation:kshim 1.2s linear infinite;opacity:.6}
+@keyframes kshim{to{background-position:-150% 0}}
+#kitBody .c .ctrl{flex-wrap:nowrap}
+#kitBody .c.on .pb.play{background:var(--z);border-color:var(--z);color:var(--on-z)}
+#kitBody .c .pb.end{background:transparent}
+#kitBody .c .pb:disabled{color:var(--muted);cursor:default;opacity:.6}
+#kitBody .c.err{opacity:.6}
+#kitBody .c.vm-simple .ctrl{gap:4px}
+#kitBody .c .vb{width:30px;height:30px;flex:none;border-radius:8px;border:1px solid var(--line);background:transparent;display:grid;place-items:center;padding:0;color:var(--text);cursor:pointer}
+#kitBody .c .vb:active{background:var(--line)}
+#kitBody .c .lvl{flex:1;min-width:26px;text-align:center;font-size:12px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+#kitBody .c .lvl.moving{color:var(--z)}
+#kitBody .c input[type=range]{flex:1;min-width:0;accent-color:var(--z)}
 .khelp{margin:12px 0 0;color:var(--muted);font-size:13px}
 .ctx{position:fixed;z-index:30;background:var(--bar);border:1px solid var(--line);border-radius:16px;box-shadow:0 30px 80px var(--shadow);width:min(360px,calc(100vw - 24px));padding:14px 16px 10px;display:grid;gap:10px}
 .ctx[hidden]{display:none}
@@ -385,6 +421,7 @@ em.ext{font-style:italic}
 .ctx .cacts button,.ctx .cacts a{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 8px;border:0;border-radius:10px;background:transparent;color:var(--text);font:500 15px var(--font-ui);text-decoration:none;cursor:pointer;text-align:left;justify-content:flex-start;width:100%}
 .ctx .cacts button:hover,.ctx .cacts a:hover,.ctx .cacts :focus-visible{background:var(--card)}
 .ctx .cacts .danger{color:var(--danger)}
+.ctx .kdot{width:12px;height:12px;border-radius:50%;flex:none;--k-mus:var(--music);--k-amb:var(--amb);--k-sfx:var(--evt)}
 .ctx .cacts svg{width:18px;height:18px;flex:none}
 @media(hover:none){.card,.sw,.xlc{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}
 #kitBody{position:relative}
@@ -782,6 +819,7 @@ const strip=h=>new DOMParser().parseFromString(String(h||''),'text/html').body.t
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const sv=(d,c='i')=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const ICON={
+  info:'<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg>',
   play:sv('M7 4.5v15l13-7.5z','i f'),pause:'<svg class="i f" viewBox="0 0 24 24"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></svg>',
   prev:sv('M18 6l-8 6 8 6zM6 6v12'),next:sv('M6 6l8 6-8 6zM18 6v12'),
   loop:sv('M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4'),close:sv('M6 6l12 12M18 6L6 18'),
@@ -1687,7 +1725,8 @@ const audioPlain=audio,noCors=new Set(),hostOf=u=>{try{return new URL(u,location
 const uid=it=>(it.page||it.url||it.lid||it.title).replace(/^https?:\/\//,'').toLowerCase();
 const inPack=it=>favs.some(f=>f.uid===it.uid);
 function defaultRow(it){const t=typeOf(it);return t==='mus'?'music':t==='amb'?'ambience':'events'}
-function defaultLoop(row){return row==='music'||row==='ambience'?'infinite':'once'}
+// Every sound of a pack plays once by default (2 Dec.): how it loops is set at the table, not here.
+function defaultLoop(row){return 'once'}
 function clean(it){const {an,...r}=it;return {...r,an:an&&an.state==='ok'?an:undefined}}
 const EXP={on:false,p:0,eta:null};
 const savePack=()=>{store.set('story-sounds',favs);store.set('story',pack);paintCount()};
@@ -1799,9 +1838,9 @@ const LOOPB={infinite:['inf','∞','Loops until stopped'],random:['rnd','Random'
 function loopBadge(l){const b=LOOPB[l];return b?`<span class="loopb ${b[0]}" title="${b[2]}">${b[1]}</span>`:''}
 function cardTime(it,on){if(on&&isFinite(audio.currentTime)&&audio.currentTime>0){const d=isFinite(audio.duration)?audio.duration:it.dur;return fmt(audio.currentTime)+(d?' / '+fmt(d):'')}return it.dur?fmt(it.dur):''}
 function cardPct(on){return on&&isFinite(audio.duration)&&audio.duration?Math.min(100,audio.currentTime/audio.duration*100):0}
-function playCtl(it,on,playing){const v=Math.round(audio.volume*100);
+function playCtl(it,on,playing,noStop){const v=Math.round(audio.volume*100);
   const busy=st.loadU===it.uid;
-  return `<button class="pb play${busy?' loading':''}" data-a="play" aria-busy="${busy}" aria-label="${busy?'Loading':playing?'Pause':'Play'} ${esc(it.title)}">${busy?'<span class="ldr"></span>':playing?ICON.pause:ICON.play}</button>${on?`<button class="pb end" data-a="stop" aria-label="Stop">${ICON.stop}</button><input type="range" min="0" max="100" value="${v}" data-a="vol" aria-label="Volume" style="--p:${v}%">`:''}`}
+  return `<button class="pb play${busy?' loading':''}" data-a="play" aria-busy="${busy}" aria-label="${busy?'Loading':playing?'Pause':'Play'} ${esc(it.title)}">${busy?'<span class="ldr"></span>':playing?ICON.pause:ICON.play}</button>${on&&!noStop?`<button class="pb end" data-a="stop" aria-label="Stop">${ICON.stop}</button>`:''}`}
 function card(it,ctx){
   const on=st.cur&&st.cur.uid===it.uid,playing=on&&!audio.paused,a=it.an,ty=typeOf(it),kept=inPack(it),ok=a&&a.state==='ok'&&a.v===AN_V;
   const f=ctx==='sto'?it:null,zone=f?f.row:ctx&&ctx.row||'';
@@ -1838,12 +1877,10 @@ function card(it,ctx){
     <div class="ctrl">${playCtl(it,on,playing)}<span class="sp"></span>
       ${kitBtns}
       ${ctx&&ctx.kit?'':`<button class="btn small add${kept?' in':''}" data-a="keep" aria-pressed="${kept}" aria-label="${kept?'In your pack, take it out':'Add to the pack'}" title="${kept?'Take out of the pack':'Add to the pack'}">${kept?ICON.check+'<span class="hide-s">In pack</span>':ICON.add+'<span class="hide-s">Add</span>'}</button>`}
-      ${ok||(a&&a.state==='run')?'':`<button class="ico" data-a="an" aria-label="Listen to sort it" title="Listen to sort it">${ICON.wave}</button>`}
       <button class="ico" data-a="cut" aria-label="Cut a part" title="Cut a part">${ICON.cut}</button>
-      <button class="ico" data-a="cred" aria-label="Copy the credit" title="Copy the credit">${ICON.cred}</button>
+      <button class="ico" data-a="info" aria-label="Licence and credit" title="Licence and credit">${ICON.info||ICON.cred}</button>
       ${f?`<label class="ico" title="Attach the file you downloaded" aria-label="Attach a file">${ICON.attach}<input type="file" data-a="attach" accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac" hidden></label>`:''}
-      <button class="ico" data-a="dl" aria-label="Download" title="Download">${ICON.dl}</button>
-      <a class="ico" href="${esc(it.page)}" target="_blank" rel="noopener" aria-label="Original page" title="Original page">${ICON.ext}</a>
+      ${it.page?`<a class="ico" href="${esc(it.page)}" target="_blank" rel="noopener" aria-label="Original page" title="Original page">${ICON.ext}</a>`:''}
     </div>${ctl}</article>`;
 }
 function refresh(it){
@@ -1955,7 +1992,7 @@ function kitHeard(it){
       const used=usedKeys(kit,sl),l=pickList(sl);
       // Unheard ones (the library refused) count 60; earlier ranks keep a small edge.
       const best=sl.trial.filter(c=>!used.has(recKey(c))&&l.includes(c)).map((c,j)=>[c,(fitOf(c,sl.row)??60)-j*4]).sort((x,y)=>y[1]-x[1])[0];
-      if(best){const j=l.indexOf(best[0]);if(j>=0&&j!==((sl.pick%l.length)+l.length)%l.length){sl.pick=j;if(sl.on)layerOn(sl,true)}}
+      if(best){const j=l.indexOf(best[0]);if(j>=0&&j!==((sl.pick%l.length)+l.length)%l.length){sl.pick=j}}
       sl.trial=null;ch=true;
     }
     if(curOf(sl)!==it||it.an.state!=='ok')return;
@@ -1964,7 +2001,7 @@ function kitHeard(it){
     if(!sl.userVol&&it.an.F&&isFinite(it.an.F.lvl)){
       const second=sl.row==='ambience'&&kit.slots.findIndex(o=>o.row==='ambience'&&!o.drop)!==i;
       const g=Math.pow(10,(LEVEL[sl.row]-(second?3:0)-it.an.F.lvl)/20)*(sl.row==='music'?.8:1);
-      sl.vol=Math.max(.12,Math.min(1,g));if(sl.v)setLevel(sl.v,sl.vol,FADE);ch=true}
+      sl.vol=Math.max(.12,Math.min(1,g));if(sl.kv&&!sl.kv.active&&sl.kv.state!=='paused')sl.kv.setVol(sl.vol);ch=true}
   });
   if(ch)renderKit();
 }
@@ -1977,7 +2014,7 @@ function nextPick(sl){
 const kitLibs=row=>Object.keys(SRC).filter(s=>$('#src-'+s)?.checked&&usable(s)&&(row==='music'?['ov','ja','in','wm','ia']:['ov','fs','sx','wm','eu']).includes(s));
 const pickList=sl=>sl.cands.filter(c=>!oneWord(c)&&(!$('#kitStrict').checked||recOk(c.lic))&&(!$('#nv').checked||sl.row==='events'||!hasVoice(c)));
 const curOf=sl=>{const l=pickList(sl);return l.length?l[((sl.pick%l.length)+l.length)%l.length]:null};
-const mixOn=()=>!!st.kit&&st.kit.slots.some(s=>s.on);
+const mixOn=()=>!!st.kit&&st.kit.slots.some(s=>s.kv&&(s.kv.active||s.kv.waiting));
 const kitOpen=()=>$('#kit').classList.contains('open');
 function showKit(){
   const d=$('#kit');d.classList.add('open');d.setAttribute('aria-hidden','false');$('#kitScrim').classList.add('open');document.body.classList.add('kit-open');
@@ -1985,7 +2022,7 @@ function showKit(){
 }
 function closeKit(){
   if(!st.kit&&!kitOpen())return;
-  stopMix();const id=st.kit&&st.kit.k.id;
+  stopMix(null,true);const id=st.kit&&st.kit.k.id;
   $('#kit').classList.remove('open');$('#kit').setAttribute('aria-hidden','true');$('#kitScrim').classList.remove('open');document.body.classList.remove('kit-open');
   markKit(null);st.kit=null;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
   if(id&&neb&&matchMedia('(min-width:701px)').matches&&document.body.classList.contains('page-places'))neb.focus(id);
@@ -1993,7 +2030,7 @@ function closeKit(){
 async function openKit(id,fromHash){
   const k=KITS.find(x=>x.id===id);if(!k)return;
   if(st.kit&&st.kit.k.id===id){showKit();return}
-  stopMix();markKit(id);
+  stopMix(null,true);markKit(id);
   const kit={k,added:0,slots:k.slots.map(([row,q])=>newSlot(row,q))};
   st.kit=kit;kitStat('opened');kitStat('slots',kit.slots.length);$('#kitDone').hidden=true;$('#kitBody').scrollTop=0;renderKit();showKit();
   if(!fromHash)try{history.replaceState(null,'','#kit-'+id)}catch(e){}
@@ -2020,20 +2057,10 @@ function slotHtml(sl,i){
   const row=sl.row,q=esc(sl.q),cur=sl.state==='ok'&&curOf(sl),n=pickList(sl).length,pos=n?((sl.pick%n)+n)%n+1:0;
   const libs=kitLibs(row).map(k=>SRC[k].name).join(', ');
   const lic=cur&&`${esc(normLic(cur.lic))}${recOk(cur.lic)?'':', table only'}`;
-  if(row==='events'){
-    if(sl.state==='run')return `<div class="pad wait"><span class="spin"></span><span>Looking for “${q}”</span></div>`;
-    if(!cur)return `<div class="pad none sw" data-i="${i}" tabindex="-1"><div class="padhit" style="cursor:default"><b>Nothing for “${q}”</b><span>${$('#kitStrict').checked?'Allow every free licence above.':'Try another place.'}</span></div></div>`;
-    return `<div class="pad sw" data-i="${i}"><button class="padhit" data-k="hit" aria-label="Play ${esc(cur.title)}"><span class="tap">${ICON.play}Tap</span><b title="${esc(cur.title)}">${esc(cur.title)}</b><span>${cur.dur?fmt(cur.dur)+', ':''}${lic}</span></button>
-      <div class="padctl"><button class="ico sm" data-k="next" aria-label="Roll another sound (${pos} of ${n})" title="Roll another sound (${pos} of ${n})"${n<2?' disabled':''}>${ICON.dice}</button></div></div>`;
-  }
   if(sl.state==='run')return `<div class="layer wait z-${row}"><span class="spin"></span><span>Looking for “${q}” in ${esc(libs||'no library')}</span></div>`;
   if(!cur)return `<div class="layer none sw z-${row}" data-i="${i}"><span></span><div class="lmeta"><b>Nothing free found for “${q}”</b><span>${$('#kitStrict').checked?'Allow every free licence above, or search it yourself.':'Search it yourself.'}</span></div>
     <div class="lctl"><button class="btn small" data-k="search">Search it</button></div></div>`;
-  return `<div class="layer sw z-${row}${sl.on?' on':''}" data-i="${i}">
-    <button class="pb${sl.loading?' loading':''}" data-k="play" aria-busy="${!!sl.loading}" aria-label="${sl.loading?'Loading':sl.on?'Stop':'Play'} ${esc(cur.title)}">${sl.loading?'<span class="ldr"></span>':sl.on?ICON.pause:ICON.play}</button>
-    <div class="lmeta"><b title="${esc(cur.title)}">${esc(cur.title)}</b><span>${cur.creator?esc(cur.creator):'Unknown author'}, ${esc(cur.src)}, ${lic}${cur.dur?', '+fmt(cur.dur):''}${fitOf(cur,row)!=null?`, fit ${fitOf(cur,row)}`:sl.trial?', listening…':''}</span></div>
-    <div class="lctl"><input type="range" min="0" max="100" value="${Math.round(sl.vol*100)}" data-k="vol" aria-label="Level of ${esc(cur.title)}">
-      <button class="btn small" data-k="next"${n<2?' disabled':''}>${ICON.dice}Another <span class="cnt">${pos}/${n}</span></button></div></div>`;
+  return kCard(sl,i,cur);
 }
 function renderKit(){
   const kit=st.kit;if(!kit)return;const k=kit.k,live=kit.slots.filter(s=>!s.drop);
@@ -2047,13 +2074,14 @@ function renderKit(){
   const sec=(row,hint)=>{const rs=kit.slots.map((s,i)=>[s,i]).filter(([s])=>s.row===row&&!s.drop);if(!rs.length&&!moreWord(kit,row))return '';
     const inner=rs.map(([s,i])=>slotHtml(s,i)).join('');
     const w=moreWord(kit,row);
-    return `<div class="ksec"><span class="z ${row}">${ROWS[row]}</span><span class="khint">${hint}</span><button class="ico sm kmore" type="button" data-k="more" data-row="${row}"${w?` aria-label="Add a suggestion: ${esc(w)}" title="Add “${esc(w)}”"`:' disabled aria-label="No more suggestions" title="No more suggestions"'}>${ICON.add}</button></div>${row==='events'?`<div class="pads">${inner}</div>`:inner}`};
+    return `<div class="ksec"><span class="z ${row}">${ROWS[row]}</span><span class="khint">${hint}</span><button class="ico sm kmore" type="button" data-k="more" data-row="${row}"${w?` aria-label="Add a suggestion: ${esc(w)}" title="Add “${esc(w)}”"`:' disabled aria-label="No more suggestions" title="No more suggestions"'}>${ICON.add}</button></div><div class="kcards">${inner}</div>`};
   const dropped=kit.slots.map((s,i)=>[s,i]).filter(([s])=>s.drop);
   const i=KITS.indexOf(k),prev=KITS[(i-1+KITS.length)%KITS.length],next=KITS[(i+1)%KITS.length];
-  $('#kitBody').innerHTML=sec('music','loops under the scene')+sec('ambience','loop together, set each level')+sec('events','tap a pad to hear it')+
-    `<p class="khelp">Swipe a sound left to remove it. Hold it for its licence, its credit and its page.</p>`+
+  $('#kitBody').innerHTML=sec('music','one at a time, crossfaded')+sec('ambience','loop together')+sec('events','strike at once')+
+    `<p class="khelp">The cards play as at your Troubadour table, with its settings. Swipe a sound left to remove it. Hold it for another sound, its licence, its credit and its page.</p>`+
     (dropped.length?`<div class="kdropped">Removed: ${dropped.map(([s,j])=>`<button type="button" data-k="back" data-i="${j}" title="Bring it back">${esc(s.q)}</button>`).join('')}</div>`:'')+
     `<nav class="knav" aria-label="Other places along the wire"><button class="btn" type="button" data-k="go" data-kit="${prev.id}">${ICON.prev}<span><small>Previous place</small>${esc(prev.title)}</span></button><button class="btn" type="button" data-k="go" data-kit="${next.id}"><span><small>Next place</small>${esc(next.title)}</span>${ICON.next}</button></nav>`;
+  kit.slots.forEach(sl=>{if(!sl.drop&&sl.state==='ok')kSync(sl)});kBind();
 }
 /* Kit audio. iPhones ignore the volume of a media element: each voice goes through a Web Audio gain, then the
    kit's master gain (the page volume). A library without CORS cannot enter Web Audio: that voice plays straight, and
@@ -2083,40 +2111,98 @@ function setLevel(v,to,sec){
 function startVoice(v,to,sec=FADE){v.playing=true;v.target=to;const e=v.el;
   return e.play().then(()=>{if(v.el===e)setLevel(v,to,sec)},err=>new Promise((ok,no)=>setTimeout(()=>v.fell?ok():no(err),400)))}
 function stopVoice(v,sec=FADE){if(!v||v.dead)return;v.playing=false;setLevel(v,0,sec);setTimeout(()=>{v.dead=true;clearInterval(v.tm);try{v.el.pause();v.el.removeAttribute('src');v.el.load()}catch(_){}try{v.g&&v.g.disconnect()}catch(_){}},sec*1000+120)}
-const voiceLevel=sl=>sl.v&&sl.v.g?sl.vol:sl.vol; // the master gain carries the page volume for Web Audio voices
-async function layerOn(sl,on){
-  if(!on){stopVoice(sl.v);sl.v=null;sl.on=false;return}
-  const it=curOf(sl);if(!it)return;
+/* ---------- Kit cards: the Troubadour table ----------
+   A kit plays exactly as the Troubadour app does: the shared card logic (../shared/troubadour-voice.js, the same as
+   the web player and Troubadour for iPhone), the same card (docs/play/app.js buildCard, paintCard), the troubadour's
+   own settings (fade-out, fade-in, crossfade, longest random pause, volume buttons), read from this site.
+   Music plays one at a time (a new one crossfades), ambiances loop together and rise over the fade-in, events
+   strike at once; the loop button goes 1×, 2×, ∞, then random (ambiances, events) or play after (music).
+   Each card's file is fetched whole before it plays, as the app prepares a story. */
+const TB=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('troubadour.settings')||'{}')||{}}catch(_){}
+  return Object.assign({fade:4000,fadeIn:2000,crossfade:true,randomMax:17,even:true},o,{vol:Object.assign({music:'simple',ambience:'simple',events:'simple'},o.vol||{})})})();
+const KZ={music:{id:'music',label:'Music',color:'var(--music)',loop:2},ambience:{id:'ambience',label:'Ambiances',color:'var(--amb)',loop:2},events:{id:'events',label:'Events',color:'var(--evt)',loop:0}};
+const KLOOP=['1×','2×','∞'],KSVG={random:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>',
+  after:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h12M4 11h9M4 16h6M15 13v7l6-3.5z"/></svg>',
+  dn:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M16 12h5"/></svg>',
+  up:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M16 12h5M18.5 9.5v5"/></svg>'};
+const KVoice=window.TroubadourVoice?TroubadourVoice.define({audio:()=>actx(),ctx:()=>actx(),master:()=>kitMaster(),settings:TB,curve:v=>v*v,paintCard:v=>kPaint(v),playAfter:v=>kAfter(v)}):null;
+const kAll=()=>st.kit?st.kit.slots.map(s=>s.kv).filter(Boolean):[];
+const kStartFade=()=>Math.max(.03,(+TB.fadeIn||0)/1000);
+const kRandom=()=>500+Math.floor(Math.random()*Math.max(1,Math.min(60,Math.max(1,Math.round(+TB.randomMax||17)))*1000-500));
+const kNextLoop=(l,z)=>z==='music'?(l===2?4:l===4?0:(l+1)%3):(l+1)%4;
+function kCard(sl,i,cur){const mode=TB.vol[sl.row]||'simple',v=sl.kv;
+  return `<div class="c sw vm-${mode}" data-i="${i}" style="--z:${KZ[sl.row].color}">
+    <div class="ch"><b class="nm" title="${esc(cur.title)}"><span>${esc(cur.title)}</span></b>${mode!=='hidden'?'<small class="rem"></small>':''}<button class="loop" type="button" data-k="loop" title="${sl.row==='music'?'Loop: once, twice, forever, play after':'Loop: once, twice, forever, random'}"></button></div>
+    <div class="track"><div class="fill"></div></div>
+    <div class="ctrl"><button class="pb play" type="button" data-k="tplay"></button><button class="pb end" type="button" data-k="tend" aria-label="Fade out ${esc(cur.title)}" title="Fade out">${ICON.stop}</button>${
+      mode==='full'?`<input type="range" min="0" max="1" step="0.01" value="${v?v.vol:sl.vol}" data-k="tvol" aria-label="${esc(cur.title)} volume">`:
+      mode==='simple'?`<button class="vb" type="button" data-k="vdn" aria-label="Lower ${esc(cur.title)}" title="Lower">${KSVG.dn}</button><span class="lvl"></span><button class="vb" type="button" data-k="vup" aria-label="Raise ${esc(cur.title)}" title="Raise">${KSVG.up}</button>`:'<small class="rem"></small>'}</div></div>`}
+function kBind(){
+  $$('#kitBody .c[data-i]').forEach(c=>{const sl=st.kit&&st.kit.slots[+c.dataset.i],v=sl&&sl.kv;if(!v)return;
+    v.card={root:c,rem:c.querySelector('.rem'),loop:c.querySelector('.loop'),fill:c.querySelector('.fill'),play:c.querySelector('[data-k=tplay]'),end:c.querySelector('[data-k=tend]'),lvl:c.querySelector('.lvl'),vol:c.querySelector('[data-k=tvol]')};
+    v.card.icon=null;v.card.loopShown=null;kPaint(v)});
+  // A title longer than its card rolls back and forth inside it.
+  requestAnimationFrame(()=>$$('#kitBody .c .nm').forEach(b=>{const sp=b.firstElementChild;if(!sp)return;b.classList.remove('roll');const over=sp.scrollWidth-b.clientWidth;
+    if(over>2){b.classList.add('roll');b.style.setProperty('--roll',`${-over-4}px`);b.style.setProperty('--rd',`${(3+over/18).toFixed(1)}s`)}}));
+}
+function kPaint(v){const k=v.card;if(!k||!k.root.isConnected)return;
+  const waiting=v.waiting,on=v.active||waiting;
+  k.root.classList.toggle('on',on);k.root.classList.toggle('loading',v.state==='loading');k.root.classList.toggle('err',v.state==='error');
+  const icon=v.state==='playing'||waiting?'pause':'play';if(k.icon!==icon){k.play.innerHTML=ICON[icon];k.icon=icon}
+  k.play.setAttribute('aria-label',`${v.state==='playing'?'Pause':waiting?'Stop':'Play'} ${v.sound.name}`);
+  k.play.disabled=!v.usable;k.end.disabled=!(on||v.state==='paused');
+  if(k.loopShown!==v.loop){if(v.loop===3){k.loop.innerHTML=KSVG.random;k.loop.setAttribute('aria-label','Random: plays again after a short random pause')}
+    else if(v.loop===4){k.loop.innerHTML=KSVG.after;k.loop.setAttribute('aria-label','Play after: starts when another music ends on its own')}
+    else{k.loop.textContent=KLOOP[v.loop];k.loop.removeAttribute('aria-label')}k.loopShown=v.loop}
+  k.loop.classList.toggle('inf',v.loop===2);k.loop.classList.toggle('rnd',v.loop===3);k.loop.classList.toggle('aft',v.loop===4);
+  const p=v.progress();
+  if(p<0){k.fill.style.width=on||v.state==='paused'?'100%':'0';k.fill.style.background='var(--blue,#5aa9ff)'}
+  else{k.fill.style.width=`${p*100}%`;k.fill.style.background=`hsl(${Math.round(130*(1-p))},72%,50%)`}
+  let txt='',warn=false;
+  if(v.state==='loading')txt='loading…';else if(v.state==='error')txt='unavailable';
+  else if(waiting)txt=`next ${fmt(Math.max(0,(v.next-Date.now())/1000))}`;
+  else if(on||v.state==='paused'){if(v.loop===2)txt='∞ loop';else{const r=v.remaining();if(r!=null){txt=fmt(r);warn=r<=10}}}
+  if(k.rem){if(k.rem.textContent!==txt)k.rem.textContent=txt;k.rem.classList.toggle('warn',warn)}
+  if(k.lvl){const pct=`${Math.round(v.shownVol()*100)}`;if(k.lvl.textContent!==pct)k.lvl.textContent=pct;k.lvl.classList.toggle('moving',!!v.volMs)}
+}
+function kToggle(v){if(!v)return;actx();
+  if(v.waiting){v.rnd=false;v.next=0;v.paint();return}
+  if(v.state==='playing'){v.pause(TB.fade);return}
   audio.pause();
-  if(sl.v&&sl.v.u===it.uid&&sl.on)return;
-  sl.loading=true;renderKit();
-  try{await ensure(it)}catch(e){sl.loading=false;renderKit();cantPlay(it,e.message);return}
-  const old=sl.v,v=makeVoice(it,true,()=>{if(sl.v===v){sl.on=false;sl.v=null;sl.loading=false;renderKit();cantPlay(it,null,null,v.el)}});
-  sl.v=v;sl.on=true;sl.loading=true;renderKit();
-  v.el.addEventListener('playing',()=>{if(sl.v===v&&sl.loading){sl.loading=false;renderKit()}},{once:true});
-  try{await startVoice(v,sl.vol)}catch(e){if(sl.v===v){sl.on=false;sl.v=null;sl.loading=false;renderKit()}}
-  if(old)stopVoice(old);   // Another while playing: the old pick fades out as the new one fades in
+  if(v.zone.id==='music'&&v.state!=='ending'){
+    const others=kAll().filter(o=>o!==v&&o.zone.id==='music'&&(o.active||o.state==='paused')),crossing=others.some(o=>o.active);
+    others.forEach(o=>o.end(TB.crossfade?TB.fade:150));
+    v.play(crossing&&TB.crossfade&&v.state!=='paused'?TB.fade/1000:kStartFade());
+  }else v.play(v.zone.id==='ambience'?kStartFade():.03);
 }
-/* Events playing, every hit of every pad (a pad hit many times plays many times): all stop with the mix, so on a
-   change of kit too. A hit still loading is dropped. */
-const EVT=new Set();let evGen=0;
-function stopEvents(sec=.4){evGen++;EVT.forEach(v=>stopVoice(v,sec));EVT.clear();
-  document.querySelectorAll('#kitBody .pad.on,#kitBody .pad.loading').forEach(p=>{p.classList.remove('on','loading');const s=p.querySelector('.ldr');s&&s.remove()})}
-function stopMix(sec){stopEvents();if(!st.kit)return;st.kit.slots.forEach(s=>{stopVoice(s.v,sec);s.v=null;s.on=false})}
-async function hitPad(sl,el){
-  const it=curOf(sl);if(!it)return;
-  const pad=()=>$(`#kitBody .pad[data-i="${el&&el.dataset.i}"]`);
-  const off=()=>{const p=pad();if(p){p.classList.remove('on','loading');const s=p.querySelector('.ldr');s&&s.remove()}};
-  {const p=pad();if(p&&!p.querySelector('.ldr')){p.classList.add('loading');p.querySelector('.padhit').insertAdjacentHTML('beforeend','<span class="ldr" aria-hidden="true"></span>')}}
-  const gen=evGen;
-  try{await ensure(it)}catch(e){off();cantPlay(it,e.message);return}
-  if(gen!==evGen){off();return}
-  const v=makeVoice(it,false,()=>{EVT.delete(v);off();cantPlay(it,null,null,v.el)});el&&el.classList.add('on');EVT.add(v);
-  v.el.addEventListener('ended',()=>{EVT.delete(v);off();stopVoice(v,0)});
-  v.el.addEventListener('playing',()=>{const p=pad();if(p){p.classList.remove('loading');const s=p.querySelector('.ldr');s&&s.remove()}},{once:true});
-  // An event fires at once: no fade in.
-  startVoice(v,1,.01).catch(off);
+// A music that played through on its own hands over to the next one set to play after it (docs/play playAfter).
+function kAfter(v){if(!st.kit)return;const row=st.kit.slots.filter(s=>s.row==='music'&&!s.drop&&s.kv).map(s=>s.kv);
+  if(row.some(o=>o!==v&&o.active))return;const at=row.indexOf(v),order=v.loop===4?row.slice(at+1):[...row.slice(at+1),...row.slice(0,at)];
+  const next=order.find(o=>o.loop===4&&o.usable);if(next&&next.state!=='playing')kToggle(next)}
+let kLoading=0;const kQueue=[];
+function kPump(){while(kLoading<3&&kQueue.length){const v=kQueue.shift();if(v.dead)continue;kLoading++;kFetch(v).finally(()=>{kLoading--;kPump()})}}
+async function kFetch(v){const sl=v.sl,it=v.it;
+  try{await ensure(it);const b=await getBlob(it);if(v.dead)return;v.attach(b);if(v.autoplay)kToggle(v)}
+  catch(e){if(v.dead)return;v.set('error');v.why=e&&e.message;
+    // A sound this page cannot fetch rolls on by itself to the next one, unless the troubadour chose it.
+    if(sl.kv===v&&!sl.userPick&&(sl.fails=(sl.fails||0)+1)<4&&pickList(sl).length>1){nextPick(sl);renderKit()}}
 }
+function kDrop(v){if(!v||v.dead)return;v.dead=true;v.rnd=false;v.next=0;const ms=v.active?TB.fade:0;if(v.active)v.end(ms);setTimeout(()=>{try{v.destroy()}catch(_){}},ms+300)}
+function kSync(sl){const it=curOf(sl);
+  if(!KVoice||!it||sl.drop){if(sl.kv){kDrop(sl.kv);sl.kv=null}return}
+  if(sl.kv&&sl.kv.it===it)return;
+  const was=!!(sl.kv&&(sl.kv.active||sl.kv.waiting));if(sl.kv)kDrop(sl.kv);
+  const v=new KVoice({name:it.title,volume:+sl.vol.toFixed(2)},KZ[sl.row],st.kit);v.it=it;v.sl=sl;v.autoplay=was;sl.kv=v;
+  kQueue.push(v);kPump();
+}
+function stopMix(sec,drop){const ms=sec!=null?sec*1000:TB.fade;kAll().forEach(v=>{v.rnd=false;v.next=0;if(v.active||v.state==='paused')v.end(ms);if(drop)kDrop(v)});
+  if(drop&&st.kit)st.kit.slots.forEach(s=>s.kv=null)}
+// Live cards (about 15 per second, like the app) and random events coming back, blended loops turning.
+setInterval(()=>{if(!kitOpen())return;kAll().forEach(v=>(v.active||v.state==='paused'||v.waiting||v.volMs)&&kPaint(v));
+  const pl=$('#kitPlay');if(pl&&st.kit){const on=mixOn(),h=on?`${ICON.pause}Stop the kit`:`${ICON.play}Play the kit`;if(pl.dataset.on!==String(on)){pl.dataset.on=on;pl.innerHTML=h}}},66);
+setInterval(()=>{const now=Date.now();kAll().forEach(v=>{if(v.dead)return;v.blendTick();if(!v.rnd)return;
+  const sounding=v.state==='playing'||v.state==='paused'||v.state==='ending';if(sounding){if(v.next)v.next=0;return}
+  if(now-v.startedAt<=400)return;if(!v.next){v.next=now+kRandom();v.paint()}else if(now>=v.next){v.next=0;v.play()}})},50);
 /* Gestures on a kit sound (iOS lists): swipe it left past a third, or hold it, to remove it; Delete does the same
    from the keyboard. Removed sounds wait under the kit, a tap brings one back. */
 (()=>{
@@ -2125,7 +2211,7 @@ async function hitPad(sl,el){
   window.kitRemove=el=>remove(el);
   const remove=(el)=>{const i=+el.dataset.i,sl=st.kit&&st.kit.slots[i];if(!sl)return;
     el.classList.add('gone');navigator.vibrate&&navigator.vibrate(12);
-    setTimeout(()=>{stopVoice(sl.v,.6);sl.v=null;sl.on=false;sl.drop=true;renderKit()},180)};
+    setTimeout(()=>{kDrop(sl.kv);sl.kv=null;sl.drop=true;renderKit()},180)};
   document.addEventListener('pointerdown',e=>{
     const el=e.target.closest&&e.target.closest('#kitBody .sw');if(!el||e.button>0||e.target.closest('input,select'))return;
     g={el,id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,mode:'',t:0};
@@ -2150,20 +2236,26 @@ $('#kit').addEventListener('click',async e=>{
   if(k==='go'){openKit(b.dataset.kit);return}
   if(k==='more'){const kit=st.kit,w=moreWord(kit,b.dataset.row);if(!w)return;const sl=newSlot(b.dataset.row,w);kit.slots.push(sl);kitStat('slots');renderKit();fillSlot(kit,sl);return}
   const holder=b.closest('[data-i]'),i=holder?+holder.dataset.i:+b.dataset.i,sl=st.kit.slots[i];if(!sl)return;
-  if(k==='play'){await layerOn(sl,!sl.on);renderKit()}
-  else if(k==='hit')hitPad(sl,b.closest('.pad'));
-  else if(k==='next'){const n=pickList(sl).length;if(n>1){sl.userVol=false;sl.userPick=true;sl.trial=null;kitStat('swaps');nextPick(sl);if(sl.on)await layerOn(sl,true);renderKit()}}
+  const v=sl.kv;
+  if(k==='tplay')kToggle(v);
+  else if(k==='tend'&&v)v.end(TB.fade);
+  else if(k==='loop'&&v)v.setLoop(kNextLoop(v.loop,v.zone.id));
+  else if((k==='vdn'||k==='vup')&&v){v.stepVol(k==='vup'?1:-1);sl.vol=v.vol;sl.userVol=true}
+  else if(k==='next'){const n=pickList(sl).length;if(n>1){sl.userVol=false;sl.userPick=true;sl.trial=null;kitStat('swaps');nextPick(sl);renderKit()}}
   else if(k==='back'){sl.drop=false;renderKit()}
   else if(k==='search'){const q=sl.q;closeKit();search(q);$('#vRes').scrollIntoView({behavior:'smooth'})}
 });
-$('#kit').addEventListener('input',e=>{const r=e.target.closest('[data-k=vol]');if(!r)return;const sl=st.kit.slots[+r.closest('[data-i]').dataset.i];sl.vol=r.value/100;sl.userVol=true;if(sl.v)setLevel(sl.v,sl.vol,.12)});
-$('#kitPlay').addEventListener('click',async()=>{if(!st.kit)return;if(mixOn())stopMix();else for(const s of st.kit.slots)if(!s.drop&&s.row!=='events'&&curOf(s))await layerOn(s,true);renderKit()});
+$('#kit').addEventListener('input',e=>{const r=e.target.closest('[data-k=tvol]');if(!r)return;const sl=st.kit.slots[+r.closest('[data-i]').dataset.i];if(!sl||!sl.kv)return;sl.kv.setVol(+r.value);sl.vol=+r.value;sl.userVol=true});
+// Play the kit: its first music and every ambiance, as a troubadour opening a scene would.
+$('#kitPlay').addEventListener('click',()=>{if(!st.kit)return;if(mixOn()){stopMix();return}
+  const live=st.kit.slots.filter(s=>!s.drop&&s.kv&&s.kv.usable);const m=live.find(s=>s.row==='music');if(m)kToggle(m.kv);
+  live.filter(s=>s.row==='ambience'&&!s.kv.active).forEach(s=>kToggle(s.kv))});
 $('#recInfo').addEventListener('click',()=>{const w=$('#recWhy'),o=w.hidden;w.hidden=!o;$('#recInfo').setAttribute('aria-expanded',o)});
 $('#kitStrict').addEventListener('change',()=>{stopMix();if(st.kit)st.kit.slots.forEach(s=>s.pick=0);renderKit()});
 $('#kitClose').addEventListener('click',closeKit);$('#kitScrim').addEventListener('click',closeKit);
 $('#kitAdd').addEventListener('click',()=>{
   const kit=st.kit;if(!kit)return;
-  let n=0;for(const s of kit.slots)if(!s.drop&&curOf(s)&&addToPack(curOf(s),s.row)){n++;const f=favs[favs.length-1];if(s.row!=='events'||s.userVol||(curOf(s).an&&curOf(s).an.F))f.vol=+s.vol.toFixed(2)}
+  let n=0;for(const s of kit.slots)if(!s.drop&&curOf(s)&&addToPack(curOf(s),s.row))n++;
   kit.added+=n;kitStat('kept',n);if(!pack.title.trim())pack.title=kit.k.title;savePack();
   const box=$('#kitDone');box.hidden=false;
   box.innerHTML=`<span><b>${n} ${n>1?'sounds':'sound'} added</b> to your pack.</span><button class="btn small" type="button" id="kitToPack">View pack</button>`;
@@ -2189,7 +2281,7 @@ function renderPack(){
   let html='';const order=[];
   for(const row of ['music','ambience','events','soundbox','off']){const rs=favs.filter(f=>f.row===row);if(!rs.length)continue;
     html+=`<div class="group"><span class="z ${row}">${ROWS[row]}</span><span class="khint">${rs.length}</span></div><div class="list">${rs.map(cartItem).join('')}</div>`;order.push(...rs)}
-  box.innerHTML=html;st.list=order;
+  box.innerHTML=html;
 }
 /* A line of the cart: listen, what it is, its row and how it plays, and remove. */
 function cartItem(f){
@@ -2197,12 +2289,10 @@ function cartItem(f){
   const loops=f.row==='music'?['once','twice','infinite','after']:f.row==='soundbox'||f.row==='off'?[]:['once','twice','infinite','random'];
   const LL={once:'Plays 1×',twice:'Plays 2×',infinite:'Loops ∞',random:'Random',after:'After'};
   return `<article class="card citem z-${f.row}${on?' on':''}" data-u="${esc(f.uid)}">
-    <div class="ch"><b title="${esc(f.title)}">${esc(f.title)}</b>${loops.length?loopBadge(f.loop):''}<small class="t">${cardTime(f,on)}</small></div>
+    <div class="ch"><b title="${esc(f.title)}">${esc(f.title)}</b><small class="t">${cardTime(f,on)}</small></div>
     <p class="sub">${f.creator?esc(f.creator)+', ':''}${esc(lic)}${rok?'':', table only'}${f.edited?', cut':''}</p>
     <div class="track"><div class="fill" style="width:${cardPct(on)}%"></div></div>
-    <div class="ctrl">${playCtl(f,on,playing)}<span class="sp"></span>
-      <select data-a="row" aria-label="Row of ${esc(f.title)}">${Object.entries(ROWS).map(([k,v])=>`<option value="${k}"${k===f.row?' selected':''}>${v}</option>`).join('')}</select>
-      ${loops.length?`<select data-a="loop" aria-label="How ${esc(f.title)} plays">${loops.map(l=>`<option value="${l}"${l===f.loop?' selected':''}>${LL[l]}</option>`).join('')}</select>`:''}
+    <div class="ctrl">${playCtl(f,on,playing,true)}<span class="sp"></span>
       <button class="ico" data-a="keep" aria-label="Remove ${esc(f.title)} from the pack" title="Remove">${ICON.trash}</button>
     </div>
     ${f.needsFile?`<div class="warn">This library does not let the page fetch the file: download it, then attach it. <button class="btn small" data-a="dl">${ICON.dl}Download</button><label class="btn small">${ICON.attach}Attach<input type="file" data-a="attach" accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac" hidden></label></div>`:''}
@@ -2295,7 +2385,7 @@ async function exportPack(){
       if(f.edited){block.edited=true;if(f.parentId)block.parent=f.parentId}
       if(f.raw){block.edited=true;if(!block.parent)block.parent=await sha16(f.raw);f.raw=null;nEn++}
       block.brought=brought;
-      const o={name:String(f.title).trim().slice(0,80)||'Sound',file:path,kind:f.row,loop:f.row==='soundbox'?'once':(f.loop||defaultLoop(f.row)),volume:typeof f.vol==='number'?f.vol:.75};
+      const o={name:String(f.title).trim().slice(0,80)||'Sound',file:path,kind:f.row,loop:'once',volume:.75};
       if(f.dur)o.duration=round(f.dur,1);o.sound=block;sounds.push(o);
     }
     if(!sounds.length)throw new Error('none of its sounds could be fetched');
@@ -2513,12 +2603,16 @@ function openCtx(t,x,y){
     h=`<h3 id="ctxTitle">${esc(t.lib.n)}</h3><p class="who">${esc(t.lib.d)}</p>
       <div class="licx"><b>${esc(t.lib.l)}</b>${esc(g.how)}${g.url?` <a href="${g.url}" target="_blank" rel="noopener">Read the licence</a>`:''}</div>
       <div class="cacts"><a href="${esc(t.lib.u)}" target="_blank" rel="noopener">${ICON.ext}Open the site</a></div>`}
+  else if(t.add){const it=t.it,h0=heard(it)||it.type,sug=ZONE_OF[h0]||defaultRow(it);
+    h=`<h3 id="ctxTitle" title="${esc(it.title)}">Add it to your pack as</h3><p class="who">${esc(it.title)}</p>
+      <div class="cacts">${['music','ambience','events'].map(r=>`<button type="button" data-c="add" data-row="${r}"><span class="kdot" style="background:var(--k-${{music:'mus',ambience:'amb',events:'sfx'}[r]})"></span>${ROWS[r]}${r===sug?' <small style="color:var(--muted)">what it sounds like</small>':''}</button>`).join('')}</div>`}
   else if(t.it){const it=t.it,l=normLic(it.lic),g=licGuide(l),kept=inPack(it);
     h=`<h3 id="ctxTitle" title="${esc(it.title)}">${esc(it.title)}</h3><p class="who">${it.creator?esc(it.creator):'Unknown author'}, ${esc(it.src)}${it.dur?', '+fmt(it.dur):''}</p>
       <div class="licx"><b>${esc(l)}${recOk(it.lic)?'':', for your table only (not in the Recueil)'}</b>${esc(g.how)}${g.url?` <a href="${g.url}" target="_blank" rel="noopener">Read the licence</a>`:''}</div>${it.an&&it.an.state==='err'?`<p class="who" style="margin:0">Not heard: ${esc(it.an.msg||'unknown reason')}.</p>`:''}
       <div class="cacts">
         <button type="button" data-c="cred">${ICON.cred}Copy the credit</button>
         ${it.page?`<a href="${esc(it.page)}" target="_blank" rel="noopener">${ICON.ext}Open its original page</a>`:''}
+        ${t.kitEl&&t.sl&&pickList(t.sl).length>1?`<button type="button" data-c="next">${ICON.dice}Another sound</button>`:''}
         ${t.kitEl?`<button type="button" class="danger" data-c="kit">${ICON.trash}Remove from the kit</button>`:t.inCart?`<button type="button" class="danger" data-c="pack">${ICON.trash}Remove from the pack</button>`:`<button type="button" data-c="pack">${kept?ICON.trash+'Take out of the pack':ICON.add+'Add to the pack'}</button>`}
       </div>`}
   else if(t.kitEl)h=`<h3 id="ctxTitle">Nothing found here</h3><div class="cacts"><button type="button" class="danger" data-c="kit">${ICON.trash}Remove from the kit</button></div>`;
@@ -2536,6 +2630,8 @@ $('#ctx').addEventListener('click',async e=>{
   if(c==='cred'){await copy(credit(it));toast('Credit copied.')}
   else if(c==='pack'){togglePack(it);if(cartOpen())renderPack()}
   else if(c==='kit'&&ctxSt.kitEl)window.kitRemove(ctxSt.kitEl);
+  else if(c==='next'&&ctxSt.sl){const sl=ctxSt.sl;sl.userVol=false;sl.userPick=true;sl.trial=null;kitStat('swaps');nextPick(sl);renderKit()}
+  else if(c==='add'&&it){addToPack(it,b.dataset.row);added(it.title,1);refresh(it);if(cartOpen())renderPack()}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ctx').hidden){e.preventDefault();e.stopImmediatePropagation();closeCtx()}},true);
 (()=>{
@@ -2557,7 +2653,7 @@ const findItem=(u,el)=>{const s=el&&el.closest('[data-slot]');if(s&&st.kit){cons
 document.addEventListener('click',async e=>{
   const b=e.target.closest('.card [data-a]');if(!b||b.tagName==='SELECT'||b.tagName==='INPUT')return;
   const c=b.closest('.card'),it=findItem(c.dataset.u,c);if(!it)return;const a=b.dataset.a;
-  if(a==='play')play(it);else if(a==='stop'){audio.pause();try{audio.currentTime=0}catch(_){};refresh(it)}else if(a==='dl')download(it);else if(a==='an')analyse(it);else if(a==='keep')togglePack(it);else if(a==='cut')openCut(it);
+  if(a==='play'){st.alone=!!c.closest('#stoList');play(it)}else if(a==='info'){const r=b.getBoundingClientRect();openCtx({it},r.left,r.bottom+6)}else if(a==='stop'){audio.pause();try{audio.currentTime=0}catch(_){};refresh(it)}else if(a==='dl')download(it);else if(a==='an')analyse(it);else if(a==='keep'){if(inPack(it)||c.closest('#stoList'))togglePack(it);else{const r=b.getBoundingClientRect();openCtx({it,add:true},r.left,r.bottom+6)}}else if(a==='cut')openCut(it);
   else if(a==='cred')toast(await copy(credit(it))?'Credit copied.':'Could not copy.');
   else if(a==='swap'){const sl=st.kit.slots[+c.dataset.slot];if(sl.cands.length>1){sl.pick=(sl.pick+1)%sl.cands.length;renderKit()}else toast('No other sound for this slot.')}
   else if(a==='drop'){st.kit.slots[+c.dataset.slot].drop=true;renderKit()}
@@ -2894,7 +2990,7 @@ const endLoad=()=>{if(st.loadU){st.loadU=null;if(st.cur)refresh(st.cur)}};
 function wireAudio(el){const on=(ev,f)=>el.addEventListener(ev,(...a)=>{if(el===audio)f(...a)});
 ['playing','pause','error','ended','emptied'].forEach(ev=>on(ev,endLoad));
 on('play',syncP);on('pause',syncP);
-on('ended',()=>{syncP();if(!st.loop&&st.list.length>1)step(1)});
+on('ended',()=>{syncP();if(!st.loop&&!st.alone&&st.list.length>1)step(1)});
 on('loadedmetadata',()=>{const it=st.cur;if(it&&it.dur==null&&isFinite(audio.duration)){it.dur=audio.duration;savePackItem(it);refresh(it)}});
 on('error',()=>{if(!audio.src)return;const it=st.cur;cantPlay(it,null,null,audio);try{audio.pause()}catch(_){}if(it)refresh(it)});
 }
