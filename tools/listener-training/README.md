@@ -27,3 +27,10 @@ one sound at a time and prints the weights to paste into `S2`. Marks made from v
 stage's own probabilities (`pc`), the title's words (`kw`) and the whole file's shape (`whole`: loudness and
 brightness spread between thirds, quiet at the start and at the end, how well the end joins the start). Once a few
 hundred marks carry them, try them as features of the second stage.
+
+## Blends (2 Dec.)
+
+The listener now answers with a blend: how much music, ambiance and event a sound is (`blend`). `train3.py`
+retrains the kind model with the ESC-50 classes that sit between an ambiance and an event (footsteps, clapping,
+pouring water, typing, snoring, saw, siren…) as half one, half the other, and exports `model3.json` for `LM_KIND`.
+Rate by ear's ring gives the troubadour's own blends; `stage2.py` weighs ambiance and event by them.
