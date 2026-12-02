@@ -3312,10 +3312,14 @@ function calHeard(it){const x=calSt.pool[calSt.i];if($('#cal').hidden||!x||x.it!
   if(calSt.step==='mark')calShow()}
 /* ---------- Two pages: Search and kits / Other libraries (tabs under the bar, #libraries) ----------
    Other libraries cannot feed the pack, so the cart button is greyed there and says why. */
-function setPage(v,push){
+function setPage(v,push,now){
   const libs=v==='libs',places=v==='places';
-  document.body.classList.toggle('page-libs',libs);document.body.classList.toggle('page-places',places);
   $('#tabSearch').setAttribute('aria-selected',!libs&&!places);$('#tabPlaces').setAttribute('aria-selected',places);$('#tabLibs').setAttribute('aria-selected',libs);segPaint();
+  /* The places page wakes the nebula, heavy at first: the tab pill slides first (0.32 s), then the page turns,
+     so the bar never freezes. */
+  clearTimeout(setPage.t);
+  if(places&&!now&&!document.body.classList.contains('page-places')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){setPage.t=setTimeout(()=>setPage(v,push,true),330);return}
+  document.body.classList.toggle('page-libs',libs);document.body.classList.toggle('page-places',places);
   const b=$('#cartBtn');b.setAttribute('aria-disabled',libs);
   if(libs){closeCart();if(st.kit)hideKit();if(!$('#xq').value&&$('#q').value)$('#xq').value=$('#q').value;renderXl()}
   if(places){drawMap();neb.wake()}
@@ -3328,7 +3332,7 @@ $('.seg').addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowR
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-page]');if(a){e.preventDefault();setPage(a.dataset.page,true)}});
 $('#xq').addEventListener('input',()=>{clearTimeout(renderXl.t);renderXl.t=setTimeout(renderXl,250)});
 addEventListener('popstate',()=>setPage(location.hash==='#libraries'?'libs':location.hash==='#places'||/^#kit-/.test(location.hash)?'places':'search'));
-if(location.hash==='#libraries')setPage('libs');else if(location.hash==='#places')setPage('places');
+if(location.hash==='#libraries')setPage('libs');else if(location.hash==='#places')setPage('places',false,true);
 if(location.hash==='#rate')openCal();
 addEventListener('hashchange',()=>{if(location.hash==='#rate')openCal()});
 $('#cartBtn').addEventListener('click',()=>{if(document.body.classList.contains('page-libs')){toast('These libraries download by hand, so nothing here goes in your pack. Your pack is in Search.');return}openCart()});$('#cartClose').addEventListener('click',closeCart);$('#cartScrim').addEventListener('click',closeCart);$('#cartMore').addEventListener('click',closeCart);
@@ -3414,7 +3418,7 @@ favs.forEach(f=>{if(!f.row)f.row=defaultRow(f);if(!f.loop)f.loop=defaultLoop(f.r
 renderSources();renderKeys();renderHist();
 $('#kitClose').innerHTML=ICON.close;$('#cartClose').innerHTML=ICON.close;paintCount();
 
-{const h=location.hash.match(/^#kit-([a-z]+)$/);if(h){setPage('places');openKit(h[1],true)}}
+{const h=location.hash.match(/^#kit-([a-z]+)$/);if(h){setPage('places',false,true);openKit(h[1],true)}}
 }
 </script>
 </body>
