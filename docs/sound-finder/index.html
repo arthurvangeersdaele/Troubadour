@@ -2907,6 +2907,7 @@ function openCtx(t,x,y){
       <div class="cacts">
         <button type="button" data-c="cred">${ICON.cred}Copy the credit</button>
         ${it.page?`<a href="${esc(it.page)}" target="_blank" rel="noopener">${ICON.ext}Open its original page</a>`:''}
+        ${t.kitEl&&t.sl?(kept?`<button type="button" data-c="pack">${ICON.trash}Take it out of the pack</button>`:`<button type="button" data-c="add" data-row="${t.sl.row}">${ICON.add}Add this sound to the pack</button>`):''}
         ${t.kitEl&&t.sl&&pickList(t.sl).length>1?`<button type="button" data-c="next">${ICON.dice}Another sound</button>`:''}
         ${t.kitEl?`<button type="button" class="danger" data-c="kit">${ICON.trash}Remove from the kit</button>`:t.inCart?`<button type="button" class="danger" data-c="pack">${ICON.trash}Remove from the pack</button>`:`<button type="button" data-c="pack">${kept?ICON.trash+'Take out of the pack':ICON.add+'Add to the pack'}</button>`}
       </div>`}
