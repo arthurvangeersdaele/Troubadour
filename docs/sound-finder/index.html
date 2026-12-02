@@ -975,7 +975,7 @@ function whyNoPlay(it,why,err,el){
   if(why)return 'Its library could not be reached ('+why+'). Try again in a moment, or open its page.';
   return 'The library does not let other sites play this file. It still plays on its own page.';
 }
-function cantPlay(it,why,err,el){
+function cantPlay(it,why,err,el){if(it&&!(err&&err.name==='NotAllowedError')){it.bad=true;scheduleRender()}
   const p=$('#cartPop');
   p.innerHTML=`<b>${ICON.warn||''}This sound cannot play here</b><span class="why">${esc(whyNoPlay(it,why,err,el))}</span>${it&&it.page?`<a class="btn small" href="${esc(it.page)}" target="_blank" rel="noopener">${ICON.ext}Open its page</a>`:''}`;
   p.classList.add('show','warn');clearTimeout(popT);popT=setTimeout(()=>p.classList.remove('show','warn'),9000);
@@ -2003,7 +2003,8 @@ function paintListen(){
   box.querySelector('.txt small').textContent=done?`${done} of ${cand.length} heard, the best matches first`:`${cand.length} sounds found, the best matches first`;
 }
 function render(){
-  let vis=sorted(st.items.filter(visible));
+  // One card per recording (libraries often list the same file several times); a sound that failed to play leaves the list.
+  let vis=sorted(st.items.filter(it=>visible(it)&&!it.bad));{const seen=new Set();vis=vis.filter(it=>{const k=recKey(it),k2=it.src+'|'+String(it.title||'').toLowerCase().replace(/[^a-z0-9à-ÿ]+/g,' ').trim();if(seen.has(k)||seen.has(k2))return false;seen.add(k);seen.add(k2);return true})}
   /* While listening sorts the sounds, nothing shows until every candidate is heard (or 15 s have passed): then the
      list appears sorted, and keeps its order; a sound heard later joins at the end instead of shuffling the list. */
   if(waitHeard()&&st.q){const pend=listenCand().some(it=>!heardYet(it));
