@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '261203.2';
+  const VERSION = '261203.3';
   const { $, el, ICON, settings, saveSettings, applyTheme, toast, busy, idle, ask, deliver, audio, decode, applyAudioSession } = window.FlowUI;
   const F = window.TroubadourBallade;
   const DB = window.FlowDB;

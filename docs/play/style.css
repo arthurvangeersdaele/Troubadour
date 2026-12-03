@@ -530,7 +530,7 @@ html.phone .no-phone { display: none !important; }
 .mus-panel.full .mus-q { padding: 8px 16px 4px; }
 .mus-panel.full .mus-list { padding-left: 16px; padding-right: 16px; }
 @media (min-width: 700px) {
-  .mus-panel.full { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "head q" "now list" ". list"; }
+  .mus-panel.full { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "head q" "list list"; }
   .mus-panel.full[hidden] { display: none; }
   .mus-panel.full .sb-head { grid-area: head; }
   .mus-panel.full .mus-q { grid-area: q; padding-top: 12px; }

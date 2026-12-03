@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '261203.5';
+  const VERSION = '261203.6';
   const root = document.documentElement;
   if (!root.classList.contains('mode-app')) {
     // In a browser tab or on another device the page only shows its notice: register nothing, store nothing.
@@ -2115,8 +2115,6 @@
       return out;
     },
     take: (v) => { showGuest(v); toast(`${v.sound.name}: added to this chapter's music.`); },
-    card: (v) => { const c = buildCard(v, true); requestAnimationFrame(() => rollTitles($('#music'))); return c; },
-    paint: (v) => paintCard(v),
     onOpen: () => { if (!$('#soundbox').hidden) { $('#soundbox').hidden = true; $('#sb-toggle').setAttribute('aria-pressed', 'false'); settings.sbOpen = false; } },
     onToggle: (open) => { $('#scrim').hidden = !(open && !WIDE.matches && !settings.musicFull); },
   });

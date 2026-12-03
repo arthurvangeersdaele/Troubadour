@@ -923,8 +923,6 @@
       return out;
     },
     take: (v) => { showGuest(v); toast(`${v.sound.name}: added to this chapter's music.`); },
-    card: (v) => { const c = buildCard(v, true); requestAnimationFrame(() => rollTitles($('#music'))); return c; },
-    paint: (v) => paintCard(v),
     onOpen: () => { if (!$('#soundbox').hidden) { $('#soundbox').hidden = true; $('#sb-toggle').setAttribute('aria-pressed', 'false'); settings.sbOpen = false; } },
     onToggle: (open) => { $('#scrim').hidden = !(open && !WIDE.matches && !settings.musicFull); },
     add: () => {

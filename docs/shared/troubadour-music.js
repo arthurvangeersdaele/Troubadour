@@ -1,5 +1,5 @@
 /* Troubadour's Music panel, at the table of the web player and of Troubadour for iPhone, drawn after Map's (its
- * Music side panel: the music heard now on top, a search, then every music, a tap to play or pause).
+ * Music side panel: a search, then the musics to add to the chapter on screen).
  *
  *   const music = TroubadourMusic.panel(host)
  *
@@ -11,7 +11,6 @@
  *   root, button: the aside and its top-bar chip;
  *   entries(): [{ v: voice, group: 'This story' | 'Music library', where: chapter title or '' }];
  *   take(v): adds the music to the Music row of the chapter on screen (it does not start it);
- *   card(v): a card of the voice for the top of the panel (host.paint(v) keeps it alive);
  *   settings, save(): the app's settings (musicFull is kept there);
  *   onOpen(): closes what shares the side (the soundbox);
  *   empty: the line shown when there is no music at all.
@@ -51,14 +50,13 @@
       head.append(add);
     }
     head.append(full, close);
-    const now = el('div', 'mus-now');
     const qbox = el('div', 'mus-q');
     const q = el('input', 'snd-search');
     q.type = 'search'; q.placeholder = 'Search a music'; q.setAttribute('aria-label', 'Search a music');
     q.setAttribute('autocomplete', 'off'); q.setAttribute('enterkeyhint', 'search');
     qbox.append(q);
     const list = el('div', 'mus-list');
-    root.append(head, now, qbox, list);
+    root.append(head, qbox, list);
     host.button.innerHTML = `<span class="ic">${ICON.music}</span><span class="sb-label">Music</span>`;
 
     let rows = []; // { v, r, pb, sub, where }
@@ -126,14 +124,6 @@
     /** Called about 15 times a second by the table while the panel is open. */
     function paint() {
       if (root.hidden) return;
-      const c = current();
-      if (c !== shown) {
-        shown = c;
-        now.textContent = '';
-        if (c) now.append(host.card(c));
-        else now.append(el('p', 'mus-none', 'No music playing. + adds a music below to this chapter.'));
-      }
-      if (c) host.paint(c);
       rows.forEach((x) => {
         const v = x.v, st = v.state;
         const on = st === 'playing' || st === 'paused' || st === 'ending';
@@ -153,12 +143,12 @@
       host.button.setAttribute('aria-pressed', String(open));
       host.settings.musicOpen = open; host.save();
       if (open) { paintFull(); render(); }
-      else { now.textContent = ''; shown = undefined; }
+      else shown = undefined;
       if (host.onToggle) host.onToggle(open);
     }
 
     paintFull();
-    return { setOpen, render, paint, isOpen: () => !root.hidden, current, reset: () => { q.value = ''; list.textContent = ''; now.textContent = ''; rows = []; shown = undefined; } };
+    return { setOpen, render, paint, isOpen: () => !root.hidden, current, reset: () => { q.value = ''; list.textContent = ''; rows = []; shown = undefined; } };
   }
 
   /* The music library of a browser without its own storage of stories (the web player): one IndexedDB of its own,

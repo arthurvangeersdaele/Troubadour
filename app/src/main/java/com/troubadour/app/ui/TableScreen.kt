@@ -387,15 +387,13 @@ private fun PlayCard(m: AppModel, s: TableSession, c: Card, z: Color, panel: Boo
     }
 }
 
-/** The Music panel, drawn after Map's: the music heard now as a card, a search, then the story's musics (with their
- *  chapter) and the music library's. A tap plays or pauses (one music at a time, with the crossfade). Full screen
- *  covers the table, the music heard beside the list. */
+/** The Music panel, drawn after Map's: a search, then the musics the chapter on screen does not hold (the other
+ *  chapters', the music library's). + adds one first in the chapter's Music row, without playing it. Full screen
+ *  covers the table. */
 @Composable
 private fun MusicDrawer(m: AppModel, s: TableSession) {
     val full = m.settings.musicFull
     var query by remember { mutableStateOf("") }
-    val live = s.live
-    val now = s.currentMusic(live)
     val entries = remember(s, s.chapterIndex, s.guests) { s.musicEntries() }
     val q = query.trim().lowercase()
     val shown = entries.filter { (c, where) -> q.isEmpty() || q.split(' ').filter { it.isNotBlank() }.all { k -> "${c.sound.name} $where".lowercase().contains(k) } }
@@ -410,15 +408,6 @@ private fun MusicDrawer(m: AppModel, s: TableSession) {
             Title("Music", 22, color = C.music, modifier = Modifier.weight(1f))
             IconBtn(if (full) BIcons.collapse else BIcons.expand, if (full) "Back to the side panel" else "Full screen", size = 34.dp, iconSize = 15.dp) { m.settings.changeMusicFull(!full) }
             IconBtn(BIcons.close, "Close the music", size = 34.dp, iconSize = 15.dp) { m.settings.changeMusicOpen(false) }
-        }
-        val nowBlock: @Composable (Modifier) -> Unit = { mod ->
-            Box(mod.padding(horizontal = 12.dp, vertical = 6.dp)) {
-                if (now != null) PlayCard(m, s, now, C.music, panel = true)
-                else T(
-                    "No music playing. + adds a music below to this chapter.", color = C.muted, size = 14.sp,
-                    modifier = Modifier.fillMaxWidth().border(1.dp, C.line, RoundedCornerShape(12.dp)).padding(12.dp),
-                )
-            }
         }
         val listBlock: @Composable (Modifier) -> Unit = { mod ->
             Column(mod) {
@@ -444,15 +433,7 @@ private fun MusicDrawer(m: AppModel, s: TableSession) {
                 }
             }
         }
-        if (full) {
-            Row(Modifier.weight(1f).fillMaxWidth()) {
-                nowBlock(Modifier.weight(1f))
-                listBlock(Modifier.weight(1f).fillMaxHeight())
-            }
-        } else {
-            nowBlock(Modifier.fillMaxWidth())
-            listBlock(Modifier.weight(1f).fillMaxWidth())
-        }
+        listBlock(Modifier.weight(1f).fillMaxWidth())
     }
 }
 
