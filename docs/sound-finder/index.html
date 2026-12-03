@@ -1169,7 +1169,15 @@ async function ensure(it){
   }
   savePackItem(it);
 }
-const blobCache=new Map();
+/* Files fetched in this visit, most recent first, within a size limit: a phone closes a page that holds too much,
+   so older files are let go (the pack's own files stay in the browser's storage, not here). */
+class BlobLRU extends Map{constructor(cap){super();this.cap=cap;this.bytes=0}
+  set(k,v){if(super.has(k)){this.bytes-=super.get(k).size||0;super.delete(k)}super.set(k,v);this.bytes+=v.size||0;
+    while(this.bytes>this.cap&&this.size>1){const [k0,v0]=super.entries().next().value;super.delete(k0);this.bytes-=v0.size||0}return this}
+  get(k){const v=super.get(k);if(v!==undefined){super.delete(k);super.set(k,v)}return v}
+  delete(k){const v=super.get(k);if(v)this.bytes-=v.size||0;return super.delete(k)}
+  clear(){this.bytes=0;super.clear()}}
+const blobCache=new BlobLRU(matchMedia('(pointer:coarse)').matches?40e6:160e6);
 /* The bytes of a sound: kept in this browser (cut, attached), or fetched from its library. */
 async function getBlob(it,onp){
   if(it.uid&&!it.blobKey){const k=await idb.get('keep:'+it.uid);if(k){onp&&onp(1,k.size,k.size);return k}}
@@ -1670,7 +1678,7 @@ async function analyse(it){
   try{
     let buf;if(it.blobKey){const b=await getBlob(it);buf=fixWav(new Uint8Array(await b.slice(0,2500000).arrayBuffer()),Math.min(b.size,2500000))}else{await timeout(ensure(it),8000,'the library answers too slowly');buf=await fetchHead(it.url,listening()||it.kitT?600000:1500000);
       // A short file heard whole (most events) is kept: the kit plays it without fetching it again.
-      if(buf.whole&&!blobCache.has(it.url))blobCache.set(it.url,new Blob([buf],{type:buf.type}))}
+      if(it.kitT&&buf.whole&&!blobCache.has(it.url))blobCache.set(it.url,new Blob([buf],{type:buf.type}))}
     const total=buf.total||0,got=buf.byteLength,keep={},x16=await decodeHead(buf,keep),P=pitchTrack(x16);
     // One person saying one word (dictionary recordings): never shown.
     if(wordHeard(x16,P)){it.an={state:'ok',type:'voi',sure:true,F:null,word:true,v:AN_V};
@@ -1694,7 +1702,7 @@ async function analyse(it){
 const anQueue=[];let anBusy=0;
 function queueAnalyse(list,first){for(const it of first?[...list].reverse():list){if(it.an)continue;const i=anQueue.indexOf(it);if(i>=0){if(!first)continue;anQueue.splice(i,1)}first?anQueue.unshift(it):anQueue.push(it)}pump()}
 const phoneNet=matchMedia('(pointer:coarse)').matches;
-function pump(){const kitting=st.kit&&!st.kit.shown;while(anBusy<(kitting?(phoneNet?4:6):listening()?(phoneNet?3:6):2)&&anQueue.length){const it=anQueue.shift();anBusy++;analyse(it).finally(()=>{anBusy--;pump();anStatus()})}anStatus()}
+function pump(){const kitting=st.kit&&!st.kit.shown;while(anBusy<(kitting?(phoneNet?3:6):listening()?(phoneNet?2:6):2)&&anQueue.length){const it=anQueue.shift();anBusy++;analyse(it).finally(()=>{anBusy--;pump();anStatus()})}anStatus()}
 function anStatus(){if(listening())$('#anaAll').hidden=true;
   if(!anQueue.length&&!anBusy&&listening()&&st.items){const again=st.items.filter(it=>it.an&&it.an.state==='err'&&/stopped answering/.test(it.an.msg)&&!it.retried);if(again.length){again.forEach(it=>{it.retried=true;it.an=null});queueAnalyse(again);return}}const b=$('#anaAll'),n=anQueue.length+anBusy;b.textContent=n?`Listening, ${n} to go`:'Listen to sort the shown sounds';b.disabled=!!n}
 function wmLen(md){
@@ -2020,7 +2028,7 @@ function paintListen(){
 }
 function render(){
   // One card per recording (libraries often list the same file several times); a sound that failed to play leaves the list.
-  let vis=sorted(st.items.filter(it=>visible(it)&&!it.bad));{const seen=new Set();vis=vis.filter(it=>{const k=recKey(it),k2=it.src+'|'+String(it.title||'').toLowerCase().replace(/[^a-z0-9à-ÿ]+/g,' ').trim();if(seen.has(k)||seen.has(k2))return false;seen.add(k);seen.add(k2);return true})}
+  let vis=sorted(st.items.filter(it=>visible(it)&&!it.bad));{const seen=new Set();vis=vis.filter(it=>{const k='u:'+it.url,k2=it.src+'|'+String(it.title||'').toLowerCase().replace(/[^a-z0-9à-ÿ]+/g,' ').trim();if(seen.has(k)||seen.has(k2))return false;seen.add(k);seen.add(k2);return true})}
   /* While listening sorts the sounds, nothing shows until every candidate is heard (or 15 s have passed): then the
      list appears sorted, and keeps its order; a sound heard later joins at the end instead of shuffling the list. */
   if(waitHeard()&&st.q){const pend=listenCand().some(it=>!heardYet(it));
@@ -2647,13 +2655,14 @@ $('#stoList').addEventListener('change',async e=>{
 
 /* Sound pack writer (TROUBADOUR_FORMAT.md, "Sound packs"): a ZIP archive, stored entries, pack.json first. */
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
-function crc32(b){let c=0xffffffff;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&0xff]^(c>>>8);return (c^0xffffffff)>>>0}
+function crc32(b,c0){let c=c0==null?0xffffffff:c0;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&0xff]^(c>>>8);return c0==null?(c^0xffffffff)>>>0:c}
+async function crcBlob(bl){let c=0xffffffff;for(let o=0;o<bl.size;o+=1<<20){c=crc32(new Uint8Array(await bl.slice(o,o+(1<<20)).arrayBuffer()),c);await new Promise(r=>setTimeout(r,0))}return (c^0xffffffff)>>>0}
 async function writeZip(entries){
   const enc=new TextEncoder(),d=new Date();
   const time=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),date=((Math.max(d.getFullYear(),1980)-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
   const parts=[],central=[];let off=0;
   for(const e of entries){
-    const name=enc.encode(e.name),bytes=e.data instanceof Blob?new Uint8Array(await e.data.arrayBuffer()):e.data,crc=crc32(bytes),size=bytes.byteLength;
+    const name=enc.encode(e.name),isB=e.data instanceof Blob,bytes=e.data,crc=isB?await crcBlob(bytes):crc32(bytes),size=isB?bytes.size:bytes.byteLength;
     if(off+size>0xfffffff0)throw new Error('A sound pack must stay under 4 GB.');
     const l=new DataView(new ArrayBuffer(30));l.setUint32(0,0x04034b50,true);l.setUint16(4,20,true);l.setUint16(6,0x0800,true);l.setUint16(8,0,true);l.setUint16(10,time,true);l.setUint16(12,date,true);l.setUint32(14,crc,true);l.setUint32(18,size,true);l.setUint32(22,size,true);l.setUint16(26,name.length,true);
     parts.push(l.buffer,name,bytes);
@@ -2713,7 +2722,8 @@ async function exportPack(){
       if(en){try{const e=await enhanceFile(f,b,q=>{part[i]=.5+q*.48;tick()});if(e){f.raw=b;f.ext=e.ext;b=e.blob}}catch(_){}}
       blobs.set(f.uid,b)}catch(e){job.missing.push(f)}
     part[i]=1;job.done++;tick()}};
-  tick();await Promise.all(Array.from({length:Math.min(4,snap.length)},worker));
+  const conc=phoneNet?(enOn()?1:2):(enOn()?2:4);
+  tick();await Promise.all(Array.from({length:Math.min(conc,snap.length)},worker));
   if(job.cancel)return;
   job.p=.96;job.eta=null;job.phase='Building the pack…';paintExp();
   try{
