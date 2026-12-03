@@ -114,7 +114,7 @@ fun TableScreen(m: AppModel) {
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Zone.values().forEach { z ->
-                        val cards = s.cardsOf(s.chapterIndex, z)
+                        val cards = s.rowOf(s.chapterIndex, z, live)
                         Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             ZoneLabel(z.label, zoneColor(z))
                             if (cards.isEmpty()) {
@@ -474,7 +474,7 @@ private fun MusicRow(s: TableSession, c: Card, where: String) {
             .clip(shape)
             .background(if (on) C.music.copy(alpha = 0.12f) else C.card)
             .border(1.dp, if (on) C.music else C.line, shape)
-            .clickable(role = Role.Button) { s.toggle(c) }
+            .clickable(role = Role.Button) { s.toggle(c); s.guest = c }
             .padding(start = 6.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),

@@ -90,6 +90,19 @@ class TableSession(
         return story + cards.filter { it.chapterIndex == LIB }.map { it to "" }
     }
 
+    /** The music played from the Music panel: first in the Music row of the chapter on screen while it is heard. */
+    var guest by mutableStateOf<Card?>(null)
+
+    /** The cards of a row at the table: for Music, the panel's music first (whatever its chapter, or the library). */
+    fun rowOf(chapter: Int, zone: Zone, l: Live = live): List<Card> {
+        val row = cardsOf(chapter, zone)
+        val g = guest
+        if (zone != Zone.MUSIC || g == null) return row
+        val st = stateOf(g, l)
+        val heard = isActive(g, l) || st == NativeEngine.PAUSED || st == NativeEngine.LOADING || st == NativeEngine.READY && g.endAsked.not() && SystemClock.uptimeMillis() - g.startedAt < 3000
+        return if (heard) listOf(g) + row.filter { it !== g } else row
+    }
+
     /** The music heard now: playing or fading, else paused. */
     fun currentMusic(l: Live = live): Card? {
         val m = cards.filter { it.zone == Zone.MUSIC }

@@ -677,7 +677,10 @@
       const label = el('div', 'zl');
       label.append(el('span', '', zone.label));
       const cards = el('div', 'cards');
-      const voices = ch.voices[zone.id];
+      let voices = ch.voices[zone.id];
+      // A music played from the Music panel takes the first place of the row, whatever its chapter (or the library).
+      const guest = zone.id === 'music' && story.guest && heardMusic(story.guest) ? story.guest : null;
+      if (guest) voices = [guest, ...voices.filter((o) => o !== guest)];
       if (!voices.length) cards.append(el('div', 'empty', zone.empty));
       voices.forEach((v) => cards.append(v.card ? v.card.root : buildCard(v)));
       row.append(label, cards);
@@ -895,6 +898,14 @@
     story.all.push(v);
     return v;
   }
+  /** A music heard now: playing, fading, paused, or waiting for its sound to load. */
+  const heardMusic = (v) => v.active || v.state === 'paused' || v.state === 'ending' || !!v.wanted;
+  /** The music played from the panel shows first in the Music row of the chapter on screen. */
+  function showGuest(v) {
+    if (!story) return;
+    story.guest = v;
+    setChapter(chapterIdx);
+  }
   const musicPanel = TroubadourMusic.panel({
     root: $('#music'), button: $('#mus-toggle'), settings, save,
     empty: 'No music yet. Add musics to your library with +.',
@@ -905,7 +916,7 @@
       (story.lib ? story.lib.voices.music : []).forEach((v) => out.push({ v, group: 'Music library', where: '' }));
       return out;
     },
-    toggle: (v) => { if (v.state === 'loading') { v.wanted = true; return; } toggleVoice(v); },
+    toggle: (v) => { if (v.state === 'loading') { v.wanted = true; showGuest(v); return; } toggleVoice(v); showGuest(v); },
     card: (v) => { const c = buildCard(v, true); requestAnimationFrame(() => rollTitles($('#music'))); return c; },
     paint: (v) => paintCard(v),
     onOpen: () => { if (!$('#soundbox').hidden) { $('#soundbox').hidden = true; $('#sb-toggle').setAttribute('aria-pressed', 'false'); settings.sbOpen = false; } },
@@ -1122,6 +1133,9 @@
     story.chapters.forEach((c) => c.railBtn.classList.toggle('playing', ZONES.some((z) => c.voices[z.id].some((v) => v.active || v.waiting))));
     if (pausedByAll.length && !pausedByAll.some((v) => v.state === 'paused')) { pausedByAll = []; paintMaster(); }
     if (musicPanel.isOpen()) musicPanel.paint();
+    // The panel's music no longer heard: its card leaves the first place of the row.
+    if (story.guest && !heardMusic(story.guest)) { story.guest = null; setChapter(chapterIdx); }
+    else if (story.guest) paintCard(story.guest);
   }, 66);
 
   // Random events (TableSession.runRandom on Android): once a random event has stopped sounding,
