@@ -10,7 +10,7 @@
  * host = {
  *   root, button: the aside and its top-bar chip;
  *   entries(): [{ v: voice, group: 'This story' | 'Music library', where: chapter title or '' }];
- *   toggle(v), end(v): what a card's play and stop do;
+ *   take(v): adds the music to the Music row of the chapter on screen (it does not start it);
  *   card(v): a card of the voice for the top of the panel (host.paint(v) keeps it alive);
  *   settings, save(): the app's settings (musicFull is kept there);
  *   onOpen(): closes what shares the side (the soundbox);
@@ -45,8 +45,8 @@
     head.append(h2, grow);
     if (host.add) {
       const add = el('button', 'ico small mus-add'); add.type = 'button';
-      add.innerHTML = svg('<path d="M12 5v14M5 12h14"/>', 18);
-      add.title = 'Add musics to your library'; add.setAttribute('aria-label', add.title);
+      add.innerHTML = svg('<path d="M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>', 18);
+      add.title = 'Import musics into your library'; add.setAttribute('aria-label', add.title);
       add.addEventListener('click', () => host.add());
       head.append(add);
     }
@@ -95,7 +95,7 @@
         const r = el('div', 'snd z-music mus-row');
         r.setAttribute('role', 'button');
         r.tabIndex = 0;
-        const pb = el('span', 'snd-play'); pb.innerHTML = ICON.play;
+        const pb = el('span', 'snd-play'); pb.innerHTML = ICON.music;
         const t = el('span', 'snd-t');
         const sub = el('small', '', e.where);
         t.append(el('b', '', e.v.sound.name), sub);
@@ -106,7 +106,13 @@
           x.addEventListener('click', (ev) => { ev.stopPropagation(); host.remove(e.v); });
           r.append(x);
         }
-        const go = () => { host.toggle(e.v); paint(); };
+        // + adds it to the Music row of this chapter, first, without starting it: it then plays from its card.
+        const plus = el('button', 'mus-i mus-plus'); plus.type = 'button';
+        plus.innerHTML = svg('<path d="M12 5v14M5 12h14"/>', 16);
+        plus.title = 'Add to this chapter'; plus.setAttribute('aria-label', `Add ${e.v.sound.name} to this chapter`);
+        r.append(plus);
+        const go = () => { host.take(e.v); render(); };
+        plus.addEventListener('click', (ev) => { ev.stopPropagation(); go(); });
         r.addEventListener('click', go);
         r.addEventListener('keydown', (ev) => { if (ev.target === r && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); go(); } });
         rows.push({ v: e.v, r, pb, sub, where: e.where });
@@ -125,14 +131,12 @@
         shown = c;
         now.textContent = '';
         if (c) now.append(host.card(c));
-        else now.append(el('p', 'mus-none', 'No music playing. Tap one below.'));
+        else now.append(el('p', 'mus-none', 'No music playing. + adds a music below to this chapter.'));
       }
       if (c) host.paint(c);
       rows.forEach((x) => {
         const v = x.v, st = v.state;
         const on = st === 'playing' || st === 'paused' || st === 'ending';
-        const icon = st === 'playing' ? 'pause' : 'play';
-        if (x.pb.dataset.i !== icon) { x.pb.innerHTML = ICON[icon]; x.pb.dataset.i = icon; }
         x.r.classList.toggle('in', on);
         x.r.classList.toggle('busy', st === 'loading');
         x.pb.classList.toggle('wait', st === 'loading' && !!v.wanted);

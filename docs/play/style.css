@@ -546,3 +546,6 @@ html.phone .no-phone { display: none !important; }
 }
 .mus-panel .mus-i { flex: none; width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--muted); display: grid; place-items: center; padding: 0; cursor: pointer; }
 .mus-panel .mus-i:hover { color: var(--text); border-color: var(--muted); }
+.mus-panel .mus-row .snd-play { color: var(--music); }
+.mus-panel .mus-plus { width: 34px; height: 34px; border-radius: 10px; color: var(--music); border-color: color-mix(in srgb, var(--music) 55%, var(--line)); }
+.mus-panel .mus-plus:hover { background: var(--music); color: var(--on-z); border-color: var(--music); }

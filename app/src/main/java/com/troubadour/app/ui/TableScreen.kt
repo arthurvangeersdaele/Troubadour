@@ -396,7 +396,7 @@ private fun MusicDrawer(m: AppModel, s: TableSession) {
     var query by remember { mutableStateOf("") }
     val live = s.live
     val now = s.currentMusic(live)
-    val entries = remember(s) { s.musicEntries() }
+    val entries = remember(s, s.chapterIndex, s.guests) { s.musicEntries() }
     val q = query.trim().lowercase()
     val shown = entries.filter { (c, where) -> q.isEmpty() || q.split(' ').filter { it.isNotBlank() }.all { k -> "${c.sound.name} $where".lowercase().contains(k) } }
     Column(
@@ -415,7 +415,7 @@ private fun MusicDrawer(m: AppModel, s: TableSession) {
             Box(mod.padding(horizontal = 12.dp, vertical = 6.dp)) {
                 if (now != null) PlayCard(m, s, now, C.music, panel = true)
                 else T(
-                    "No music playing. Tap one below.", color = C.muted, size = 14.sp,
+                    "No music playing. + adds a music below to this chapter.", color = C.muted, size = 14.sp,
                     modifier = Modifier.fillMaxWidth().border(1.dp, C.line, RoundedCornerShape(12.dp)).padding(12.dp),
                 )
             }
@@ -429,17 +429,17 @@ private fun MusicDrawer(m: AppModel, s: TableSession) {
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     if (entries.isEmpty()) item {
-                        T("No music yet: add some to this story in the editor, or to your music library.", color = C.muted, size = 14.sp,
+                        T("No other music: add some to the other chapters in the editor, or to your music library.", color = C.muted, size = 14.sp,
                             modifier = Modifier.border(1.dp, C.line, RoundedCornerShape(12.dp)).padding(12.dp))
                     } else if (shown.isEmpty()) item { T("No music with this name.", color = C.muted, size = 14.sp, modifier = Modifier.padding(8.dp)) }
                     var last: String? = null
                     shown.forEach { (c, where) ->
-                        val group = if (c.chapterIndex == TableSession.LIB) "Music library" else "This story"
+                        val group = if (c.chapterIndex == TableSession.LIB) "Music library" else "Other chapters"
                         if (group != last) {
                             last = group
                             item(key = "g-$group") { T(group.uppercase(), color = C.muted, size = 11.sp, weight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp), maxLines = 1) }
                         }
-                        item(key = "m-${c.sound.uid}-${c.chapterIndex}") { MusicRow(s, c, where) }
+                        item(key = "m-${c.sound.uid}-${c.chapterIndex}") { MusicRow(m, s, c, where) }
                     }
                 }
             }
@@ -457,10 +457,9 @@ private fun MusicDrawer(m: AppModel, s: TableSession) {
 }
 
 @Composable
-private fun MusicRow(s: TableSession, c: Card, where: String) {
+private fun MusicRow(m: AppModel, s: TableSession, c: Card, where: String) {
     val st = s.stateOf(c, s.live)
     val on = st == NativeEngine.PLAYING || st == NativeEngine.ENDING || st == NativeEngine.PAUSING || st == NativeEngine.PAUSED
-    val playing = st == NativeEngine.PLAYING || st == NativeEngine.PAUSING
     val sub = when (st) {
         NativeEngine.PLAYING, NativeEngine.PAUSING -> "Playing"
         NativeEngine.PAUSED -> "Paused"
@@ -474,7 +473,8 @@ private fun MusicRow(s: TableSession, c: Card, where: String) {
             .clip(shape)
             .background(if (on) C.music.copy(alpha = 0.12f) else C.card)
             .border(1.dp, if (on) C.music else C.line, shape)
-            .clickable(role = Role.Button) { s.toggle(c); s.addGuest(c) }
+            // + (or the row) adds it to the Music row of this chapter, first, without starting it.
+            .clickable(role = Role.Button) { s.addGuest(c); m.toast("${c.sound.name}: added to this chapter's music.") }
             .padding(start = 6.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -482,11 +482,16 @@ private fun MusicRow(s: TableSession, c: Card, where: String) {
         Box(
             Modifier.size(36.dp).clip(CircleShape).background(if (on) C.music else C.bar).border(1.dp, if (on) C.music else C.line, CircleShape),
             contentAlignment = Alignment.Center,
-        ) { Icon(if (playing) BIcons.pause else BIcons.play, null, tint = if (on) C.onZ else C.text, modifier = Modifier.size(15.dp)) }
+        ) { Icon(BIcons.music, null, tint = if (on) C.onZ else C.music, modifier = Modifier.size(16.dp)) }
         Column(Modifier.weight(1f)) {
             T(c.sound.name, weight = FontWeight.SemiBold, size = 15.sp, maxLines = 1)
             if (sub.isNotEmpty()) T(sub, color = if (on) C.music else C.muted, size = 12.sp, maxLines = 1, weight = if (on) FontWeight.SemiBold else FontWeight.Normal)
         }
+        Box(
+            Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).border(1.dp, C.music.copy(alpha = 0.6f), RoundedCornerShape(10.dp))
+                .clickable(role = Role.Button) { s.addGuest(c); m.toast("${c.sound.name}: added to this chapter's music.") },
+            contentAlignment = Alignment.Center,
+        ) { Icon(BIcons.plus, "Add to this chapter", tint = C.music, modifier = Modifier.size(16.dp)) }
     }
 }
 

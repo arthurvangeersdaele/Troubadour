@@ -82,12 +82,14 @@ class TableSession(
         Zone.values().flatMap { z -> c.sounds(z).map { Card(ci, z, it) } }
     } + Library.music.value.map { Card(LIB, Zone.MUSIC, it) }
 
-    /** The Music panel: the story's musics (each once, with its chapter), then the music library's. */
+    /** The Music panel: what the chapter on screen does not hold yet, the musics of the other chapters (each once,
+     *  with its chapter), then the music library's. */
     fun musicEntries(): List<Pair<Card, String>> {
-        val seen = HashSet<String>()
-        val story = cards.filter { it.zone == Zone.MUSIC && it.chapterIndex != LIB && seen.add(it.sound.blob) }
+        val here = cardsOf(chapterIndex, Zone.MUSIC) + guests[chapterIndex].orEmpty()
+        val seen = here.map { it.sound.blob }.toHashSet()
+        val others = cards.filter { it.zone == Zone.MUSIC && it.chapterIndex != LIB && it.chapterIndex != chapterIndex && it !in here && seen.add(it.sound.blob) }
             .map { it to (this.story.chapters.getOrNull(it.chapterIndex)?.title ?: "") }
-        return story + cards.filter { it.chapterIndex == LIB }.map { it to "" }
+        return others + cards.filter { it.chapterIndex == LIB && it !in here }.map { it to "" }
     }
 
     /** Musics played from the Music panel, per chapter: they join its Music row, the last one first, and stay

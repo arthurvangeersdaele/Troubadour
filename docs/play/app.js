@@ -689,6 +689,7 @@
     });
     zones.scrollTop = 0;
     requestAnimationFrame(() => rollTitles(zones));
+    if (typeof musicPanel !== 'undefined' && musicPanel.isOpen()) musicPanel.render();
     story.all.forEach((v) => v.card && paintCard(v));
   }
 
@@ -909,15 +910,19 @@
   }
   const musicPanel = TroubadourMusic.panel({
     root: $('#music'), button: $('#mus-toggle'), settings, save,
-    empty: 'No music yet. Add musics to your library with +.',
+    empty: 'No other music. Import musics into your library with the folder above.',
+    // Only what the chapter on screen does not hold yet: the musics of the other chapters, then the library's.
     entries: () => {
       if (!story) return [];
+      const ch = story.chapters[chapterIdx];
+      const here = new Set([...(ch ? ch.voices.music : []), ...((story.guests && story.guests[chapterIdx]) || [])]);
+      const hereKeys = new Set([...here].map((v) => (v.sound.file || v.sound.name)));
       const out = [], seen = new Set();
-      story.chapters.forEach((c) => c.voices.music.forEach((v) => { const k = v.sound.file || v.sound.name; if (seen.has(k)) return; seen.add(k); out.push({ v, group: 'This story', where: c.meta.title }); }));
-      (story.lib ? story.lib.voices.music : []).forEach((v) => out.push({ v, group: 'Music library', where: '' }));
+      story.chapters.forEach((c, i) => { if (i === chapterIdx) return; c.voices.music.forEach((v) => { const k = (v.sound.file || v.sound.name); if (here.has(v) || hereKeys.has(k) || seen.has(k)) return; seen.add(k); out.push({ v, group: 'Other chapters', where: c.meta.title }); }); });
+      (story.lib ? story.lib.voices.music : []).forEach((v) => { if (here.has(v)) return; out.push({ v, group: 'Music library', where: '' }); });
       return out;
     },
-    toggle: (v) => { if (v.state === 'loading') { v.wanted = true; showGuest(v); return; } toggleVoice(v); showGuest(v); },
+    take: (v) => { showGuest(v); toast(`${v.sound.name}: added to this chapter's music.`); },
     card: (v) => { const c = buildCard(v, true); requestAnimationFrame(() => rollTitles($('#music'))); return c; },
     paint: (v) => paintCard(v),
     onOpen: () => { if (!$('#soundbox').hidden) { $('#soundbox').hidden = true; $('#sb-toggle').setAttribute('aria-pressed', 'false'); settings.sbOpen = false; } },

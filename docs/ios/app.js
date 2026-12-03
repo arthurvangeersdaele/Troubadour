@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '261203.4';
+  const VERSION = '261203.5';
   const root = document.documentElement;
   if (!root.classList.contains('mode-app')) {
     // In a browser tab or on another device the page only shows its notice: register nothing, store nothing.
@@ -1866,6 +1866,7 @@
     });
     zones.scrollTop = 0;
     requestAnimationFrame(() => rollTitles(zones));
+    if (typeof musicPanel !== 'undefined' && musicPanel.isOpen()) musicPanel.render();
     tbl.all.forEach((v) => v.card && paintCard(v));
   }
 
@@ -2101,15 +2102,19 @@
   }
   const musicPanel = TroubadourMusic.panel({
     root: $('#music'), button: $('#mus-toggle'), settings, save,
-    empty: 'No music yet: add some to this story in the editor, or to your music library.',
+    empty: 'No other music: add some to the other chapters in the editor, or to your music library.',
+    // Only what the chapter on screen does not hold yet: the musics of the other chapters, then the library's.
     entries: () => {
       if (!tbl) return [];
+      const ch = tbl.chapters[chapterIdx];
+      const here = new Set([...(ch ? ch.voices.music : []), ...((tbl.guests && tbl.guests[chapterIdx]) || [])]);
+      const hereKeys = new Set([...here].map((v) => v.sound.blob));
       const out = [], seen = new Set();
-      tbl.chapters.forEach((c) => c.voices.music.forEach((v) => { if (seen.has(v.sound.blob)) return; seen.add(v.sound.blob); out.push({ v, group: 'This story', where: c.meta.title }); }));
-      (tbl.lib ? tbl.lib.voices.music : []).forEach((v) => { if (seen.has(v.sound.blob)) return; seen.add(v.sound.blob); out.push({ v, group: 'Music library', where: '' }); });
+      tbl.chapters.forEach((c, i) => { if (i === chapterIdx) return; c.voices.music.forEach((v) => { const k = v.sound.blob; if (here.has(v) || hereKeys.has(k) || seen.has(k)) return; seen.add(k); out.push({ v, group: 'Other chapters', where: c.meta.title }); }); });
+      (tbl.lib ? tbl.lib.voices.music : []).forEach((v) => { if (here.has(v)) return; out.push({ v, group: 'Music library', where: '' }); });
       return out;
     },
-    toggle: (v) => { toggleVoice(v); showGuest(v); },
+    take: (v) => { showGuest(v); toast(`${v.sound.name}: added to this chapter's music.`); },
     card: (v) => { const c = buildCard(v, true); requestAnimationFrame(() => rollTitles($('#music'))); return c; },
     paint: (v) => paintCard(v),
     onOpen: () => { if (!$('#soundbox').hidden) { $('#soundbox').hidden = true; $('#sb-toggle').setAttribute('aria-pressed', 'false'); settings.sbOpen = false; } },
