@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '261203.3';
+  const VERSION = '261203.4';
   const root = document.documentElement;
   if (!root.classList.contains('mode-app')) {
     // In a browser tab or on another device the page only shows its notice: register nothing, store nothing.
@@ -1855,9 +1855,10 @@
       label.append(el('span', '', zone.label));
       const cards = el('div', 'cards');
       let voices = ch.voices[zone.id];
-      // A music played from the Music panel takes the first place of the row, whatever its chapter (or the library).
-      const guest = zone.id === 'music' && tbl.guest && heardMusic(tbl.guest) ? tbl.guest : null;
-      if (guest) voices = [guest, ...voices.filter((o) => o !== guest)];
+      // Musics played from the Music panel join this chapter's row, the last one first, and stay there
+      // (whatever their chapter, or the library) until the table closes.
+      const guests = zone.id === 'music' ? (tbl.guests && tbl.guests[i]) || [] : [];
+      if (guests.length) voices = [...guests, ...voices.filter((o) => !guests.includes(o))];
       if (!voices.length) cards.append(el('div', 'empty', zone.empty));
       voices.forEach((v) => cards.append(v.card ? v.card.root : buildCard(v)));
       row.append(label, cards);
@@ -2090,12 +2091,12 @@
     if (open) renderPads();
   }
   /** The Music panel (shared/troubadour-music.js): the story's musics, then the music library. */
-  /** A music heard now: playing, fading, paused, or waiting for its sound to load. */
-  const heardMusic = (v) => v.active || v.state === 'paused' || v.state === 'ending' || !!v.wanted;
-  /** The music played from the panel shows first in the Music row of the chapter on screen. */
+  /** A music played from the panel joins the Music row of the chapter on screen, first, and stays there. */
   function showGuest(v) {
     if (!tbl) return;
-    tbl.guest = v;
+    tbl.guests = tbl.guests || {};
+    const list = (tbl.guests[chapterIdx] || []).filter((o) => o !== v);
+    tbl.guests[chapterIdx] = [v, ...list];
     setChapter(chapterIdx);
   }
   const musicPanel = TroubadourMusic.panel({
@@ -2193,9 +2194,8 @@
     tbl.chapters.forEach((c) => c.railBtn.classList.toggle('playing', ZONES.some((z) => c.voices[z.id].some((v) => v.active || v.waiting))));
     if (pausedByAll.length && !pausedByAll.some((v) => v.state === 'paused')) { pausedByAll = []; paintMaster(); }
     if (musicPanel.isOpen()) musicPanel.paint();
-    // The panel's music no longer heard: its card leaves the first place of the row.
-    if (tbl.guest && !heardMusic(tbl.guest)) { tbl.guest = null; setChapter(chapterIdx); }
-    else if (tbl.guest) paintCard(tbl.guest);
+    // The musics added from the panel: their cards live in this chapter's row too.
+    ((tbl.guests && tbl.guests[chapterIdx]) || []).forEach((v) => (v.active || v.state === 'paused' || v.volMs || v.card) && paintCard(v));
   }, 66);
 
   // Random events (TableSession.runRandom on Android): once a random event has stopped sounding,

@@ -90,17 +90,22 @@ class TableSession(
         return story + cards.filter { it.chapterIndex == LIB }.map { it to "" }
     }
 
-    /** The music played from the Music panel: first in the Music row of the chapter on screen while it is heard. */
-    var guest by mutableStateOf<Card?>(null)
+    /** Musics played from the Music panel, per chapter: they join its Music row, the last one first, and stay
+     *  there (whatever their chapter, or the library) until the table closes. */
+    var guests by mutableStateOf<Map<Int, List<Card>>>(emptyMap())
+        private set
 
-    /** The cards of a row at the table: for Music, the panel's music first (whatever its chapter, or the library). */
-    fun rowOf(chapter: Int, zone: Zone, l: Live = live): List<Card> {
+    fun addGuest(c: Card) {
+        val list = listOf(c) + guests[chapterIndex].orEmpty().filter { it !== c }
+        guests = guests + (chapterIndex to list)
+    }
+
+    /** The cards of a row at the table: for Music, the musics added from the panel first. */
+    fun rowOf(chapter: Int, zone: Zone): List<Card> {
         val row = cardsOf(chapter, zone)
-        val g = guest
-        if (zone != Zone.MUSIC || g == null) return row
-        val st = stateOf(g, l)
-        val heard = isActive(g, l) || st == NativeEngine.PAUSED || st == NativeEngine.LOADING || st == NativeEngine.READY && g.endAsked.not() && SystemClock.uptimeMillis() - g.startedAt < 3000
-        return if (heard) listOf(g) + row.filter { it !== g } else row
+        val g = guests[chapter].orEmpty()
+        if (zone != Zone.MUSIC || g.isEmpty()) return row
+        return g + row.filter { it !in g }
     }
 
     /** The music heard now: playing or fading, else paused. */
