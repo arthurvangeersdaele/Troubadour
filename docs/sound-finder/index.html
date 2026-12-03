@@ -220,7 +220,7 @@ main{padding:16px max(4vw,16px);max-width:1272px}
 .kit-head svg.big{width:44px;height:44px;flex:none}
 body.typing #player{visibility:hidden}
 #player{position:fixed;left:0;right:0;bottom:0;background:var(--bar);border-top:1px solid var(--line);padding:12px max(4vw,16px,calc(50vw - 340px)) max(12px,env(safe-area-inset-bottom));display:none;grid-template-columns:minmax(0,1fr);row-gap:8px;box-shadow:0 -10px 30px var(--shadow);z-index:3}
-.phead{display:flex;align-items:center;gap:12px;min-width:0}.pinfo{flex:1;min-width:0}
+.ptop{display:flex;align-items:center;gap:12px;min-width:0}.pinfo{flex:1;min-width:0}
 .pctl{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
 .pside{display:flex;align-items:center}.pside.end{justify-content:flex-end}
 .pmid{display:flex;align-items:center;gap:18px}
@@ -867,7 +867,7 @@ body.page-libs .cartpop.warn{display:grid}
   <svg class="kman" id="kitMan" aria-hidden="true"></svg>
 </aside>
 <div id="player" aria-label="Player">
-  <div class="phead"><div class="pinfo"><div id="ptitle"></div><div id="psub"></div></div><button class="ico" id="pclose" aria-label="Close the player"></button></div>
+  <div class="ptop"><div class="pinfo"><div id="ptitle"></div><div id="psub"></div></div><button class="ico" id="pclose" aria-label="Close the player"></button></div>
   <div class="pline"><span id="pcur">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position"><span id="pdur">0:00</span></div>
   <div class="pctl">
     <span class="pside"><button class="pic" id="padd" aria-label="Add to the pack" title="Add to the pack"></button></span>
