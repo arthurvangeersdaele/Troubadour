@@ -535,7 +535,8 @@ body.has-kit .top{padding-right:calc(130px + 48px)}
 .cartpop .btn{grid-column:2;grid-row:1/3}
 .cartpop.warn{border-color:var(--danger);background:color-mix(in srgb,var(--danger) 14%,var(--bar));box-shadow:0 12px 30px var(--shadow),0 0 0 1px var(--danger) inset}
 .cartpop.warn b{color:var(--danger)}
-.cartpop.warn .why{white-space:normal;color:var(--text);line-height:1.35}
+.cartpop.warn .why{white-space:normal;color:var(--text);line-height:1.35;grid-column:1/-1}
+.cartpop.warn .nm{grid-column:1/-1;white-space:normal;color:var(--text);font-weight:700;font-size:14px}
 .cartpop.warn .btn{grid-row:auto;grid-column:1/-1;justify-self:start;margin-top:4px}
 body.page-libs .cartpop.warn{display:grid}
 @media(min-width:900px){body.kit-open .cartpop{right:calc(min(500px,100vw) + 12px)}}
@@ -975,9 +976,10 @@ function whyNoPlay(it,why,err,el){
   if(why)return 'Its library could not be reached ('+why+'). Try again in a moment, or open its page.';
   return 'The library does not let other sites play this file. It still plays on its own page.';
 }
-function cantPlay(it,why,err,el){if(it&&!(err&&err.name==='NotAllowedError')){it.bad=true;scheduleRender()}
+function cantPlay(it,why,err,el,ctx){if(it&&!(err&&err.name==='NotAllowedError')){it.bad=true;scheduleRender()}
   const p=$('#cartPop');
-  p.innerHTML=`<b>${ICON.warn||''}This sound cannot play here</b><span class="why">${esc(whyNoPlay(it,why,err,el))}</span>${it&&it.page?`<a class="btn small" href="${esc(it.page)}" target="_blank" rel="noopener">${ICON.ext}Open its page</a>`:''}`;
+  p.innerHTML=ctx==='pack'?`<b>${ICON.warn||''}This sound cannot be downloaded</b><span class="nm">“${esc(it.title)}”</span><span class="why">Its library refuses to send the file, or the file is gone. It was taken out of your pack; it still plays on its own page.</span>${it.page?`<a class="btn small" href="${esc(it.page)}" target="_blank" rel="noopener">${ICON.ext}Open its page</a>`:''}`
+  :`<b>${ICON.warn||''}This sound cannot play here</b>${it&&it.title?`<span class="nm">“${esc(it.title)}”</span>`:''}<span class="why">${esc(whyNoPlay(it,why,err,el))}</span>${it&&it.page?`<a class="btn small" href="${esc(it.page)}" target="_blank" rel="noopener">${ICON.ext}Open its page</a>`:''}`;
   p.classList.add('show','warn');clearTimeout(popT);popT=setTimeout(()=>p.classList.remove('show','warn'),9000);
 }
 function toast(m,ms=2800){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),ms)}
@@ -1170,6 +1172,7 @@ async function ensure(it){
 const blobCache=new Map();
 /* The bytes of a sound: kept in this browser (cut, attached), or fetched from its library. */
 async function getBlob(it,onp){
+  if(it.uid&&!it.blobKey){const k=await idb.get('keep:'+it.uid);if(k){onp&&onp(1,k.size,k.size);return k}}
   if(it.blobKey){const b=await idb.get(it.blobKey);if(b)return b;throw new Error('The file of this sound is no longer in this browser: attach it again.')}
   await ensure(it);
   if(blobCache.has(it.url))return blobCache.get(it.url);
@@ -1684,7 +1687,7 @@ async function analyse(it){
     try{r.q=quality(keep.ab,x16,F,it.dur,r)}catch(e){r.q=null}
     it.an={state:'ok',...r};
     if(it.url){anCache[it.url]=r;const ks=Object.keys(anCache);if(ks.length>800)delete anCache[ks[0]];store.set('anCache',anCache)}}
-  catch(e){it.an={state:'err',msg:/fetch|network|cors|failed|load/i.test(e.message)?'the library does not let this page listen':e.message}}
+  catch(e){if(/fetch|network|cors|failed|load|HTTP [45]|no audio file|no longer/i.test(e.message)){it.bad=true;scheduleRender()}it.an={state:'err',msg:/fetch|network|cors|failed|load/i.test(e.message)?'the library does not let this page listen':e.message}}
   savePackItem(it);refresh(it);if(st.kit)kitHeard(it);calHeard(it);
   if(QF.k.size||$('#nv').checked||listening())scheduleRender();
 }
@@ -1811,7 +1814,9 @@ const srcOn=store.get('srcOn',null);
 let favs=store.get('story-sounds',null)||store.get('favs',[]).map(f=>({...f,row:defaultRow(f)}));
 const pack=Object.assign({id:null,created:null,title:'',bard:''},store.get('story',{}));
 const st={q:null,page:1,items:[],seen:new Set(),more:{},stat:{},err:{},cur:null,run:0,view:'res',loop:false,list:[],kit:null};
-let audio=new Audio();audio.preload='none';audio.volume=store.get('vol',.8);
+/* What plays here can be downloaded (Arthur, 3 Dec.): sounds are heard only through the same open request a download
+   makes. A library that refuses to share a file refuses its playing here too, so it never reaches a pack. */
+let audio=new Audio();audio.preload='none';audio.crossOrigin='anonymous';audio.volume=store.get('vol',.8);
 /* The player has two elements: a plain one, and one heard through the enhancer. Web Audio needs the library to allow
    it (CORS); when it does not, the sound plays again on the plain element, as it is. */
 const audioPlain=audio,noCors=new Set(),hostOf=u=>{try{return new URL(u,location.href).host}catch(_){return ''}};let audioFx=null;
@@ -1848,11 +1853,22 @@ function savePackItem(it){const i=favs.findIndex(f=>f.uid===it.uid);if(i>=0){Obj
 function addToPack(it,row){
   if(inPack(it))return false;
   const r=row||defaultRow(it);
-  favs.push({...clean(it),row:r,loop:defaultLoop(r)});savePack();return true;
+  const f={...clean(it),row:r,loop:defaultLoop(r)};favs.push(f);savePack();keepFile(f,it);return true;
 }
+/* The file of each sound in the pack is fetched and kept in this browser the moment it is added, so an export never
+   meets a file that has gone or a library that stopped answering. A file that cannot be fetched leaves the pack at
+   once, with its name, instead of missing from the export at the end. */
+const keeping=new Map();
+function keepFile(f,it){if(f.blobKey||keeping.has(f.uid))return keeping.get(f.uid);
+  const p=(async()=>{const k='keep:'+f.uid;if(await idb.get(k))return true;let e1;
+    for(let t=0;t<3;t++){try{const b=await getBlob(f);await idb.put(k,b);return true}catch(e){e1=e;if(e.blocked||/HTTP 4|no audio file|no longer/i.test(e.message))break;await new Promise(r=>setTimeout(r,1500*(t+1)))}}
+    const i=favs.findIndex(x=>x.uid===f.uid);if(i>=0){favs.splice(i,1);savePack();renderPack();render()}
+    if(it)it.bad=true;cantPlay({...f,title:f.title},null,null,null,'pack');return false})().finally(()=>keeping.delete(f.uid));
+  keeping.set(f.uid,p);return p}
+const unkeep=f=>{if(f&&!f.blobKey)idb.del('keep:'+f.uid)};
 function togglePack(it){
   const i=favs.findIndex(f=>f.uid===it.uid);
-  if(i>=0){favs.splice(i,1);savePack();if(!cartOpen())toast('Taken out of your pack.')}else{addToPack(it);savePack();added(it.title,1)}
+  if(i>=0){unkeep(favs[i]);favs.splice(i,1);savePack();if(!cartOpen())toast('Taken out of your pack.')}else{addToPack(it);savePack();added(it.title,1)}
   refresh(it);if(cartOpen())renderPack();
 }
 
@@ -2669,13 +2685,20 @@ function paintJobs(){
   box.innerHTML=list.length?`<div class="label">Downloads</div>`+list.map(j=>`<div class="job ${j.state}" data-j="${j.id}">
     <div class="jt"><b title="${esc(j.title)}">${esc(j.title)}</b><span>${j.state==='run'?(j.phase||`${j.done} of ${j.n} sounds`)+(j.eta!=null&&j.eta>=1?`, about ${fmt(j.eta)} left`:''):j.state==='done'?`Saved as <em class="ext">${esc(j.file)}</em>, ${j.sounds} ${j.sounds===1?'sound':'sounds'}, ${j.mb}`:esc(j.err||'Failed')}</span>
     ${j.missing.length?`<details><summary>${j.missing.length} ${j.missing.length>1?'sounds':'sound'} could not be fetched</summary>${j.missing.map(f=>`<a href="${esc(f.page)}" target="_blank" rel="noopener">${esc(f.title)}</a>`).join('')}</details>`:''}</div>
-    ${j.state==='run'?`<div class="jbar"><i style="width:${(j.p*100).toFixed(1)}%"></i></div>`:`<button class="ico sm" type="button" data-jx aria-label="Clear this line" title="Clear">${ICON.close}</button>`}</div>`).join(''):'';
+    ${j.state==='run'?`<button class="ico sm" type="button" data-jc aria-label="Cancel this download: its sounds go back to your pack" title="Cancel">${ICON.close}</button><div class="jbar"><i style="width:${(j.p*100).toFixed(1)}%"></i></div>`:`<button class="ico sm" type="button" data-jx aria-label="Clear this line" title="Clear">${ICON.close}</button>`}</div>`).join(''):'';
 }
 async function exportPack(){
   const used=favs.filter(f=>f.row!=='off');
   if(!used.length){$('#expMsg').textContent='Add at least one sound that is not left out.';return}
+  // Every file must be in hand first (most are, kept when added): a sound whose file cannot be fetched leaves the pack
+  // now, named, and the export waits for a new press; nothing is ever found missing at the end of a download.
+  if(used.some(f=>!f.blobKey&&!keeping.has(f.uid))){$('#expMsg').textContent='Checking that every file is in hand…'}
+  const okAll=await Promise.all(used.map(f=>f.blobKey?true:keepFile(f)));
+  if(okAll.includes(false)){$('#expMsg').textContent='A sound could not be downloaded and left your pack: check the pack, then export again.';return}
+  $('#expMsg').textContent='';
   const title=(pack.title||'').trim()||`Sound pack ${new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short'})}`,bard=(pack.bard||'').trim()||'Forgotten Troubadour';
-  const job={id:uuid(),title,state:'run',n:used.length,done:0,p:0,eta:null,missing:[]},snap=used.map(f=>({...f})),packId=pack.id||uuid(),created=pack.created||now();
+  const job={id:uuid(),title,state:'run',n:used.length,done:0,p:0,eta:null,missing:[],cancel:false},snap=used.map(f=>({...f})),packId=pack.id||uuid(),created=pack.created||now();
+  job.back=()=>{for(const f of snap)if(!favs.some(x=>x.uid===f.uid)){const g={...f};delete g.raw;favs.push(g)}if(!(pack.title||'').trim()&&title){pack.title=title;$('#sTitle').value=title}if(!pack.id){pack.id=packId;pack.created=created}savePack();renderPack();render()};
   JOBS.push(job);
   // The cart empties at once; the files of attached or cut sounds stay stored until this export has read them.
   favs.length=0;Object.assign(pack,{id:null,created:null,title:''});$('#sTitle').value='';savePack();renderPack();render();
@@ -2685,12 +2708,13 @@ async function exportPack(){
   const blobs=new Map(),part=snap.map(()=>0),t0=performance.now();
   const tick=()=>{job.p=part.reduce((x,y)=>x+y,0)/snap.length*.95;const el=(performance.now()-t0)/1000;job.eta=job.p>.04&&el>1.5?Math.max(0,el/job.p*(1-job.p)):null;paintExp()};
   let next=0;
-  const worker=async()=>{while(next<snap.length){const i=next++,f=snap[i];
-    try{const en=enOn()&&mayChange(f.lic),w=en?.5:.98;let b=await getBlob(f,q=>{part[i]=q*w;tick()});
+  const worker=async()=>{while(next<snap.length&&!job.cancel){const i=next++,f=snap[i];
+    try{const en=enOn()&&mayChange(f.lic),w=en?.5:.98;let b,e0;for(let t=0;t<3&&!b;t++){try{b=await getBlob(f,q=>{part[i]=q*w;tick()})}catch(e){e0=e;await new Promise(r=>setTimeout(r,1200*(t+1)))}}if(!b)throw e0;
       if(en){try{const e=await enhanceFile(f,b,q=>{part[i]=.5+q*.48;tick()});if(e){f.raw=b;f.ext=e.ext;b=e.blob}}catch(_){}}
       blobs.set(f.uid,b)}catch(e){job.missing.push(f)}
     part[i]=1;job.done++;tick()}};
   tick();await Promise.all(Array.from({length:Math.min(4,snap.length)},worker));
+  if(job.cancel)return;
   job.p=.96;job.eta=null;job.phase='Building the pack…';paintExp();
   try{
     const date=now().slice(0,10),brought={troubadour:bard,tale:title,date};
@@ -2706,18 +2730,23 @@ async function exportPack(){
       const o={name:String(f.title).trim().slice(0,80)||'Sound',file:path,kind:f.row,loop:'once',volume:.75};
       if(f.dur)o.duration=round(f.dur,1);o.sound=block;sounds.push(o);
     }
+    if(job.missing.length){job.back();throw new Error('a file stopped answering: the sounds are back in your pack, export again')}
+    if(job.cancel)return;
     if(!sounds.length)throw new Error('none of its sounds could be fetched');
     const j={format:'troubadour-pack',version:1,id:packId,title,bard,created,generator:'Troubadour sound finder (web)',sounds};
     const blob=await writeZip([{name:'pack.json',data:new TextEncoder().encode(JSON.stringify(j,null,2)+'\n')},{name:'README.txt',data:new TextEncoder().encode(packReadme(title,bard,date,sounds,nEn))},...entries]);
-    const name=`${today()}_${slug(title,'pack')}.zip`;saveBlob(blob,name);
+    if(job.cancel)return;const name=`${today()}_${slug(title,'pack')}.zip`;saveBlob(blob,name);
     const mb=blob.size/1048576;
     Object.assign(job,{state:'done',p:1,file:name,sounds:sounds.length,mb:(mb<10?mb.toFixed(1):Math.round(mb))+' MB'});
+    for(const f of snap)if(!favs.some(x=>x.uid===f.uid))unkeep(f);
     added(`${name}${job.missing.length?`, ${job.missing.length} not fetched`:''}`,-1);
   }catch(e){Object.assign(job,{state:'err',err:'Not saved: '+e.message})}
   paintExp();
 }
 $('#export').addEventListener('click',()=>exportPack());
-$('#cart').addEventListener('click',e=>{const x=e.target.closest('[data-jx]');if(!x)return;const i=JOBS.findIndex(j=>j.id===x.closest('[data-j]').dataset.j);if(i>=0)JOBS.splice(i,1);paintJobs()});
+$('#cart').addEventListener('click',e=>{const c=e.target.closest('[data-jc]');
+  if(c){const i=JOBS.findIndex(j=>j.id===c.closest('[data-j]').dataset.j),j=JOBS[i];if(j&&j.state==='run'){j.cancel=true;JOBS.splice(i,1);j.back();paintExp();toast(`Download cancelled: the sounds of “${j.title}” are back in your pack.`)}return}
+  const x=e.target.closest('[data-jx]');if(!x)return;const i=JOBS.findIndex(j=>j.id===x.closest('[data-j]').dataset.j);if(i>=0)JOBS.splice(i,1);paintJobs()});
 
 /* ---------- Cutting ---------- */
 let lameP=null;
@@ -2846,8 +2875,7 @@ function fxEl(){
     // The element's own volume is not applied the same way in every browser (iOS ignores it): a gain carries it.
     Object.defineProperty(e,'volume',{configurable:true,get:()=>v,set:x=>{v=x;g.gain.value=x}})}catch(_){return audioPlain}
   e.addEventListener('error',()=>{const it=st.cur;if(audio!==e||!e.getAttribute('src')||!it||it.blobKey)return;
-    noCors.add(hostOf(it.url));useEl(audioPlain);audio.src=it.url;audio.loop=st.loop;
-    audio.play().catch(err=>{if(err&&err.name==='AbortError')return;if(!audio.error)cantPlay(it,null,err,audio);refresh(it)})});
+    cantPlay(it,null,null,e);try{e.pause()}catch(_){}st.cur=null;$('#player').classList.remove('show');refresh(it)});
   audioFx=e;wireAudio(e);e.addEventListener('timeupdate',()=>{if(e===audio)wireAudio.tu()});return e;
 }
 function useEl(el){if(el===audio)return;const old=audio;el.volume=old.volume;el.loop=old.loop;audio=el;try{old.pause();old.removeAttribute('src');old.load()}catch(_){}}
