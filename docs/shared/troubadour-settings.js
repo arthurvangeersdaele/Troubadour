@@ -22,6 +22,7 @@
     /* Player interface */
     cardvolume: (cls) => `<p class="muted small set-note${cls}">Hidden keeps the cards narrow. Simple adds two buttons that move the volume by 25&nbsp;% steps, smoothly over 2&nbsp;s. Full adds a slider. Each sound starts at the volume it was given in its builder.</p>`
       + [['music', 'Music'], ['ambience', 'Ambiances'], ['events', 'Events']].map(([z, t]) => `<div class="row-set${cls}"><span>${t}</span>${seg(`vol-${z}`, `Volume on the ${t} cards`, VOLS).replace('<div class="seg small"', `<div class="seg small" data-zone="${z}"`)}</div>`).join(''),
+    panelsfull: toggle('opt-music-full', 'Music and Soundbox in full screen', 'They take the whole table, as two tabs: every music to add, and the effects, larger'),
     /* Playback */
     fadein: row(`<span>Fade-in on Play<small>Music and ambiances rise over this time when you start them; replays and events start at once</small></span>${seg('fadein-pick', 'Fade-in duration', FADES)}`),
     fade: row(`<span>Fade-out on stop<small>When a sound pauses or stops</small></span>${seg('fade-pick', 'Fade-out duration', FADES)}`),

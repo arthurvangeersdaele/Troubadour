@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '261203.6';
+  const VERSION = '261203.7';
   const root = document.documentElement;
   if (!root.classList.contains('mode-app')) {
     // In a browser tab or on another device the page only shows its notice: register nothing, store nothing.
@@ -1757,6 +1757,7 @@
     renderRail();
     setChapter(Math.min(idx, tbl.chapters.length - 1));
     musicPanel.reset();
+    paintPanelsFull();
     if (settings.musicOpen) musicPanel.setOpen(true); else setSoundbox(settings.sbOpen ?? false);
     paintMaster();
     mediaSession(story);
@@ -2088,7 +2089,7 @@
     if (open && musicPanel.isOpen()) musicPanel.setOpen(false);
     $('#soundbox').hidden = !open;
     $('#sb-toggle').setAttribute('aria-pressed', String(open));
-    $('#scrim').hidden = !(open && !WIDE.matches);
+    $('#scrim').hidden = !(open && !WIDE.matches && !settings.musicFull);
     if (open) renderPads();
   }
   /** The Music panel (shared/troubadour-music.js): the story's musics, then the music library. */
@@ -2099,6 +2100,14 @@
     const list = (tbl.guests[chapterIdx] || []).filter((o) => o !== v);
     tbl.guests[chapterIdx] = [v, ...list];
     setChapter(chapterIdx);
+  }
+  /** Music and Soundbox in full screen (a setting, as in Map): both panels cover the table, their chips join as two tabs. */
+  function paintPanelsFull() {
+    const on = !!settings.musicFull;
+    document.querySelector('#table .tbar').classList.toggle('tabs', on);
+    $('#soundbox').classList.toggle('full', on);
+    if (typeof musicPanel !== 'undefined') musicPanel.paintFull();
+    if (!$('#soundbox').hidden) renderPads();
   }
   const musicPanel = TroubadourMusic.panel({
     root: $('#music'), button: $('#mus-toggle'), settings, save,
@@ -2111,7 +2120,7 @@
       const hereKeys = new Set([...here].map((v) => v.sound.blob));
       const out = [], seen = new Set();
       tbl.chapters.forEach((c, i) => { if (i === chapterIdx) return; c.voices.music.forEach((v) => { const k = v.sound.blob; if (here.has(v) || hereKeys.has(k) || seen.has(k)) return; seen.add(k); out.push({ v, group: 'Other chapters', where: c.meta.title }); }); });
-      (tbl.lib ? tbl.lib.voices.music : []).forEach((v) => { if (here.has(v)) return; out.push({ v, group: 'Music library', where: '' }); });
+      (tbl.lib ? tbl.lib.voices.music : []).forEach((v) => { if (here.has(v)) return; out.push({ v, group: 'Quickly add one of your musics', where: '', lib: true }); });
       return out;
     },
     take: (v) => { showGuest(v); toast(`${v.sound.name}: added to this chapter's music.`); },
@@ -2237,6 +2246,7 @@
     // Even out the loudness: each sound takes it at its next start (never a change of level while it is heard).
     $('#opt-even').addEventListener('change', (e) => { settings.even = e.target.checked; save(); });
     $('#opt-silence').addEventListener('change', (e) => { settings.silence = e.target.checked; save(); });
+    $('#opt-music-full').addEventListener('change', (e) => { settings.musicFull = e.target.checked; save(); paintPanelsFull(); });
     $('#opt-intro').addEventListener('change', (e) => { settings.introOutro = e.target.checked; save(); if (ed) { paintSbx(); if (ed.ch === 'io') renderEdMain(); } });
     $('#opt-awake').addEventListener('change', (e) => { settings.awake = e.target.checked; save(); settings.awake ? acquireWake() : releaseWake(); });
     $('#opt-silent').addEventListener('change', (e) => { settings.silent = e.target.checked; save(); applyAudioSession(); });
@@ -2277,6 +2287,7 @@
     $('#opt-crossfade').checked = settings.crossfade;
     $('#opt-even').checked = settings.even !== false;
     $('#opt-silence').checked = !!settings.silence;
+    $('#opt-music-full').checked = !!settings.musicFull;
     $('#opt-intro').checked = settings.introOutro !== false;
     $('#opt-awake').checked = settings.awake;
     $('#opt-silent').checked = settings.silent;

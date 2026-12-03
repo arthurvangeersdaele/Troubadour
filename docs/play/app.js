@@ -360,6 +360,7 @@
     renderRail();
     setChapter(idx);
     musicPanel.reset();
+    paintPanelsFull();
     if (settings.musicOpen) musicPanel.setOpen(true); else setSoundbox(settings.sbOpen ?? WIDE.matches);
     // The opening popup, as in every online player: it stays until the sounds of this chapter are ready.
     opening = story; openedAt = Date.now();
@@ -887,7 +888,7 @@
     const box = $('#soundbox');
     box.hidden = !open;
     $('#sb-toggle').setAttribute('aria-pressed', String(open));
-    $('#scrim').hidden = !(open && !WIDE.matches);
+    $('#scrim').hidden = !(open && !WIDE.matches && !settings.musicFull);
     if (open) renderPads();
   }
   /* ---------------- Music: the story's musics, then the music library of this browser ---------------- */
@@ -908,6 +909,14 @@
     story.guests[chapterIdx] = [v, ...list];
     setChapter(chapterIdx);
   }
+  /** Music and Soundbox in full screen (a setting, as in Map): both panels cover the table, their chips join as two tabs. */
+  function paintPanelsFull() {
+    const on = !!settings.musicFull;
+    document.querySelector('#table .tbar').classList.toggle('tabs', on);
+    $('#soundbox').classList.toggle('full', on);
+    if (typeof musicPanel !== 'undefined') musicPanel.paintFull();
+    if (!$('#soundbox').hidden) renderPads();
+  }
   const musicPanel = TroubadourMusic.panel({
     root: $('#music'), button: $('#mus-toggle'), settings, save,
     empty: 'No other music. Import musics into your library with the folder above.',
@@ -919,7 +928,7 @@
       const hereKeys = new Set([...here].map((v) => (v.sound.file || v.sound.name)));
       const out = [], seen = new Set();
       story.chapters.forEach((c, i) => { if (i === chapterIdx) return; c.voices.music.forEach((v) => { const k = (v.sound.file || v.sound.name); if (here.has(v) || hereKeys.has(k) || seen.has(k)) return; seen.add(k); out.push({ v, group: 'Other chapters', where: c.meta.title }); }); });
-      (story.lib ? story.lib.voices.music : []).forEach((v) => { if (here.has(v)) return; out.push({ v, group: 'Music library', where: '' }); });
+      (story.lib ? story.lib.voices.music : []).forEach((v) => { if (here.has(v)) return; out.push({ v, group: 'Quickly add one of your musics', where: '', lib: true }); });
       return out;
     },
     take: (v) => { showGuest(v); toast(`${v.sound.name}: added to this chapter's music.`); },
@@ -1026,6 +1035,7 @@
     // Even out the loudness: each sound takes it at its next start (never a change of level while it is heard).
     $('#opt-even').addEventListener('change', (e) => { settings.even = e.target.checked; save(); });
     $('#opt-silence').addEventListener('change', (e) => { settings.silence = e.target.checked; save(); });
+    $('#opt-music-full').addEventListener('change', (e) => { settings.musicFull = e.target.checked; save(); paintPanelsFull(); });
     $('#opt-intro').addEventListener('change', (e) => { settings.introOutro = e.target.checked; save(); });
     document.querySelectorAll('[id^="vol-"][data-zone]').forEach((g) => g.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
       settings.vol[g.dataset.zone] = b.dataset.v; save(); syncSettings();
@@ -1062,6 +1072,7 @@
     $('#opt-crossfade').checked = settings.crossfade;
     $('#opt-even').checked = settings.even !== false;
     $('#opt-silence').checked = !!settings.silence;
+    $('#opt-music-full').checked = !!settings.musicFull;
     $('#opt-intro').checked = settings.introOutro !== false;
     $('#opt-awake').checked = settings.awake;
     applyTheme();

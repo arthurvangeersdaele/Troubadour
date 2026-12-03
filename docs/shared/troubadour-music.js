@@ -38,7 +38,6 @@
     const head = el('div', 'sb-head');
     const h2 = el('h2', '', 'Music');
     const grow = el('span', 'grow');
-    const full = el('button', 'ico small'); full.type = 'button';
     const close = el('button', 'ico small'); close.type = 'button'; close.innerHTML = ICON.close;
     close.title = 'Close'; close.setAttribute('aria-label', 'Close the music');
     head.append(h2, grow);
@@ -49,7 +48,7 @@
       add.addEventListener('click', () => host.add());
       head.append(add);
     }
-    head.append(full, close);
+    head.append(close);
     const qbox = el('div', 'mus-q');
     const q = el('input', 'snd-search');
     q.type = 'search'; q.placeholder = 'Search a music'; q.setAttribute('aria-label', 'Search a music');
@@ -66,15 +65,8 @@
       return all.find((v) => v.state === 'playing' || v.state === 'ending') || all.find((v) => v.state === 'paused') || null;
     };
 
-    function paintFull() {
-      const on = !!host.settings.musicFull;
-      root.classList.toggle('full', on);
-      full.innerHTML = on ? ICON.collapse : ICON.expand;
-      full.title = on ? 'Back to the side panel' : 'Full screen';
-      full.setAttribute('aria-label', full.title);
-      full.setAttribute('aria-pressed', String(on));
-    }
-    full.addEventListener('click', () => { host.settings.musicFull = !host.settings.musicFull; host.save(); paintFull(); });
+    /** Full screen is a setting (Music and Soundbox in full screen), as in Map. */
+    function paintFull() { root.classList.toggle('full', !!host.settings.musicFull); }
     close.addEventListener('click', () => setOpen(false));
     host.button.addEventListener('click', () => setOpen(root.hidden));
     q.addEventListener('input', render);
@@ -89,7 +81,7 @@
       entries.forEach((e) => {
         if (words.length && !words.every((k) => fold(`${e.v.sound.name} ${e.where}`).includes(k))) return;
         any = true;
-        if (e.group !== group) { group = e.group; list.append(el('h4', 'pad-g', group)); }
+        if (e.group !== group) { group = e.group; list.append(e.lib ? el('p', 'mus-lib-h', group) : el('h4', 'pad-g', group)); }
         const r = el('div', 'snd z-music mus-row');
         r.setAttribute('role', 'button');
         r.tabIndex = 0;
@@ -98,7 +90,7 @@
         const sub = el('small', '', e.where);
         t.append(el('b', '', e.v.sound.name), sub);
         r.append(pb, t);
-        if (host.remove && e.group === 'Music library') {
+        if (host.remove && e.lib) {
           const x = el('button', 'mus-i'); x.type = 'button'; x.innerHTML = svg('<path d="M18 6L6 18M6 6l12 12"/>', 14);
           x.title = 'Take it out of your library'; x.setAttribute('aria-label', `Take ${e.v.sound.name} out of your library`);
           x.addEventListener('click', (ev) => { ev.stopPropagation(); host.remove(e.v); });
@@ -148,7 +140,7 @@
     }
 
     paintFull();
-    return { setOpen, render, paint, isOpen: () => !root.hidden, current, reset: () => { q.value = ''; list.textContent = ''; rows = []; shown = undefined; } };
+    return { setOpen, render, paint, paintFull, isOpen: () => !root.hidden, current, reset: () => { q.value = ''; list.textContent = ''; rows = []; shown = undefined; } };
   }
 
   /* The music library of a browser without its own storage of stories (the web player): one IndexedDB of its own,

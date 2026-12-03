@@ -76,12 +76,16 @@ fun TableScreen(m: AppModel) {
                 MasterChip(m, s)
                 // The Music panel (after Map's): the story's musics and the music library.
                 val mOpen = m.settings.musicOpen
+                // Music and Soundbox in full screen (a setting): the two chips join as two tabs.
+                val tabs = m.settings.musicFull
+                val musShape = if (tabs) RoundedCornerShape(topStart = 10.dp, bottomStart = 10.dp) else RoundedCornerShape(10.dp)
+                val sbShape = if (tabs) RoundedCornerShape(topEnd = 10.dp, bottomEnd = 10.dp) else RoundedCornerShape(10.dp)
                 Row(
                     Modifier
                         .height(40.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(musShape)
                         .background(if (mOpen) C.music else C.card)
-                        .border(1.dp, C.music, RoundedCornerShape(10.dp))
+                        .border(1.dp, C.music, musShape)
                         .clickable(role = Role.Button) { m.settings.changeMusicOpen(!mOpen) }
                         .padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -93,10 +97,11 @@ fun TableScreen(m: AppModel) {
                 val open = m.settings.soundboxOpen
                 Row(
                     Modifier
+                        .then(if (tabs) Modifier.offset(x = (-9).dp) else Modifier)
                         .height(40.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(sbShape)
                         .background(if (open) C.accent else C.card)
-                        .border(1.dp, C.accent, RoundedCornerShape(10.dp))
+                        .border(1.dp, C.accent, sbShape)
                         .clickable(role = Role.Button) { m.settings.changeSoundboxOpen(!open) }
                         .padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -143,7 +148,7 @@ fun TableScreen(m: AppModel) {
             }
         }
         if (m.settings.soundboxOpen) {
-            Box(
+            if (!m.settings.musicFull) Box(
                 Modifier
                     .fillMaxSize()
                     .padding(top = 56.dp)
@@ -406,7 +411,6 @@ private fun MusicDrawer(m: AppModel, s: TableSession) {
     ) {
         Row(Modifier.padding(start = 16.dp, end = 10.dp, top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Title("Music", 22, color = C.music, modifier = Modifier.weight(1f))
-            IconBtn(if (full) BIcons.collapse else BIcons.expand, if (full) "Back to the side panel" else "Full screen", size = 34.dp, iconSize = 15.dp) { m.settings.changeMusicFull(!full) }
             IconBtn(BIcons.close, "Close the music", size = 34.dp, iconSize = 15.dp) { m.settings.changeMusicOpen(false) }
         }
         val listBlock: @Composable (Modifier) -> Unit = { mod ->
@@ -423,10 +427,14 @@ private fun MusicDrawer(m: AppModel, s: TableSession) {
                     } else if (shown.isEmpty()) item { T("No music with this name.", color = C.muted, size = 14.sp, modifier = Modifier.padding(8.dp)) }
                     var last: String? = null
                     shown.forEach { (c, where) ->
-                        val group = if (c.chapterIndex == TableSession.LIB) "Music library" else "Other chapters"
+                        val group = if (c.chapterIndex == TableSession.LIB) "Quickly add one of your musics" else "Other chapters"
                         if (group != last) {
                             last = group
-                            item(key = "g-$group") { T(group.uppercase(), color = C.muted, size = 11.sp, weight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp), maxLines = 1) }
+                            item(key = "g-$group") {
+                                // The library's line is plain words; the other chapters keep a section label.
+                                if (c.chapterIndex == TableSession.LIB) T(group, color = C.muted, size = 14.sp, modifier = Modifier.padding(top = 10.dp), maxLines = 1)
+                                else T(group.uppercase(), color = C.muted, size = 11.sp, weight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp), maxLines = 1)
+                            }
                         }
                         item(key = "m-${c.sound.uid}-${c.chapterIndex}") { MusicRow(m, s, c, where) }
                     }
@@ -483,8 +491,7 @@ private fun SoundboxDrawer(m: AppModel, s: TableSession) {
         s.pads.filter { it.sound.uid !in pins }
     Column(
         Modifier
-            .width(320.dp)
-            .fillMaxHeight()
+            .then(if (m.settings.musicFull) Modifier.fillMaxSize() else Modifier.width(320.dp).fillMaxHeight())
             .background(C.bar)
             .border(1.dp, C.line)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { },
@@ -511,7 +518,7 @@ private fun SoundboxDrawer(m: AppModel, s: TableSession) {
             )
         } else {
             LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
+                columns = if (m.settings.musicFull) GridCells.Adaptive(170.dp) else GridCells.Fixed(2),
                 modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
