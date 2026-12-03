@@ -90,6 +90,9 @@ class AppSettings(context: Context) {
     var soundboxVolume by mutableFloatStateOf(prefs.getFloat("sbVol", 0.8f))
         private set
     var soundboxOpen by mutableStateOf(prefs.getBoolean("sbOpen", false))
+    /** The Music panel at the table, and whether it covers the table (full screen). */
+    var musicOpen by mutableStateOf(prefs.getBoolean("musicOpen", false))
+    var musicFull by mutableStateOf(prefs.getBoolean("musicFull", false))
         private set
     /** Random events: longest pause before a sound plays again, in seconds (1 to 30, 17 by default). The shortest is 0.5 s. */
     var randomMax by mutableIntStateOf(prefs.getInt("randomMax", 17).coerceIn(1, com.troubadour.app.data.Sound.RANDOM_TOP))
@@ -147,7 +150,15 @@ class AppSettings(context: Context) {
     fun changeVolEvents(v: VolumeMode) { volEvents = v; prefs.edit().putString("volEvents", v.id).apply() }
     fun changeLandscape(v: Boolean) { landscape = v; prefs.edit().putBoolean("landscape", v).apply() }
     fun hideExportTip() { exportTip = false; prefs.edit().putBoolean("exportTip", false).remove("forgeTip").apply() }
-    fun changeSoundboxOpen(v: Boolean) { soundboxOpen = v; prefs.edit().putBoolean("sbOpen", v).apply() }
+    fun changeSoundboxOpen(v: Boolean) {
+        soundboxOpen = v; prefs.edit().putBoolean("sbOpen", v).apply()
+        if (v && musicOpen) changeMusicOpen(false)
+    }
+    fun changeMusicOpen(v: Boolean) {
+        musicOpen = v; prefs.edit().putBoolean("musicOpen", v).apply()
+        if (v && soundboxOpen) changeSoundboxOpen(false)
+    }
+    fun changeMusicFull(v: Boolean) { musicFull = v; prefs.edit().putBoolean("musicFull", v).apply() }
     fun setAccount(token: String, login: String, name: String) {
         ghToken = token
         ghLogin = login

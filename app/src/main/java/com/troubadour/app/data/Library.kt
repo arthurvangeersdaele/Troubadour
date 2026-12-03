@@ -19,6 +19,7 @@ object Library {
     private val storiesDir get() = File(root, "stories")
     val blobsDir: File get() = File(root, "blobs")
     private val sharedFile get() = File(root, "soundbox.json")
+    private val musicFile get() = File(root, "music.json")
     private val packsFile get() = File(root, "packs.json")
 
     private val _stories = MutableStateFlow<List<Story>>(emptyList())
@@ -28,6 +29,9 @@ object Library {
     private val _shared = MutableStateFlow<List<Sound>>(emptyList())
     /** The shared soundbox: quick effects on every table. */
     val shared: StateFlow<List<Sound>> = _shared
+    private val _music = MutableStateFlow<List<Sound>>(emptyList())
+    /** The music library: musics kept apart from any story, ready on every table (the Music panel). */
+    val music: StateFlow<List<Sound>> = _music
 
     /** A sound of an imported sound pack (.zip of the Sound finder): on this phone, in no story, offered by every
      *  picker. [kind] is music, ambience, events or soundbox. */
@@ -66,6 +70,9 @@ object Library {
         settle()
         _shared.value = if (sharedFile.isFile) {
             runCatching { soundsFrom(JSONObject(sharedFile.readText()).optJSONArray("sounds")) }.getOrDefault(emptyList())
+        } else emptyList()
+        _music.value = if (musicFile.isFile) {
+            runCatching { soundsFrom(JSONObject(musicFile.readText()).optJSONArray("sounds")) }.getOrDefault(emptyList())
         } else emptyList()
         _packs.value = if (packsFile.isFile) runCatching { packsFrom(JSONObject(packsFile.readText())) }.getOrDefault(emptyList()) else emptyList()
     }
@@ -155,6 +162,12 @@ object Library {
         collect()
     }
 
+    fun setMusic(sounds: List<Sound>) = synchronized(lock) {
+        writeAtomic(musicFile, JSONObject().put("sounds", soundsJson(sounds)).toString())
+        _music.value = sounds
+        collect()
+    }
+
     fun setShared(sounds: List<Sound>) = synchronized(lock) {
         writeAtomic(sharedFile, JSONObject().put("sounds", soundsJson(sounds)).toString())
         _shared.value = sounds
@@ -221,6 +234,7 @@ object Library {
         val used = HashSet<String>()
         _stories.value.forEach { s -> s.allSounds().forEach { used.add(it.blob) } }
         _shared.value.forEach { used.add(it.blob) }
+        _music.value.forEach { used.add(it.blob) }
         _packs.value.forEach { used.add(it.sound.blob) }
         val oldParts = System.currentTimeMillis() - 60 * 60 * 1000
         blobsDir.listFiles().orEmpty().forEach { f ->
@@ -235,11 +249,13 @@ object Library {
         blobsDir.deleteRecursively()
         loudnessDir.deleteRecursively()
         sharedFile.delete()
+        musicFile.delete()
         packsFile.delete()
         storiesDir.mkdirs()
         blobsDir.mkdirs()
         _stories.value = emptyList()
         _shared.value = emptyList()
+        _music.value = emptyList()
         _packs.value = emptyList()
     }
 

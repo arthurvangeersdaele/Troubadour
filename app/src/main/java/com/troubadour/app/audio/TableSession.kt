@@ -80,6 +80,21 @@ class TableSession(
         private set
     val cards: List<Card> = story.chapters.flatMapIndexed { ci, c ->
         Zone.values().flatMap { z -> c.sounds(z).map { Card(ci, z, it) } }
+    } + Library.music.value.map { Card(LIB, Zone.MUSIC, it) }
+
+    /** The Music panel: the story's musics (each once, with its chapter), then the music library's. */
+    fun musicEntries(): List<Pair<Card, String>> {
+        val seen = HashSet<String>()
+        val story = cards.filter { it.zone == Zone.MUSIC && it.chapterIndex != LIB && seen.add(it.sound.blob) }
+            .map { it to (this.story.chapters.getOrNull(it.chapterIndex)?.title ?: "") }
+        return story + cards.filter { it.chapterIndex == LIB }.map { it to "" }
+    }
+
+    /** The music heard now: playing or fading, else paused. */
+    fun currentMusic(l: Live = live): Card? {
+        val m = cards.filter { it.zone == Zone.MUSIC }
+        return m.firstOrNull { stateOf(it, l).let { s -> s == NativeEngine.PLAYING || s == NativeEngine.ENDING || s == NativeEngine.PAUSING } }
+            ?: m.firstOrNull { stateOf(it, l) == NativeEngine.PAUSED }
     }
     var chapterIndex by mutableIntStateOf(0)
         private set
@@ -193,10 +208,11 @@ class TableSession(
         val next = i.coerceIn(0, story.chapters.lastIndex)
         // Silence between chapters (setting): the sounds of the other chapters fade out over 4 s.
         if (settings.silenceChapters && next != chapterIndex) {
-            cards.filter { it.chapterIndex != next && (isActive(it) || stateOf(it) == NativeEngine.PAUSED || it.waiting) }
+            // The music library plays on across chapters.
+            cards.filter { it.chapterIndex != next && it.chapterIndex != LIB && (isActive(it) || stateOf(it) == NativeEngine.PAUSED || it.waiting) }
                 .forEach { end(it, 4000) }
-            pausedByAll = pausedByAll.filter { it.chapterIndex == next }
-            heldRandom = heldRandom.filter { it.chapterIndex == next }
+            pausedByAll = pausedByAll.filter { it.chapterIndex == next || it.chapterIndex == LIB }
+            heldRandom = heldRandom.filter { it.chapterIndex == next || it.chapterIndex == LIB }
         }
         chapterIndex = next
         com.troubadour.app.data.Library.markRecent(story.uid, next)
@@ -679,10 +695,18 @@ class TableSession(
         })
         story = updated
         scope.launch(Dispatchers.IO) { runCatching { Library.putStory(updated, touch = false) } }
+        // Loop and volume of the music library's musics, changed at the table.
+        val lib = cards.filter { it.chapterIndex == LIB }.associateBy { it.sound.uid }
+        val music = Library.music.value
+        if (music.any { s -> lib[s.uid]?.sound?.let { it != s } == true }) {
+            scope.launch(Dispatchers.IO) { runCatching { Library.setMusic(music.map { lib[it.uid]?.sound ?: it }) } }
+        }
     }
 
     companion object {
         const val N = NativeEngine.MAX_VOICES
+        /** The chapter of the music library's cards: none, outside the rail. */
+        const val LIB = -1
         /** The master play, pause and stop buttons fade over 3 s. */
         const val MASTER_FADE_MS = 3000
         /** The gold ring of the intro and outro card: the music plays by itself after 5 s. */

@@ -270,7 +270,7 @@ private fun StoryInfoBody(m: AppModel) {
 
 /** Add 2 Musics, Add 1 Ambiance, Add 3 Events: the row's own word (soundboxes keep "sounds"). */
 private fun addWord(t: Target, n: Int): String {
-    val (one, many) = when ((t as? Target.ChapterZone)?.zone?.id) {
+    val (one, many) = when (if (t == Target.MusicLibrary) "music" else (t as? Target.ChapterZone)?.zone?.id) {
         "music" -> "Music" to "Musics"
         "ambience" -> "Ambiance" to "Ambiances"
         "events" -> "Event" to "Events"

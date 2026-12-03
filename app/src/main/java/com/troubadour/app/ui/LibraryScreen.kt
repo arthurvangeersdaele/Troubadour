@@ -67,7 +67,7 @@ import com.troubadour.app.data.plural
 @Composable
 fun Tabs(m: AppModel, current: Int) {
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        listOf("Stories" to { m.goLibrary() }, "Soundbox" to { m.goShared() }).forEachIndexed { i, (label, go) ->
+        listOf("Stories" to { m.goLibrary() }, "Soundbox" to { m.goShared() }, "Music" to { m.goMusic() }).forEachIndexed { i, (label, go) ->
             val on = i == current
             Box(
                 Modifier
@@ -375,6 +375,45 @@ fun SharedScreen(m: AppModel) {
     }
 }
 
+// ---------------------------------------------------------------------- music library
+
+/** The music library: musics kept apart from any story, ready on every table in the Music panel. */
+@Composable
+fun MusicScreen(m: AppModel) {
+    val music by Library.music.collectAsState()
+    Column(Modifier.fillMaxSize().background(C.bg)) {
+        Bar {
+            BrandMark()
+            Spacer(Modifier.width(8.dp))
+            Tabs(m, 2)
+            Spacer(Modifier.weight(1f))
+            Btn("Add musics", icon = BIcons.plus, kind = BtnKind.PRIMARY) { m.openPicker(Target.MusicLibrary) }
+            IconBtn(BIcons.gear, "Settings") { m.settingsOpen = true }
+        }
+        T(
+            "Your music library: musics ready on every table, in the Music panel, next to each story's own musics.",
+            color = C.muted, size = 15.sp, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+        )
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(232.dp),
+            contentPadding = PaddingValues(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            itemsIndexed(music, key = { _, s -> s.uid }) { i, s ->
+                EditCard(m, Target.MusicLibrary, s, i, music.size, C.music, Modifier.height(104.dp))
+            }
+            item {
+                AddTile(
+                    if (music.isEmpty()) "Add your first musics: a tavern, a battle, a journey" else "Add more",
+                    C.music, Modifier.height(104.dp),
+                ) { m.openPicker(Target.MusicLibrary) }
+            }
+        }
+    }
+}
+
 /** A sound card in the editor: name, remove, listen, size, move, loop. */
 @Composable
 fun EditCard(m: AppModel, t: Target, s: Sound, index: Int, count: Int, z: Color, modifier: Modifier = Modifier) {
@@ -422,6 +461,7 @@ fun EditCard(m: AppModel, t: Target, s: Sound, index: Int, count: Int, z: Color,
             IconBtn(BIcons.right, "Move later", size = 28.dp, iconSize = 12.dp, enabled = index < count - 1) { m.moveSound(t, index, 1) }
             // Soundbox effects fire once per tap: no loop button for them.
             if (t is Target.ChapterZone) LoopChip(s.loop, height = 24.dp) { m.updateSound(t, s.uid) { x -> x.copy(loop = x.loop.next(allowRandom = t.zone != Zone.MUSIC, allowAfter = t.zone == Zone.MUSIC)) } }
+            if (t == Target.MusicLibrary) LoopChip(s.loop, height = 24.dp) { m.updateSound(t, s.uid) { x -> x.copy(loop = x.loop.next(allowRandom = false, allowAfter = true)) } }
             // A random sound may set its own longest pause, over the settings: each tap takes the next choice.
             if (t is Target.ChapterZone && s.loop == LoopMode.RANDOM) PauseChip(s.ownPause, height = 24.dp) {
                 val steps = listOf<Int?>(null) + Sound.PAUSE_STEPS

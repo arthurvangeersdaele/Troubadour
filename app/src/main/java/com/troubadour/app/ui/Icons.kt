@@ -67,4 +67,7 @@ object BIcons {
     /** Play after: a queue of tracks, the next one ready to play. */
     val after = stroke("M4 6h12M4 11h9M4 16h6M15 13v7l6-3.5z")
     val volume = stroke("M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7")
+    val music = stroke("M9 18V5.5l11-2.5v13", circle(6.5f, 18f, 2.5f), circle(17.5f, 16f, 2.5f))
+    val expand = stroke("M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5")
+    val collapse = stroke("M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5")
 }

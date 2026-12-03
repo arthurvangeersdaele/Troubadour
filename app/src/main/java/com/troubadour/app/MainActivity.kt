@@ -95,6 +95,7 @@ class MainActivity : ComponentActivity(), Host {
             when (screen) {
                 Screen.Library -> LibraryScreen(m)
                 Screen.Shared -> SharedScreen(m)
+                Screen.Music -> MusicScreen(m)
                 Screen.Editor -> EditorScreen(m)
                 is Screen.Table -> TableScreen(m)
                 Screen.EngineTest -> {

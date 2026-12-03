@@ -47,6 +47,7 @@ interface Host {
 sealed interface Screen {
     object Library : Screen
     object Shared : Screen
+    object Music : Screen
     object Editor : Screen
     data class Table(val from: Screen) : Screen
     object EngineTest : Screen
@@ -67,6 +68,10 @@ sealed interface Target {
     object Shared : Target {
         override val label = "the shared soundbox"
         override val loop = LoopMode.ONCE
+    }
+    object MusicLibrary : Target {
+        override val label = "the music library"
+        override val loop = LoopMode.INFINITE
     }
 }
 
@@ -133,6 +138,7 @@ class AppModel(private val app: Context, private val host: Host, val scope: Coro
     private var toastJob: Job? = null
     private var saveJob: Job? = null
     private var sharedJob: Job? = null
+    private var musicJob: Job? = null
     private val players = mutableMapOf<String, MediaPlayer>()
     /** The last table being closed: a new table waits for it, so they never share the engine. */
     private var closing: Job? = null
@@ -243,6 +249,11 @@ class AppModel(private val app: Context, private val host: Host, val scope: Coro
         screen = Screen.Shared
     }
 
+    fun goMusic() {
+        leaveEditor()
+        screen = Screen.Music
+    }
+
     fun goEngineTest() {
         settingsOpen = false
         screen = Screen.EngineTest
@@ -256,7 +267,7 @@ class AppModel(private val app: Context, private val host: Host, val scope: Coro
             settingsOpen -> settingsOpen = false
             busy != null -> Unit
             screen is Screen.Table -> askLeaveTable()
-            screen == Screen.Editor || screen == Screen.Shared || screen == Screen.EngineTest -> goLibrary()
+            screen == Screen.Editor || screen == Screen.Shared || screen == Screen.Music || screen == Screen.EngineTest -> goLibrary()
             else -> return false
         }
         return true
@@ -754,6 +765,7 @@ class AppModel(private val app: Context, private val host: Host, val scope: Coro
         is Target.ChapterZone -> ed?.story?.chapters?.firstOrNull { it.uid == t.chapterUid }?.sounds(t.zone).orEmpty()
         Target.StorySoundbox -> ed?.story?.soundbox.orEmpty()
         Target.Shared -> Library.shared.value
+        Target.MusicLibrary -> Library.music.value
     }
 
     fun setSounds(t: Target, list: List<Sound>) {
@@ -762,6 +774,16 @@ class AppModel(private val app: Context, private val host: Host, val scope: Coro
                 s.copy(chapters = s.chapters.map { if (it.uid == t.chapterUid) it.with(t.zone, list) else it })
             }
             Target.StorySoundbox -> edit { s -> s.copy(soundbox = list) }
+            Target.MusicLibrary -> {
+                musicJob?.cancel()
+                musicJob = scope.launch(Dispatchers.IO) {
+                    try {
+                        Library.setMusic(list)
+                    } catch (e: Exception) {
+                        withContext(Dispatchers.Main) { toast(spaceMessage(e)) }
+                    }
+                }
+            }
             Target.Shared -> {
                 sharedJob?.cancel()
                 sharedJob = scope.launch(Dispatchers.IO) {
@@ -864,6 +886,7 @@ class AppModel(private val app: Context, private val host: Host, val scope: Coro
         val stories = Library.stories.value.map { if (it.uid == ed?.story?.uid) ed!!.story else it }
         stories.forEach { st -> st.allSounds().forEach { s -> if (s.blob !in seen) seen[s.blob] = s to st.title } }
         Library.shared.value.forEach { s -> if (s.blob !in seen) seen[s.blob] = s to "Shared soundbox" }
+        Library.music.value.forEach { s -> if (s.blob !in seen) seen[s.blob] = s to "Music library" }
         Library.packs.value.forEach { p -> if (p.sound.blob !in seen) seen[p.sound.blob] = p.sound to "${p.packTitle}, ${KIND_NAMES[p.kind] ?: p.kind}" }
         return seen.values.filter { it.first.blob !in inList }.sortedBy { it.first.name.lowercase() }
     }

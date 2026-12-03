@@ -74,6 +74,22 @@ fun TableScreen(m: AppModel) {
                     T("Chapter ${s.chapterIndex + 1}: ${ch?.title.orEmpty()}", color = C.muted, size = 13.sp, maxLines = 1)
                 }
                 MasterChip(m, s)
+                // The Music panel (after Map's): the story's musics and the music library.
+                val mOpen = m.settings.musicOpen
+                Row(
+                    Modifier
+                        .height(40.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (mOpen) C.music else C.card)
+                        .border(1.dp, C.music, RoundedCornerShape(10.dp))
+                        .clickable(role = Role.Button) { m.settings.changeMusicOpen(!mOpen) }
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(BIcons.music, null, tint = if (mOpen) C.onZ else C.music, modifier = Modifier.size(17.dp))
+                    if (!narrow()) T("Music", color = if (mOpen) C.onZ else C.music, weight = FontWeight.SemiBold, maxLines = 1)
+                }
                 val open = m.settings.soundboxOpen
                 Row(
                     Modifier
@@ -138,6 +154,20 @@ fun TableScreen(m: AppModel) {
             )
             Box(Modifier.fillMaxSize().padding(top = 56.dp), contentAlignment = Alignment.CenterEnd) {
                 SoundboxDrawer(m, s)
+            }
+        }
+        if (m.settings.musicOpen) {
+            if (!m.settings.musicFull) Box(
+                Modifier
+                    .fillMaxSize()
+                    .padding(top = 56.dp)
+                    .background(Color.Black.copy(alpha = 0.35f))
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                        m.settings.changeMusicOpen(false)
+                    }
+            )
+            Box(Modifier.fillMaxSize().padding(top = 56.dp), contentAlignment = Alignment.CenterEnd) {
+                MusicDrawer(m, s)
             }
         }
         // The story's intro or outro, offered: the music card of Map's arrival.
@@ -257,7 +287,7 @@ private fun TableRail(s: TableSession) {
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun PlayCard(m: AppModel, s: TableSession, c: Card, z: Color) {
+private fun PlayCard(m: AppModel, s: TableSession, c: Card, z: Color, panel: Boolean = false) {
     val mode = when (c.zone) {
         Zone.MUSIC -> m.settings.volMusic
         Zone.AMBIENCE -> m.settings.volAmbience
@@ -273,8 +303,7 @@ private fun PlayCard(m: AppModel, s: TableSession, c: Card, z: Color) {
     val loop = c.sound.loop
     BoxWithConstraints(
         Modifier
-            .width(when (mode) { VolumeMode.HIDDEN -> 148.dp; VolumeMode.SIMPLE -> 196.dp; VolumeMode.FULL -> 220.dp })
-            .fillMaxHeight()
+            .then(if (panel) Modifier.fillMaxWidth().height(104.dp) else Modifier.width(when (mode) { VolumeMode.HIDDEN -> 148.dp; VolumeMode.SIMPLE -> 196.dp; VolumeMode.FULL -> 220.dp }).fillMaxHeight())
             .clip(shape)
             .background(C.card)
             .border(1.dp, if (on) z else C.line, shape)
@@ -355,6 +384,109 @@ private fun PlayCard(m: AppModel, s: TableSession, c: Card, z: Color) {
         val color = if (p < 0f) C.blue else hsl(130f * (1f - fraction), 0.72f, 0.5f)
         Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(4.dp).background(C.line.copy(alpha = 0.6f)))
         Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(fraction).height(4.dp).background(color))
+    }
+}
+
+/** The Music panel, drawn after Map's: the music heard now as a card, a search, then the story's musics (with their
+ *  chapter) and the music library's. A tap plays or pauses (one music at a time, with the crossfade). Full screen
+ *  covers the table, the music heard beside the list. */
+@Composable
+private fun MusicDrawer(m: AppModel, s: TableSession) {
+    val full = m.settings.musicFull
+    var query by remember { mutableStateOf("") }
+    val live = s.live
+    val now = s.currentMusic(live)
+    val entries = remember(s) { s.musicEntries() }
+    val q = query.trim().lowercase()
+    val shown = entries.filter { (c, where) -> q.isEmpty() || q.split(' ').filter { it.isNotBlank() }.all { k -> "${c.sound.name} $where".lowercase().contains(k) } }
+    Column(
+        Modifier
+            .then(if (full) Modifier.fillMaxSize() else Modifier.width(340.dp).fillMaxHeight())
+            .background(C.bar)
+            .border(1.dp, C.line)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { },
+    ) {
+        Row(Modifier.padding(start = 16.dp, end = 10.dp, top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Title("Music", 22, color = C.music, modifier = Modifier.weight(1f))
+            IconBtn(if (full) BIcons.collapse else BIcons.expand, if (full) "Back to the side panel" else "Full screen", size = 34.dp, iconSize = 15.dp) { m.settings.changeMusicFull(!full) }
+            IconBtn(BIcons.close, "Close the music", size = 34.dp, iconSize = 15.dp) { m.settings.changeMusicOpen(false) }
+        }
+        val nowBlock: @Composable (Modifier) -> Unit = { mod ->
+            Box(mod.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                if (now != null) PlayCard(m, s, now, C.music, panel = true)
+                else T(
+                    "No music playing. Tap one below.", color = C.muted, size = 14.sp,
+                    modifier = Modifier.fillMaxWidth().border(1.dp, C.line, RoundedCornerShape(12.dp)).padding(12.dp),
+                )
+            }
+        }
+        val listBlock: @Composable (Modifier) -> Unit = { mod ->
+            Column(mod) {
+                Field(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), placeholder = "Search a music")
+                LazyColumn(
+                    Modifier.weight(1f).fillMaxWidth(),
+                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (entries.isEmpty()) item {
+                        T("No music yet: add some to this story in the editor, or to your music library.", color = C.muted, size = 14.sp,
+                            modifier = Modifier.border(1.dp, C.line, RoundedCornerShape(12.dp)).padding(12.dp))
+                    } else if (shown.isEmpty()) item { T("No music with this name.", color = C.muted, size = 14.sp, modifier = Modifier.padding(8.dp)) }
+                    var last: String? = null
+                    shown.forEach { (c, where) ->
+                        val group = if (c.chapterIndex == TableSession.LIB) "Music library" else "This story"
+                        if (group != last) {
+                            last = group
+                            item(key = "g-$group") { T(group.uppercase(), color = C.muted, size = 11.sp, weight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp), maxLines = 1) }
+                        }
+                        item(key = "m-${c.sound.uid}-${c.chapterIndex}") { MusicRow(s, c, where) }
+                    }
+                }
+            }
+        }
+        if (full) {
+            Row(Modifier.weight(1f).fillMaxWidth()) {
+                nowBlock(Modifier.weight(1f))
+                listBlock(Modifier.weight(1f).fillMaxHeight())
+            }
+        } else {
+            nowBlock(Modifier.fillMaxWidth())
+            listBlock(Modifier.weight(1f).fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+private fun MusicRow(s: TableSession, c: Card, where: String) {
+    val st = s.stateOf(c, s.live)
+    val on = st == NativeEngine.PLAYING || st == NativeEngine.ENDING || st == NativeEngine.PAUSING || st == NativeEngine.PAUSED
+    val playing = st == NativeEngine.PLAYING || st == NativeEngine.PAUSING
+    val sub = when (st) {
+        NativeEngine.PLAYING, NativeEngine.PAUSING -> "Playing"
+        NativeEngine.PAUSED -> "Paused"
+        NativeEngine.ENDING -> "Fading out"
+        else -> if (c.failed) "Unavailable" else where
+    }
+    val shape = RoundedCornerShape(12.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(if (on) C.music.copy(alpha = 0.12f) else C.card)
+            .border(1.dp, if (on) C.music else C.line, shape)
+            .clickable(role = Role.Button) { s.toggle(c) }
+            .padding(start = 6.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(
+            Modifier.size(36.dp).clip(CircleShape).background(if (on) C.music else C.bar).border(1.dp, if (on) C.music else C.line, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { Icon(if (playing) BIcons.pause else BIcons.play, null, tint = if (on) C.onZ else C.text, modifier = Modifier.size(15.dp)) }
+        Column(Modifier.weight(1f)) {
+            T(c.sound.name, weight = FontWeight.SemiBold, size = 15.sp, maxLines = 1)
+            if (sub.isNotEmpty()) T(sub, color = if (on) C.music else C.muted, size = 12.sp, maxLines = 1, weight = if (on) FontWeight.SemiBold else FontWeight.Normal)
+        }
     }
 }
 
