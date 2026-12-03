@@ -226,6 +226,7 @@ body.typing #player{visibility:hidden}
 .pmid{display:flex;align-items:center;gap:18px}
 .pic{width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:var(--text);display:grid;place-items:center;cursor:pointer;transition:background .15s,color .15s}
 .pic:hover{background:color-mix(in srgb,var(--text) 8%,transparent)}.pic .i{width:22px;height:22px}
+#padd.in{color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}#vol{margin-left:8px}
 #ploop{color:var(--muted)}#ploop.on{color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
 .pbig{width:58px;height:58px;border-radius:50%;border:0;background:var(--accent);color:var(--on-z);display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 30%,transparent);transition:transform .12s}
 .pbig:active{transform:scale(.94)}.pbig .i{width:26px;height:26px}
@@ -869,9 +870,9 @@ body.page-libs .cartpop.warn{display:grid}
   <div class="phead"><div class="pinfo"><div id="ptitle"></div><div id="psub"></div></div><button class="ico" id="pclose" aria-label="Close the player"></button></div>
   <div class="pline"><span id="pcur">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position"><span id="pdur">0:00</span></div>
   <div class="pctl">
-    <span class="pside"><button class="pic" id="ploop" aria-label="Loop" title="Loop"></button></span>
+    <span class="pside"><button class="pic" id="padd" aria-label="Add to the pack" title="Add to the pack"></button></span>
     <span class="pmid"><button class="pic" id="pprev" aria-label="Previous sound"></button><button class="pbig" id="pplay" aria-label="Play or pause"></button><button class="pic" id="pnext" aria-label="Next sound"></button></span>
-    <span class="pside end"><input type="range" id="vol" min="0" max="100" value="80" aria-label="Volume"></span>
+    <span class="pside end"><button class="pic" id="ploop" aria-label="Loop" title="Loop"></button><input type="range" id="vol" min="0" max="100" value="80" aria-label="Volume"></span>
   </div>
 </div>
 
@@ -1835,7 +1836,7 @@ function defaultRow(it){const t=typeOf(it);return t==='mus'?'music':t==='amb'?'a
 function defaultLoop(row){return 'once'}
 function clean(it){const {an,...r}=it;return {...r,an:an&&an.state==='ok'?an:undefined}}
 const EXP={on:false,p:0,eta:null};
-const savePack=()=>{store.set('story-sounds',favs);store.set('story',pack);paintCount()};
+const savePack=()=>{store.set('story-sounds',favs);store.set('story',pack);paintCount();if(typeof paintPAdd==='function')paintPAdd()};
 function paintCount(){if(EXP.on)return;const n=favs.filter(f=>f.row!=='off').length,b=$('#cartBtn');$('#cartCount').textContent=n;b.classList.toggle('full',n>0);b.setAttribute('aria-label',`Open your pack, ${n} ${n===1?'sound':'sounds'}`)}
 let popT=0;
 function added(title,n){
@@ -3395,7 +3396,11 @@ $('#ploop').addEventListener('click',()=>{st.loop=!st.loop;audio.loop=st.loop;$(
 $('#pclose').addEventListener('click',()=>{audio.pause();$('#player').classList.remove('show');const o=st.cur;st.cur=null;if(o)refresh(o)});
 $('#vol').value=Math.round(audio.volume*100);
 $('#vol').addEventListener('input',e=>{audio.volume=e.target.value/100;store.set('vol',audio.volume);kitVol()});
-const syncP=()=>{$('#pplay').innerHTML=audio.paused?ICON.play:ICON.pause;if(st.cur)refresh(st.cur)};
+// The + of the player: adds the sound playing to the pack (choosing its kind, as on its card), or takes it out.
+function paintPAdd(){const b=$('#padd'),it=st.cur;if(!b||!it)return;const k=inPack(it);b.classList.toggle('in',k);b.innerHTML=k?ICON.check:ICON.add;
+  b.setAttribute('aria-label',k?'In your pack, take it out':'Add to the pack');b.title=k?'Take out of the pack':'Add to the pack'}
+$('#padd').addEventListener('click',e=>{const it=st.cur;if(!it)return;if(inPack(it)){togglePack(it);paintPAdd()}else{const r=e.currentTarget.getBoundingClientRect();openCtx({it,add:true},r.left,r.top-8)}});
+const syncP=()=>{$('#pplay').innerHTML=audio.paused?ICON.play:ICON.pause;if(st.cur){refresh(st.cur);paintPAdd()}};
 // The ring stays until sound really comes out (playing), or the play stops or fails.
 const endLoad=()=>{if(!audio.getAttribute('src'))return;if(st.loadU){st.loadU=null;if(st.cur)refresh(st.cur)}};
 /* A sound that has already played and then fails (a phone back from the background, a stalled connection) is
