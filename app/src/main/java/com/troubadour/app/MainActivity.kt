@@ -41,6 +41,7 @@ import com.troubadour.app.ui.LibraryScreen
 import com.troubadour.app.ui.Overlays
 import com.troubadour.app.ui.Screen
 import com.troubadour.app.ui.SharedScreen
+import com.troubadour.app.ui.MusicScreen
 import com.troubadour.app.ui.Splash
 import com.troubadour.app.ui.TableScreen
 import kotlinx.coroutines.CompletableDeferred
