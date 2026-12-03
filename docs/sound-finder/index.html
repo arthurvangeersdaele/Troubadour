@@ -46,7 +46,7 @@
 :root[data-theme=light],:root[data-mode=light]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.35 var(--font-ui);overflow-x:clip;padding-bottom:130px}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.35 var(--font-ui);overflow-x:clip;padding-bottom:calc(190px + env(safe-area-inset-bottom))}
 h1,h2,h3,.serif{font-family:var(--font-title);font-weight:700;letter-spacing:.4px}
 a{color:var(--accent)}
 .top{height:calc(56px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px;padding:env(safe-area-inset-top) 130px 0 max(12px,env(safe-area-inset-left));background:var(--bar);border-bottom:1px solid var(--line)}
@@ -219,16 +219,23 @@ main{padding:16px max(4vw,16px);max-width:1272px}
 .kit-head{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .kit-head svg.big{width:44px;height:44px;flex:none}
 body.typing #player{visibility:hidden}
-#player{position:fixed;left:0;right:0;bottom:0;background:var(--bar);border-top:1px solid var(--line);padding:10px max(4vw,16px) max(10px,env(safe-area-inset-bottom));display:none;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;box-shadow:0 -10px 30px var(--shadow);z-index:3}
+#player{position:fixed;left:0;right:0;bottom:0;background:var(--bar);border-top:1px solid var(--line);padding:12px max(4vw,16px,calc(50vw - 340px)) max(12px,env(safe-area-inset-bottom));display:none;grid-template-columns:minmax(0,1fr);row-gap:8px;box-shadow:0 -10px 30px var(--shadow);z-index:3}
+.phead{display:flex;align-items:center;gap:12px;min-width:0}.pinfo{flex:1;min-width:0}
+.pctl{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.pside{display:flex;align-items:center}.pside.end{justify-content:flex-end}
+.pmid{display:flex;align-items:center;gap:18px}
+.pic{width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:var(--text);display:grid;place-items:center;cursor:pointer;transition:background .15s,color .15s}
+.pic:hover{background:color-mix(in srgb,var(--text) 8%,transparent)}.pic .i{width:22px;height:22px}
+#ploop{color:var(--muted)}#ploop.on{color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.pbig{width:58px;height:58px;border-radius:50%;border:0;background:var(--accent);color:var(--on-z);display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 30%,transparent);transition:transform .12s}
+.pbig:active{transform:scale(.94)}.pbig .i{width:26px;height:26px}
 #player.show{display:grid}
-.pctl,.pright{display:flex;gap:6px;align-items:center}
 #ptitle{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #psub{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pline{display:flex;gap:10px;align-items:center}
+.pline{display:flex;gap:10px;align-items:center}#pcur,#pdur{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px;min-width:34px}#pdur{text-align:right}
 input[type=range]{accent-color:var(--accent)}
-#seek{flex:1}#vol{width:90px}
-#ptime{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px;white-space:nowrap}
-#toast{position:fixed;left:50%;bottom:130px;transform:translateX(-50%);max-width:calc(100vw - 40px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#seek{flex:1;min-width:0}#vol{width:100px}
+#toast{position:fixed;left:50%;bottom:calc(200px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100vw - 40px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
 #toast.show{opacity:1}
 dialog{width:min(720px,100vw - 24px);max-height:calc(100dvh - 24px);border-radius:16px;background:var(--bar);color:var(--text);border:1px solid var(--line);padding:0 20px 18px;box-shadow:0 30px 80px var(--shadow)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
@@ -686,7 +693,7 @@ body.page-libs .cartpop.warn{display:grid}
 @media(max-width:700px){.maphint{display:none}
   .hide-s{display:none}
   .card .btn.add{width:34px;padding:0;justify-content:center}.card input[type=range]{display:none}
-  #player{grid-template-columns:minmax(0,1fr) auto;row-gap:6px}#player .pctl{grid-column:1/-1;order:3}#vol{display:none}
+  #vol{display:none}
   .cart{top:0;max-height:none;border-radius:0;border:0;transform:translateX(100%)}.cart::before{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -859,19 +866,12 @@ body.page-libs .cartpop.warn{display:grid}
   <svg class="kman" id="kitMan" aria-hidden="true"></svg>
 </aside>
 <div id="player" aria-label="Player">
+  <div class="phead"><div class="pinfo"><div id="ptitle"></div><div id="psub"></div></div><button class="ico" id="pclose" aria-label="Close the player"></button></div>
+  <div class="pline"><span id="pcur">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position"><span id="pdur">0:00</span></div>
   <div class="pctl">
-    <button class="ico" id="pprev" aria-label="Previous sound"></button>
-    <button class="pb" id="pplay" aria-label="Play or pause"></button>
-    <button class="ico" id="pnext" aria-label="Next sound"></button>
-  </div>
-  <div>
-    <div id="ptitle"></div><div id="psub"></div>
-    <div class="pline"><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position"><span id="ptime">0:00</span></div>
-  </div>
-  <div class="pright">
-    <button class="ico" id="ploop" aria-label="Loop" title="Loop"></button>
-    <input type="range" id="vol" min="0" max="100" value="80" aria-label="Volume">
-    <button class="ico" id="pclose" aria-label="Close the player"></button>
+    <span class="pside"><button class="pic" id="ploop" aria-label="Loop" title="Loop"></button></span>
+    <span class="pmid"><button class="pic" id="pprev" aria-label="Previous sound"></button><button class="pbig" id="pplay" aria-label="Play or pause"></button><button class="pic" id="pnext" aria-label="Next sound"></button></span>
+    <span class="pside end"><input type="range" id="vol" min="0" max="100" value="80" aria-label="Volume"></span>
   </div>
 </div>
 
@@ -976,7 +976,7 @@ function whyNoPlay(it,why,err,el){
   if(why)return 'Its library could not be reached ('+why+'). Try again in a moment, or open its page.';
   return 'The library does not let other sites play this file. It still plays on its own page.';
 }
-function cantPlay(it,why,err,el,ctx){if(it&&!(err&&err.name==='NotAllowedError')){it.bad=true;scheduleRender()}
+function cantPlay(it,why,err,el,ctx){if(it&&!it.played&&!(err&&err.name==='NotAllowedError')){it.bad=true;scheduleRender()}
   const p=$('#cartPop');
   p.innerHTML=ctx==='pack'?`<b>${ICON.warn||''}This sound cannot be downloaded</b><span class="nm">“${esc(it.title)}”</span><span class="why">Its library refuses to send the file, or the file is gone. It was taken out of your pack; it still plays on its own page.</span>${it.page?`<a class="btn small" href="${esc(it.page)}" target="_blank" rel="noopener">${ICON.ext}Open its page</a>`:''}`
   :`<b>${ICON.warn||''}This sound cannot play here</b>${it&&it.title?`<span class="nm">“${esc(it.title)}”</span>`:''}<span class="why">${esc(whyNoPlay(it,why,err,el))}</span>${it&&it.page?`<a class="btn small" href="${esc(it.page)}" target="_blank" rel="noopener">${ICON.ext}Open its page</a>`:''}`;
@@ -2865,7 +2865,8 @@ addEventListener('resize',()=>{if(dlg.open){cut.peaks=null;drawWaveform();paintC
 /* ---------- Playing and downloading ---------- */
 async function play(it){
   if(mixOn()){stopMix();renderKit()}
-  if(st.cur&&st.cur.uid===it.uid&&audio.src){audio.paused?audio.play().catch(()=>{}):audio.pause();return}
+  wakeAudio();
+  if(st.cur&&st.cur.uid===it.uid&&audio.src){if(audio.paused){if(audio.error||audio.networkState===3){it.tries=0;if(resume(it))return}audio.play().catch(()=>{})}else audio.pause();return}
   const old=st.cur;st.cur=it;st.loadU=it.uid;if(old)refresh(old);refresh(it);const tok=st.playTok=(st.playTok||0)+1;
   // The sound before stops now, not when the next one is ready: a sound that cannot play never lets it go on.
   try{audio.pause();audio.removeAttribute('src');audio.load()}catch(_){}
@@ -2885,7 +2886,7 @@ function fxEl(){
     // The element's own volume is not applied the same way in every browser (iOS ignores it): a gain carries it.
     Object.defineProperty(e,'volume',{configurable:true,get:()=>v,set:x=>{v=x;g.gain.value=x}})}catch(_){return audioPlain}
   e.addEventListener('error',()=>{const it=st.cur;if(audio!==e||!e.getAttribute('src')||!it||it.blobKey)return;
-    cantPlay(it,null,null,e);try{e.pause()}catch(_){}st.cur=null;$('#player').classList.remove('show');refresh(it)});
+    if(resume(it))return;cantPlay(it,null,null,e);try{e.pause()}catch(_){}st.cur=null;$('#player').classList.remove('show');refresh(it)});
   audioFx=e;wireAudio(e);e.addEventListener('timeupdate',()=>{if(e===audio)wireAudio.tu()});return e;
 }
 function useEl(el){if(el===audio)return;const old=audio;el.volume=old.volume;el.loop=old.loop;audio=el;try{old.pause();old.removeAttribute('src');old.load()}catch(_){}}
@@ -3397,12 +3398,23 @@ $('#vol').addEventListener('input',e=>{audio.volume=e.target.value/100;store.set
 const syncP=()=>{$('#pplay').innerHTML=audio.paused?ICON.play:ICON.pause;if(st.cur)refresh(st.cur)};
 // The ring stays until sound really comes out (playing), or the play stops or fails.
 const endLoad=()=>{if(!audio.getAttribute('src'))return;if(st.loadU){st.loadU=null;if(st.cur)refresh(st.cur)}};
+/* A sound that has already played and then fails (a phone back from the background, a stalled connection) is
+   loaded again and resumes where it was, up to three times; it never leaves the list for that. */
+function resume(it){if(!it||!it.played||(it.tries=(it.tries||0)+1)>3)return false;const at=it.at||0,el=audio;
+  setTimeout(()=>{if(st.cur!==it||audio!==el)return;const src=it.blobKey?audio.dataset.obj:it.url;try{audio.src=src;audio.load()}catch(_){}
+    audio.addEventListener('loadedmetadata',()=>{try{audio.currentTime=at}catch(_){}audio.play().catch(()=>{})},{once:true})},400*it.tries);return true}
+/* Phones stop the page's sound engine when it goes to the background; it is woken again on return and on any tap. */
+const wakeAudio=()=>{if(actxV&&actxV.state!=='running')actxV.resume().catch(()=>{})};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){wakeAudio();const it=st.cur;if(it&&(audio.error||audio.networkState===3)&&it.played){it.tries=0;resume(it)}}});
+addEventListener('pageshow',wakeAudio);document.addEventListener('pointerdown',wakeAudio,true);
 function wireAudio(el){const on=(ev,f)=>el.addEventListener(ev,(...a)=>{if(el===audio)f(...a)});
 ['playing','pause','error','ended','emptied'].forEach(ev=>on(ev,endLoad));
 on('play',syncP);on('pause',syncP);
+on('playing',()=>{const it=st.cur;if(it){it.played=true;it.tries=0}});
+on('timeupdate',()=>{if(st.cur&&audio.currentTime>0)st.cur.at=audio.currentTime});
 on('ended',()=>{syncP();if(!st.loop&&!st.alone&&st.list.length>1)step(1)});
 on('loadedmetadata',()=>{const it=st.cur;if(it&&it.dur==null&&isFinite(audio.duration)){it.dur=audio.duration;savePackItem(it);refresh(it)}});
-on('error',()=>{if(!audio.src)return;const it=st.cur;cantPlay(it,null,null,audio);try{audio.pause()}catch(_){}st.cur=null;$('#player').classList.remove('show');if(it)refresh(it)});
+on('error',()=>{if(!audio.src)return;const it=st.cur;if(resume(it))return;cantPlay(it,null,null,audio);try{audio.pause()}catch(_){}st.cur=null;$('#player').classList.remove('show');if(it)refresh(it)});
 }
 wireAudio(audio);
 document.addEventListener('input',e=>{const r=e.target.closest('.card [data-a=vol]');if(!r)return;
@@ -3410,7 +3422,7 @@ document.addEventListener('input',e=>{const r=e.target.closest('.card [data-a=vo
   kitVol()});
 wireAudio.tu=()=>{
   if(st.cur)document.querySelectorAll(`.card.on[data-u="${CSS.escape(st.cur.uid)}"]`).forEach(c=>{const f=c.querySelector('.fill'),t=c.querySelector('.ch .t');if(f)f.style.width=cardPct(true)+'%';if(t)t.textContent=cardTime(st.cur,true)});
-  const d=audio.duration;$('#ptime').textContent=fmt(audio.currentTime)+(isFinite(d)?' / '+fmt(d):'');
+  const d=audio.duration;$('#pcur').textContent=fmt(audio.currentTime);$('#pdur').textContent=isFinite(d)?fmt(d):'';
   if(isFinite(d)&&!$('#seek').matches(':active'))$('#seek').value=audio.currentTime/d*1000;
 };
 audioPlain.addEventListener('timeupdate',()=>{if(audioPlain===audio)wireAudio.tu()});
