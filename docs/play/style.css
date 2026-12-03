@@ -494,3 +494,55 @@ html.phone .no-phone { display: none !important; }
 /* Bars under La Troupe: the back button and the name of the page */
 .sbar .here { font-family: var(--font-title); font-weight: 700; font-size: 20px; color: var(--text); margin-left: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 @media (max-width: 420px) { .sbar .here { font-size: 17px; margin-left: 6px; } }
+
+/* ---------- Music panel (shared/troubadour-music.js): drawn after Map's Music side panel ---------- */
+.mus-toggle { color: var(--music); border-color: var(--music); font-weight: 600; }
+.mus-toggle .ic { display: grid; place-items: center; }
+.mus-toggle[aria-pressed="true"] { background: var(--music); color: var(--on-z); }
+.mus-panel[hidden] { display: none; }
+.mus-panel .sb-head { gap: 6px; }
+.mus-panel .sb-head h2 { color: var(--music); }
+.mus-panel .sb-head .grow { flex: 1; }
+.mus-now { padding: 4px 12px 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+.mus-now .c { --z: var(--music); width: auto; min-width: 0; max-width: 100%; flex: none; }
+.mus-now .c .ch, .mus-now .c .ctrl { min-width: 0; }
+.mus-none { margin: 0; color: var(--muted); font-size: 14px; border: 1px dashed var(--line); border-radius: 12px; padding: 10px 12px; }
+.mus-q { padding: 8px 12px 4px; display: flex; }
+.snd-search { flex: 1; min-width: 0; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; padding: 0 10px; }
+.snd-search:focus { outline: none; border-color: var(--accent); }
+.mus-list { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 6px; padding: 4px 12px 12px; }
+.mus-list .pad-g { margin: 8px 0 0; font-size: 12px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
+.snd { --z: var(--music); flex: none; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 6px 10px 6px 6px; border-radius: 12px; border: 1px solid var(--line); border-left: 4px solid var(--z); background: var(--card); color: var(--text); cursor: pointer; }
+.snd:active { transform: scale(.99); }
+.snd.in { border-color: var(--z); background: color-mix(in srgb, var(--z) 12%, var(--card)); }
+.snd.busy { opacity: .7; }
+.snd-play { width: 38px; height: 38px; flex: none; border-radius: 50%; border: 1px solid var(--line); background: var(--bar); color: var(--text); display: grid; place-items: center; padding: 0; pointer-events: none; }
+.snd-play.wait { animation: snd-wait 1s ease-in-out infinite; }
+@keyframes snd-wait { 50% { opacity: .4; } }
+.snd-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.snd-t b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.snd-t small { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mus-row.in .snd-play { background: var(--music); color: var(--on-z); border-color: var(--music); }
+.mus-row.in .snd-t small { color: var(--music); font-weight: 600; }
+/* Full screen: over the whole table, the music heard beside the list on wide screens. */
+.mus-panel.full { position: absolute; inset: 0; width: auto; z-index: 6; border-left: 0; box-shadow: none; }
+.mus-panel.full .mus-now { padding: 8px 16px 0; }
+.mus-panel.full .mus-q { padding: 8px 16px 4px; }
+.mus-panel.full .mus-list { padding-left: 16px; padding-right: 16px; }
+@media (min-width: 700px) {
+  .mus-panel.full { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "head q" "now list" ". list"; }
+  .mus-panel.full[hidden] { display: none; }
+  .mus-panel.full .sb-head { grid-area: head; }
+  .mus-panel.full .mus-q { grid-area: q; padding-top: 12px; }
+  .mus-panel.full .mus-now { grid-area: now; align-content: start; }
+  .mus-panel.full .mus-list { grid-area: list; }
+}
+@media (max-height: 520px) {
+  .mus-now { padding-top: 0; }
+  .mus-q { padding-top: 6px; }
+  .snd-search { height: 32px; }
+  .mus-row { padding-top: 2px; padding-bottom: 2px; }
+  .mus-row .snd-play { width: 30px; height: 30px; }
+}
+.mus-i { flex: none; width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--muted); display: grid; place-items: center; padding: 0; cursor: pointer; }
+.mus-i:hover { color: var(--text); border-color: var(--muted); }

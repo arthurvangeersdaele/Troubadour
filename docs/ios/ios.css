@@ -546,6 +546,8 @@ html.mode-app input[type="range"].living { background: radial-gradient(circle at
 /* Soundbox toggle in the top bar: the star of a story's Soundbox button, lit on the soundbox screen. */
 .sbar .sbx-toggle { color: var(--accent); border-color: var(--accent); }
 .sbar .sbx-toggle[aria-pressed="true"] { background: var(--accent); color: var(--on-z); }
+.sbar .mus-link { color: var(--music); border-color: var(--music); }
+.sbar .mus-link[aria-pressed="true"] { background: var(--music); color: var(--on-z); }
 /* "All stories" stays still over the list, in portrait and landscape: the stories slide under it and
    fade out, no hard cut. */
 .app #library .lib-list > .lib-h:first-child { position: sticky; top: 0; z-index: 1; margin: 0 0 14px; padding: 4px 2px 0; background: var(--bg); }

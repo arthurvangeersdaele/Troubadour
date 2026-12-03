@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '261129.7';
+  const VERSION = '261203.1';
   const root = document.documentElement;
   if (!root.classList.contains('mode-app')) {
     // In a browser tab or on another device the page only shows its notice: register nothing, store nothing.
@@ -205,17 +205,19 @@
   let STORIES = [];           // every story, newest first
   let SHARED = [];            // shared soundbox sounds
   let LIBRARY = [];           // sounds of imported sound packs: on this device, in no story
+  let MUSIC = [];             // the music library: musics kept apart from any story, ready on every table
   let SIZES = new Map();      // blob key -> bytes
 
   async function refresh() {
     // Sizes come from the sounds themselves: reading every stored blob just to measure it froze Safari.
-    [STORIES, SHARED, RECENT, LIBRARY] = await Promise.all([DB.listStories(), DB.getKV('soundbox', []), DB.getKV('recent', {}), DB.getKV('library', [])]);
+    [STORIES, SHARED, RECENT, LIBRARY, MUSIC] = await Promise.all([DB.listStories(), DB.getKV('soundbox', []), DB.getKV('recent', {}), DB.getKV('library', []), DB.getKV('music', [])]);
     RECENT = RECENT || {};
     await settleLibrary();
     SIZES = new Map();
     STORIES.forEach((st) => DB.soundsOf(st).forEach((s) => { if (s.size && !SIZES.has(s.blob)) SIZES.set(s.blob, s.size); }));
     SHARED.forEach((s) => { if (s.size && !SIZES.has(s.blob)) SIZES.set(s.blob, s.size); });
     LIBRARY.forEach((s) => { if (s.size && !SIZES.has(s.blob)) SIZES.set(s.blob, s.size); });
+    MUSIC.forEach((s) => { if (s.size && !SIZES.has(s.blob)) SIZES.set(s.blob, s.size); });
   }
   function storyBytes(story) {
     const seen = new Set();
@@ -242,7 +244,7 @@
   /* ================= Routing ================= */
   let screen = null;
   function show(id) {
-    ['library', 'sbx', 'editor', 'table'].forEach((s) => { $(`#${s}`).hidden = s !== id; });
+    ['library', 'sbx', 'mus', 'editor', 'table'].forEach((s) => { $(`#${s}`).hidden = s !== id; });
     screen = id;
   }
 
@@ -277,6 +279,7 @@
     leaveEditor();
     await refresh();
     if (h.startsWith('#/soundbox')) { show('sbx'); renderShared(); document.title = 'Soundbox | Troubadour'; }
+    else if (h.startsWith('#/music')) { show('mus'); renderMusicLib(); document.title = 'Music library | Troubadour'; }
     else { show('library'); renderLibrary(); document.title = 'Troubadour'; }
     releaseWake();
   }
@@ -1081,7 +1084,7 @@
     name.onblur = () => { if (!s.name.trim()) { s.name = cleanName(s.fileName); name.value = s.name; dirty(); } };
     name.onkeydown = (e) => { if (e.key === 'Enter') name.blur(); };
     const x = btn('x', ICON.x, `Remove ${s.name}`, async () => {
-      const v = await ask(`Remove “${s.name}”?`, screen === 'sbx' ? 'It leaves your shared soundbox.' : 'Its card leaves this chapter.', [{ label: 'Cancel', value: null }, { label: 'Remove', value: 'rm', cls: 'danger' }]);
+      const v = await ask(`Remove “${s.name}”?`, screen === 'sbx' ? 'It leaves your shared soundbox.' : screen === 'mus' ? 'It leaves your music library.' : 'Its card leaves this chapter.', [{ label: 'Cancel', value: null }, { label: 'Remove', value: 'rm', cls: 'danger' }]);
       if (v !== 'rm') return;
       if (previews.has(s.uid)) stopPreview(s.uid);
       list.splice(i, 1);
@@ -1363,6 +1366,7 @@
       (st.soundbox || []).forEach((s) => { if (!seen.has(s.blob)) seen.set(s.blob, { s, from: st.title, kind: 'soundbox' }); });
     });
     SHARED.forEach((s) => { if (!seen.has(s.blob)) seen.set(s.blob, { s, from: 'Shared soundbox', kind: 'soundbox' }); });
+    MUSIC.forEach((s) => { if (!seen.has(s.blob)) seen.set(s.blob, { s, from: 'Music library', kind: 'music' }); });
     LIBRARY.forEach((s) => { if (!seen.has(s.blob)) seen.set(s.blob, { s, from: s.pack ? s.pack.title : 'Sound pack', kind: s.kind || 'events' }); });
     const inList = new Set(list.map((s) => s.blob));
     const local = [...seen.values()].filter((x) => !inList.has(x.s.blob)).sort((a, b) => a.s.name.localeCompare(b.s.name))
@@ -1542,9 +1546,29 @@
     dz.append(hint);
     box.append(dz);
   }
-  // Cards call dirty() when they change: on the shared screen that saves the shared soundbox, in the editor the story.
+  /* ================= Music library screen: musics kept apart from any story, ready on every table ================= */
+  const saveMusic = debounce(() => DB.setKV('music', MUSIC).catch((e) => toast(quotaMessage(e).message)), 400);
+  const MUSIC_ZONE = ZONES[0];
+  function renderMusicLib() {
+    const box = $('#music-list');
+    box.textContent = '';
+    const zone = { ...MUSIC_ZONE, label: 'the music library', hint: 'Add your first musics: a tavern, a battle, a journey' };
+    const dz = el('div', 'dz');
+    dz.style.setProperty('--z', zone.color);
+    MUSIC.forEach((s, i) => dz.append(editCard(s, i, MUSIC, zone, renderMusicLib)));
+    const hint = el('button', 'hint');
+    hint.type = 'button';
+    hint.innerHTML = `${ICON.plus}<span>${MUSIC.length ? 'Add more' : zone.hint}</span>`;
+    hint.onclick = () => openPicker(zone, MUSIC, () => { saveMusic(); renderMusicLib(); });
+    dz.append(hint);
+    box.append(dz);
+  }
+
+  // Cards call dirty() when they change: on the shared screens that saves the shared soundbox or the music library,
+  // in the editor the story.
   function dirty() {
     if (screen === 'sbx') { saveShared(); return; }
+    if (screen === 'mus') { saveMusic(); return; }
     saveSoon();
   }
 
@@ -1690,7 +1714,7 @@
     const out = {};
     if (!E || !E.measure) return out;
     const store = { get: (k) => DB.getKV(k, null), set: (k, v) => DB.setKV(k, v) };
-    const keys = [...new Set(story.chapters.flatMap((c) => ZONES.flatMap((z) => (c[z.id] || []).map((x) => x.blob))).filter(Boolean))];
+    const keys = [...new Set(story.chapters.flatMap((c) => ZONES.flatMap((z) => (c[z.id] || []).map((x) => x.blob))).concat(MUSIC.map((x) => x.blob)).filter(Boolean))];
     const todo = [];
     for (const k of keys) { const v = await DB.getKV(`an2:${k}`, null); if (v && v.b > 0) out[k] = v; else todo.push(k); }
     if (!todo.length) return out;
@@ -1723,12 +1747,17 @@
       });
       tbl.chapters.push(ch);
     });
+    // The music library: a chapter of its own, outside the rail, heard on every table (the Music panel).
+    const lib = { meta: { title: 'Music library' }, index: -1, lib: true, voices: { music: [], ambience: [], events: [] } };
+    lib.voices.music = MUSIC.map((s) => { const v = new Voice(s, MUSIC_ZONE, lib); tbl.all.push(v); return v; });
+    tbl.lib = lib;
     $('#t-story').textContent = story.title;
     show('table');
     document.title = `${story.title} | Troubadour`;
     renderRail();
     setChapter(Math.min(idx, tbl.chapters.length - 1));
-    setSoundbox(settings.sbOpen ?? false);
+    musicPanel.reset();
+    if (settings.musicOpen) musicPanel.setOpen(true); else setSoundbox(settings.sbOpen ?? false);
     paintMaster();
     mediaSession(story);
     acquireWake();
@@ -1764,6 +1793,7 @@
     pausedByAll = [];
     stopSoundbox();
     sb.pads = [];
+    musicPanel.reset();
     $('#zones').textContent = '';
     $('#rail').textContent = '';
     $('#pads').textContent = '';
@@ -1802,7 +1832,7 @@
     if (settings.silence && tbl && i !== chapterIdx && tbl.chapters[i]) {
       const here = new Set(ZONES.flatMap((z) => tbl.chapters[i].voices[z.id]));
       tbl.all.forEach((v) => {
-        if (here.has(v) || !(v.active || v.state === 'paused' || v.waiting)) return;
+        if (here.has(v) || v.chapter.lib || !(v.active || v.state === 'paused' || v.waiting)) return;
         v.end(4000);
         v.paint();
       });
@@ -1835,7 +1865,7 @@
     tbl.all.forEach((v) => v.card && paintCard(v));
   }
 
-  function buildCard(v) {
+  function buildCard(v, panel = false) {
     const c = el('div', 'c');
     c.style.setProperty('--z', v.zone.color);
     const mode = (settings.vol && settings.vol[v.zone.id]) || 'hidden';
@@ -1871,7 +1901,8 @@
       ctrl.append(play, end, dn, lvl, up);
     } else ctrl.append(play, end, rem);
     c.append(head, track, ctrl);
-    v.card = { root: c, rem, loop, fill, play, end, lvl, vol: mode === 'full' ? vol : null };
+    const k = { root: c, rem, loop, fill, play, end, lvl, vol: mode === 'full' ? vol : null };
+    if (panel) v.panelCard = k; else v.card = k;
     paintCard(v);
     return c;
   }
@@ -1920,7 +1951,10 @@
   }
 
   function paintCard(v) {
-    const k = v.card; if (!k) return;
+    if (v.card) paintCardInto(v, v.card);
+    if (v.panelCard) paintCardInto(v, v.panelCard);
+  }
+  function paintCardInto(v, k) {
     // Living ambiances: a discreet mark shows the volume heard right now; the slider and the number keep the troubadour's own.
     if (v.life && v.zone.id === 'ambience') {
       const alive = !!(settings.life && v.lifeOn && v.active);
@@ -2046,11 +2080,30 @@
     }
   }
   function setSoundbox(open) {
+    if (open && musicPanel.isOpen()) musicPanel.setOpen(false);
     $('#soundbox').hidden = !open;
     $('#sb-toggle').setAttribute('aria-pressed', String(open));
     $('#scrim').hidden = !(open && !WIDE.matches);
     if (open) renderPads();
   }
+  /** The Music panel (shared/troubadour-music.js): the story's musics, then the music library. */
+  const musicPanel = TroubadourMusic.panel({
+    root: $('#music'), button: $('#mus-toggle'), settings, save,
+    empty: 'No music yet: add some to this story in the editor, or to your music library.',
+    entries: () => {
+      if (!tbl) return [];
+      const out = [], seen = new Set();
+      tbl.chapters.forEach((c) => c.voices.music.forEach((v) => { if (seen.has(v.sound.blob)) return; seen.add(v.sound.blob); out.push({ v, group: 'This story', where: c.meta.title }); }));
+      (tbl.lib ? tbl.lib.voices.music : []).forEach((v) => { if (seen.has(v.sound.blob)) return; seen.add(v.sound.blob); out.push({ v, group: 'Music library', where: '' }); });
+      return out;
+    },
+    toggle: (v) => toggleVoice(v),
+    card: (v) => { const c = buildCard(v, true); requestAnimationFrame(() => rollTitles($('#music'))); return c; },
+    paint: (v) => paintCard(v),
+    onOpen: () => { if (!$('#soundbox').hidden) { $('#soundbox').hidden = true; $('#sb-toggle').setAttribute('aria-pressed', 'false'); settings.sbOpen = false; } },
+    onToggle: (open) => { $('#scrim').hidden = !(open && !WIDE.matches && !settings.musicFull); },
+  });
+
   function toggleSoundbox() {
     const open = $('#soundbox').hidden;
     settings.sbOpen = open; save();
@@ -2128,6 +2181,7 @@
     ZONES.forEach((z) => ch.voices[z.id].forEach((v) => (v.active || v.state === 'paused' || v.waiting || heldRandom.includes(v) || v.volMs) && paintCard(v)));
     tbl.chapters.forEach((c) => c.railBtn.classList.toggle('playing', ZONES.some((z) => c.voices[z.id].some((v) => v.active || v.waiting))));
     if (pausedByAll.length && !pausedByAll.some((v) => v.state === 'paused')) { pausedByAll = []; paintMaster(); }
+    if (musicPanel.isOpen()) musicPanel.paint();
   }, 66);
 
   // Random events (TableSession.runRandom on Android): once a random event has stopped sounding,
@@ -2318,6 +2372,7 @@
     document.querySelectorAll('.sbar [data-action="add-story"]').forEach((b) => (b.innerHTML = ICON.plus));
     // The soundbox toggle: the same star as the Soundbox button of a story, lit while the soundbox is open.
     document.querySelectorAll('.sbx-toggle').forEach((b) => (b.innerHTML = ICON.starFill));
+    document.querySelectorAll('.mus-link').forEach((b) => (b.innerHTML = TroubadourMusic.ICON.music));
     document.querySelectorAll('#soundbox [data-action="soundbox"], .set-head .ico').forEach((b) => (b.innerHTML = ICON.close));
     $('[data-action="story-info"]').innerHTML = ICON.info;
     $('.ed-sbx:not(.ed-io)').innerHTML = ICON.bookStar;
@@ -2344,6 +2399,8 @@
       case 'new-story': newStory(); break;
       case 'add-story': openAddStory(); break;
       case 'add-shared': openPicker({ ...SOUNDBOX_ZONE, label: 'the shared soundbox' }, SHARED, () => { saveShared(); renderShared(); }); break;
+      case 'add-music': openPicker({ ...MUSIC_ZONE, label: 'the music library' }, MUSIC, () => { saveMusic(); renderMusicLib(); }); break;
+      case 'music': break; // the Music panel's own chip (shared/troubadour-music.js)
       case 'story-info': openStoryInfo(); break;
       case 'save-state': saveState(); break;
       case 'edit-soundbox': if (ed) goEd(ed.ch === 'soundbox' ? (ed.last ?? 0) : 'soundbox'); break;
@@ -2380,7 +2437,7 @@
     toast('Troubadour is empty again.');
   }
 
-  $('#scrim').addEventListener('click', toggleSoundbox);
+  $('#scrim').addEventListener('click', () => { if (musicPanel.isOpen()) musicPanel.setOpen(false); else toggleSoundbox(); });
   ['#settings', '#sheet'].forEach((s) => $(s).addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }));
   WIDE.addEventListener?.('change', () => tbl && setSoundbox(!$('#soundbox').hidden));
 

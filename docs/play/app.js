@@ -349,6 +349,9 @@
       });
       story.chapters.push(ch);
     });
+    // The music library of this browser (shared/troubadour-music.js): a chapter of its own, outside the rail.
+    story.lib = { meta: { title: 'Music library' }, index: -1, lib: true, voices: { music: [], ambience: [], events: [] } };
+    musicLib.forEach((m) => addLibVoice(m));
     $('#t-story').textContent = meta.title;
     $('#stories').hidden = true;
     $('#import').hidden = true;
@@ -356,7 +359,8 @@
     document.title = `${meta.title} | Troubadour`;
     renderRail();
     setChapter(idx);
-    setSoundbox(settings.sbOpen ?? WIDE.matches);
+    musicPanel.reset();
+    if (settings.musicOpen) musicPanel.setOpen(true); else setSoundbox(settings.sbOpen ?? WIDE.matches);
     // The opening popup, as in every online player: it stays until the sounds of this chapter are ready.
     opening = story; openedAt = Date.now();
     busy('Opening the story', meta.title, 0);
@@ -372,6 +376,7 @@
     story.all.forEach((v) => v.destroy());
     story = null; pausedByAll = [];
     stopSoundbox();
+    musicPanel.reset();
   }
 
   async function preload(firstChapter) {
@@ -382,6 +387,7 @@
     s.chapters[firstChapter] && ZONES.forEach((z) => order.push(...s.chapters[firstChapter].voices[z.id]));
     if (!sb.loaded) sb.sounds.forEach((x) => order.push(x));
     s.chapters.forEach((c, i) => i !== firstChapter && ZONES.forEach((z) => order.push(...c.voices[z.id])));
+    if (s.lib) order.push(...s.lib.voices.music.filter((v) => v.state === 'loading'));
 
     const totalBytes = order.reduce((a, x) => a + ((x.sound || x).size || 0), 0) || 1;
     let doneBytes = 0;
@@ -650,7 +656,7 @@
     if (settings.silence && story && i !== chapterIdx) {
       const here = new Set(ZONES.flatMap((z) => story.chapters[i].voices[z.id]));
       story.all.forEach((v) => {
-        if (here.has(v) || !(v.active || v.state === 'paused' || v.waiting)) return;
+        if (here.has(v) || v.chapter.lib || !(v.active || v.state === 'paused' || v.waiting)) return;
         v.end(4000);
         v.paint();
       });
@@ -682,7 +688,7 @@
     story.all.forEach((v) => v.card && paintCard(v));
   }
 
-  function buildCard(v) {
+  function buildCard(v, panel = false) {
     const c = el('div', 'c');
     c.style.setProperty('--z', v.zone.color);
     const mode = settings.vol[v.zone.id] || 'hidden';
@@ -720,7 +726,8 @@
       ctrl.append(play, end, dn, lvl, up);
     } else ctrl.append(play, end, rem);
     c.append(head, track, ctrl);
-    v.card = { root: c, rem, loop, fill, play, end, lvl, vol: mode === 'full' ? vol : null };
+    const k = { root: c, rem, loop, fill, play, end, lvl, vol: mode === 'full' ? vol : null };
+    if (panel) v.panelCard = k; else v.card = k;
     paintCard(v);
     return c;
   }
@@ -764,7 +771,10 @@
   }
 
   function paintCard(v) {
-    const k = v.card; if (!k) return;
+    if (v.card) paintCardInto(v, v.card);
+    if (v.panelCard) paintCardInto(v, v.panelCard);
+  }
+  function paintCardInto(v, k) {
     // Living ambiances: a discreet mark shows the volume heard right now; the slider and the number keep the troubadour's own.
     if (v.life && v.zone.id === 'ambience') {
       const alive = !!(settings.life && v.lifeOn && v.active);
@@ -868,12 +878,67 @@
 
   /* ---------------- Soundbox ---------------- */
   function setSoundbox(open) {
+    if (open && musicPanel.isOpen()) musicPanel.setOpen(false);
     const box = $('#soundbox');
     box.hidden = !open;
     $('#sb-toggle').setAttribute('aria-pressed', String(open));
     $('#scrim').hidden = !(open && !WIDE.matches);
     if (open) renderPads();
   }
+  /* ---------------- Music: the story's musics, then the music library of this browser ---------------- */
+  let musicLib = []; // { id, name, blob, size, sound }
+  function addLibVoice(m) {
+    if (!story || !story.lib) return null;
+    const v = new Voice({ name: m.name, blob: m.blob, size: m.size, file: `musiclib:${m.id}`, libId: m.id, extra: m.sound ? { sound: m.sound } : {} }, ZONES[0], story.lib);
+    v.loop = 2;
+    story.lib.voices.music.push(v);
+    story.all.push(v);
+    return v;
+  }
+  const musicPanel = TroubadourMusic.panel({
+    root: $('#music'), button: $('#mus-toggle'), settings, save,
+    empty: 'No music yet. Add musics to your library with +.',
+    entries: () => {
+      if (!story) return [];
+      const out = [], seen = new Set();
+      story.chapters.forEach((c) => c.voices.music.forEach((v) => { const k = v.sound.file || v.sound.name; if (seen.has(k)) return; seen.add(k); out.push({ v, group: 'This story', where: c.meta.title }); }));
+      (story.lib ? story.lib.voices.music : []).forEach((v) => out.push({ v, group: 'Music library', where: '' }));
+      return out;
+    },
+    toggle: (v) => { if (v.state === 'loading') { v.wanted = true; return; } toggleVoice(v); },
+    card: (v) => { const c = buildCard(v, true); requestAnimationFrame(() => rollTitles($('#music'))); return c; },
+    paint: (v) => paintCard(v),
+    onOpen: () => { if (!$('#soundbox').hidden) { $('#soundbox').hidden = true; $('#sb-toggle').setAttribute('aria-pressed', 'false'); settings.sbOpen = false; } },
+    onToggle: (open) => { $('#scrim').hidden = !(open && !WIDE.matches && !settings.musicFull); },
+    add: () => {
+      const input = document.createElement('input');
+      input.type = 'file'; input.multiple = true;
+      input.accept = 'audio/*,.mp3,.ogg,.m4a,.wav,.zip,application/zip';
+      input.onchange = async () => {
+        const files = [...input.files];
+        if (!files.length) return;
+        try {
+          const n = await TroubadourMusic.store.add(files);
+          const before = new Set(musicLib.map((m) => m.id));
+          musicLib = await TroubadourMusic.store.list();
+          musicLib.filter((m) => !before.has(m.id)).forEach((m) => { const v = addLibVoice(m); if (v) v.attach(m.blob); });
+          toast(n ? `${n} music${n > 1 ? 's' : ''} in your library: ready on every table.` : 'No music in these files.');
+          musicPanel.render();
+        } catch (e) { toast(`Could not keep these musics: ${e.message || e}`); }
+      };
+      input.click();
+    },
+    remove: async (v) => {
+      if (v.active || v.state === 'paused') v.end(150);
+      await TroubadourMusic.store.remove(v.sound.libId).catch(() => {});
+      musicLib = musicLib.filter((m) => m.id !== v.sound.libId);
+      if (story && story.lib) { story.lib.voices.music = story.lib.voices.music.filter((o) => o !== v); story.all = story.all.filter((o) => o !== v); }
+      setTimeout(() => v.destroy(), 400);
+      musicPanel.render();
+    },
+  });
+  TroubadourMusic.store.list().then((l) => { musicLib = l; }).catch(() => {});
+
   function toggleSoundbox() {
     const open = $('#soundbox').hidden;
     settings.sbOpen = open; save();
@@ -1013,11 +1078,12 @@
       case 'back': leaveTable(); break;
       case 'settings': $('#settings').showModal(); break;
       case 'soundbox': toggleSoundbox(); break;
+      case 'music': break; // the Music panel's own chip (shared/troubadour-music.js)
       case 'pause-all': pauseAll(); break;
       case 'stop-all': stopAll(); break;
     }
   });
-  $('#scrim').addEventListener('click', toggleSoundbox);
+  $('#scrim').addEventListener('click', () => { if (musicPanel.isOpen()) musicPanel.setOpen(false); else toggleSoundbox(); });
   $('#settings').addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
   WIDE.addEventListener?.('change', () => story && setSoundbox(!$('#soundbox').hidden));
 
@@ -1055,6 +1121,7 @@
     ZONES.forEach((z) => ch.voices[z.id].forEach((v) => (v.active || v.state === 'paused' || v.waiting || heldRandom.includes(v) || v.volMs) && paintCard(v)));
     story.chapters.forEach((c) => c.railBtn.classList.toggle('playing', ZONES.some((z) => c.voices[z.id].some((v) => v.active || v.waiting))));
     if (pausedByAll.length && !pausedByAll.some((v) => v.state === 'paused')) { pausedByAll = []; paintMaster(); }
+    if (musicPanel.isOpen()) musicPanel.paint();
   }, 66);
 
   // Random events (TableSession.runRandom on Android): once a random event has stopped sounding,
