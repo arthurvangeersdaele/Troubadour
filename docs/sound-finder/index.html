@@ -1914,9 +1914,9 @@ function relevance(it){
   it._rel=Math.max(matchScore(it,r,norm(st.q.raw)),matchScore(it,e,norm(st.q.en||'')));it._relQ=st.q;return it._rel;
 }
 /* Quality used to order results: the Fit for the sound's own kind (Health when its kind is unknown); a sound the
-   page has not heard counts as 60, a fair middle, so it neither leads nor sinks. A title word weighs 3, the whole
-   quality scale 3. */
-function qualityOf(it){const q=it.an&&it.an.state==='ok'&&it.an.q;if(!q)return 60;const r=ROW_OF[typeOf(it)];return (r&&q.fit[r]!=null?q.fit[r]:q.health)??60}
+   page has not heard counts as 40 (Arthur, 3 Dec.: below the middle, since it may not even play). A title word
+   weighs 3, the whole quality scale 3. */
+function qualityOf(it){const q=it.an&&it.an.state==='ok'&&it.an.q;if(!q)return 40;const r=ROW_OF[typeOf(it)];return (r&&q.fit[r]!=null?q.fit[r]:q.health)??60}
 function sorted(arr){
   const s=$('#sort').value,a=arr.slice();
   if(s==='rel'&&st.view==='res'&&st.q){const ix=new Map(arr.map((x,i)=>[x,i]));a.sort((x,y)=>(relevance(y)+qualityOf(y)*.03-relevance(x)-qualityOf(x)*.03)||(ix.get(x)-ix.get(y)))}
