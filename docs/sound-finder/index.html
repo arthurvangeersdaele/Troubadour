@@ -1301,14 +1301,15 @@ async function getBlob(it,onp,max){
   if(it.blobKey){const b=await idb.get(it.blobKey);if(b)return b;throw new Error('The file of this sound is no longer in this browser: attach it again.')}
   await ensure(it);
   if(blobCache.has(it.url))return blobCache.get(it.url);
-  let r;try{r=await fetch(it.url)}catch(e){const x=new Error('blocked');x.blocked=true;throw x}
+  const gac=window.AbortController?new AbortController():null;
+  let r;try{r=await fetch(it.url,gac?{signal:gac.signal}:{})}catch(e){const x=new Error('blocked');x.blocked=true;throw x}
   if(!r.ok)throw new Error('HTTP '+r.status);
   let b;const hd=k=>r.headers&&r.headers.get?r.headers.get(k):null,len=+hd('content-length')||0;
   // Too big to hold whole (a kit on a phone): the caller streams it from its address instead.
   const big=()=>{const x=new Error('too big to hold');x.big=true;return x};
-  if(max&&len>max){try{r.body&&r.body.cancel()}catch(_){}throw big()}
+  if(max&&len>max){try{r.body&&r.body.cancel()}catch(_){}gac&&gac.abort();throw big()}
   if((onp||max)&&r.body&&r.body.getReader){const rd=r.body.getReader(),parts=[];let got=0;
-    for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onp&&onp(len?Math.min(1,got/len):0,got,len);if(max&&got>max){rd.cancel().catch(()=>{});throw big()}}
+    for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onp&&onp(len?Math.min(1,got/len):0,got,len);if(max&&got>max){rd.cancel().catch(()=>{});gac&&gac.abort();throw big()}}
     b=new Blob(parts,{type:hd('content-type')||''});
   }else b=await r.blob();
   blobCache.set(it.url,b);return b;
@@ -1464,13 +1465,15 @@ async function fetchHead(url,max=1500000,stall=8000,range){
 }
 async function fetchHeadIn(url,max,ac,kick,range){
   const r=await fetch(url,ac?{signal:ac.signal,headers:range?{Range:range}:undefined}:{});if(!r.ok)throw new Error('HTTP '+r.status);
-  if(range&&r.status!==206){try{r.body.cancel()}catch(_){}throw new Error('no range')}
+  if(range&&r.status!==206){try{r.body.cancel()}catch(_){}ac&&ac.abort();throw new Error('no range')}
   const total=+(r.headers.get&&r.headers.get('content-length'))||0;
   const rd=r.body.getReader(),parts=[];let n=0;
   let whole=false,planned=false;while(n<max){const {done,value}=await rd.read();if(done){whole=true;break}parts.push(value);n+=value.length;kick&&kick()
     // Once the first bytes tell the file's rate, no more is fetched than listening decodes (a 64 kbit/s MP3: 300 KB, not 1.5 MB).
     if(!planned&&n>=24576&&!range){planned=true;const h=new Uint8Array(n);let o=0;for(const p of parts){h.set(p,o);o+=p.length}const pl=headPlan(h);if(pl&&(pl.start<n||pl.wav))max=Math.min(max,Math.max(headNeed(pl),200000))}}
-  if(!whole)rd.cancel().catch(()=>{});
+  // Stopping the reader is not enough in Safari (WebKit): the file goes on downloading into the page's memory,
+  // whole, even a 100 MB WAV. The request itself is ended.
+  if(!whole){rd.cancel().catch(()=>{});ac&&ac.abort()}
   const b=new Uint8Array(n);let o=0;for(const p of parts){b.set(p,o);o+=p.length}
   const out=fixWav(b,n);out.total=total;out.whole=whole&&!range;out.type=r.headers.get&&r.headers.get('content-type')||'';return out;
 }
