@@ -31,10 +31,14 @@ const noFx = '*,*::before,*::after{animation:none!important;transition:none!impo
 await page.addStyleTag({ content: noFx }); await page.waitForTimeout(3000); await log('  same, effects off');
 await page.goto(base + '/sound-finder/index.html'); await page.waitForTimeout(4000);
 await page.fill('#q', Q); await page.press('#q', 'Enter');
-await page.waitForSelector('#list .card', { timeout: 60000 }).catch(() => {});
-await page.waitForTimeout(3000); await log(`search "${Q}", 3 s`);
-await page.waitForTimeout(20000); await log(`search "${Q}", 23 s (sounds being heard)`);
-await page.waitForTimeout(40000); await log(`search "${Q}", 63 s`);
+// For 25 s, every quarter second: each jump of the web process's memory, beside what the page was doing.
+{ let last = rss(); const t0 = Date.now();
+  while (Date.now() - t0 < 25000) {
+    await page.waitForTimeout(250); const m = rss();
+    if (m - last > 15) { const ev = await page.evaluate(() => (window.troubadourDiag?.ev || []).slice(-4).map(e => e.join(' ')).join(' | ')).catch(() => ''); console.log(`  +${m - last} MB -> ${m} MB at ${((Date.now() - t0) / 1000).toFixed(1)} s: ${ev}`); }
+    last = m; } }
+await log(`search "${Q}", 25 s`);
+await page.waitForTimeout(30000); await log(`search "${Q}", 55 s`);
 await page.addStyleTag({ content: noFx }); await page.waitForTimeout(4000); await log('  same, effects off');
 await page.evaluate(() => { document.querySelector('#list').style.display = 'none'; }); await page.waitForTimeout(4000); await log('  same, result list hidden');
 await page.evaluate(() => { document.body.style.display = 'none'; }); await page.waitForTimeout(4000); await log('  same, whole page hidden');

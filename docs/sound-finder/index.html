@@ -1863,7 +1863,7 @@ addEventListener('pagehide',()=>{if(anSaveT){clearTimeout(anSaveT);anSaveT=0;sto
 const anQueue=[];let anBusy=0;
 function queueAnalyse(list,first){for(const it of first?[...list].reverse():list){if(it.an)continue;const i=anQueue.indexOf(it);if(i>=0){if(!first)continue;anQueue.splice(i,1)}first?anQueue.unshift(it):anQueue.push(it)}pump()}
 const phoneNet=matchMedia('(pointer:coarse)').matches;
-function pump(){const kitting=st.kit&&!st.kit.shown,hearing=phoneNet&&audio&&!audio.paused;while(anBusy<(hearing?1:kitting?(phoneNet?3:6):listening()?(phoneNet?2:6):2)&&anQueue.length){const it=anQueue.shift();anBusy++;const k0=DIAG.n.known;crumb('hear',hostExt(it.url));analyse(it).finally(()=>{anBusy--;if(DIAG.n.known===k0)crumb('heard',it.an&&it.an.state);pump();anStatus()})}anStatus()}
+function pump(){const kitting=st.kit&&!st.kit.shown,hearing=phoneNet&&audio&&!audio.paused;while(anBusy<(hearing?1:kitting?(phoneNet?3:6):listening()?(phoneNet?2:6):2)&&anQueue.length){const it=anQueue.shift();anBusy++;const k0=DIAG.n.known;crumb('hear',hostExt(it.url));analyse(it).finally(()=>{anBusy--;if(DIAG.n.known===k0)crumb('heard',(it.an&&it.an.state)+' '+hostExt(it.url));pump();anStatus()})}anStatus()}
 function anStatus(){if(listening())$('#anaAll').hidden=true;
   if(!anQueue.length&&!anBusy&&listening()&&st.items){const again=st.items.filter(it=>it.an&&it.an.state==='err'&&/stopped answering/.test(it.an.msg)&&!it.retried);if(again.length){again.forEach(it=>{it.retried=true;it.an=null});queueAnalyse(again);return}}const b=$('#anaAll'),n=anQueue.length+anBusy;b.textContent=n?`Listening, ${n} to go`:'Listen to sort the shown sounds';b.disabled=!!n}
 function wmLen(md){
@@ -3838,7 +3838,7 @@ $('#hstBody').addEventListener('click',e=>{const r=e.target.closest('.hrow');if(
   const beat=()=>{try{localStorage.setItem(KEY,JSON.stringify(snap()))}catch(_){}};beat();setInterval(beat,3000);
   addEventListener('pagehide',()=>{try{localStorage.setItem(KEY,JSON.stringify({...snap(),closed:true}))}catch(_){}});
   addEventListener('pageshow',e=>{if(e.persisted)beat()});
-  window.troubadourReport=()=>localStorage.getItem(OLD)||localStorage.getItem(KEY)}
+  window.troubadourDiag=DIAG;window.troubadourReport=()=>localStorage.getItem(OLD)||localStorage.getItem(KEY)}
 // The index builder (tools/sound-index, on GitHub) drives this page through these few doors; nobody else sees them.
 if(INDEXING){$('#auto').checked=true;window.__idx={KITS,KIT_MORE,SYN,AN_V,st,openKit,closeKit,search,queueAnalyse,idle:()=>!anQueue.length&&!anBusy}}
 }
