@@ -27,9 +27,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // --check: what the API answers (to find why an export is refused), then stop.
 if (process.argv.includes('--check')) {
-  for (const [m, u, body] of [['GET', '/me'], ['GET', '/sites'], ['GET', '/paths?limit=5'], ['GET', '/stats/total'], ['GET', '/stats/hits?limit=3'], ['GET', '/stats/hits?start=2026-11-01T00:00:00Z&end=2026-12-31T23:59:59Z&limit=3'], ['GET', '/stats/hits?start=2026-11-01&end=2026-12-06&daily=true&limit=3']]) {
+  for (const [m, u, body] of [['GET', '/me'], ['GET', '/sites'], ['GET', '/paths?limit=5'], ['GET', '/stats/total'], ['GET', '/stats/hits?limit=3'], ['GET', '/stats/hits?start=2026-11-01T00:00:00Z&end=2026-12-31T23:59:59Z&limit=3'], ['GET', '/stats/hits?start=2026-11-01&end=2026-12-06&daily=true&limit=3'], ['GET', '/stats/hits?limit=100'], ['GET', '/stats/hits?limit=50&daily=true'], ['GET', `/stats/hits?start=2026-11-01&end=${new Date().toISOString().slice(0, 10)}&daily=true&limit=100`]]) {
     const r = await fetch(API + u, { method: m, headers: H, body }).catch(e => ({ status: 'fail ' + e.message, text: async () => '' }));
-    console.log(m, u, r.status, (await r.text()).slice(0, 400).replace(new RegExp(TOKEN, 'g'), '***'));
+    console.log(m, u, r.status, (await r.text()).replace(/\s+/g, ' ').slice(0, 700).replace(new RegExp(TOKEN, 'g'), '***'));
   }
   console.log('API base host:', new URL(API).host.replace(/^[^.]+/, s => s.length + ' chars'));
   process.exit(0);
