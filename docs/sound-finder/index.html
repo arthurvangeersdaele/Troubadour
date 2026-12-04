@@ -389,6 +389,26 @@ em.ext{font-style:italic}
 body.cart-open .kitbtn{visibility:hidden}
 /* The pack always opens over the kit. */
 #cart{z-index:9}#cartScrim{z-index:8}
+/* Listening history: a plain icon beside the tabs, a drawer of every sound heard, by day, with its search. */
+.views{display:flex;align-items:center;gap:8px}
+.hbtn{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--muted);display:grid;place-items:center;cursor:pointer;transition:color .15s,border-color .15s}
+.hbtn:hover{color:var(--text);border-color:color-mix(in srgb,var(--text) 30%,var(--line))}.hbtn svg{width:20px;height:20px}
+#hst{z-index:9}#hstScrim{z-index:8}
+/* Narrow screens with a kit open: the tabs tighten so the history icon and the kit's orb both fit beside them. */
+#hst .dhead{grid-template-columns:minmax(0,1fr) auto}
+/* Narrow screens, the tab row stuck at the top and a kit open: the kit's orb takes that spot, the history icon steps
+   aside (it is back as soon as the row leaves the top). */
+@media(max-width:430px){body.has-kit.views-stuck .hbtn{visibility:hidden}}
+.hday{margin:18px 0 6px;font:700 12px var(--font-ui);letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)}.hday:first-child{margin-top:4px}
+.hrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.hrow .hp{width:40px;height:40px;border-radius:50%;border:0;background:color-mix(in srgb,var(--text) 10%,transparent);color:var(--text);display:grid;place-items:center;cursor:pointer}
+.hrow .hp.on{background:var(--z,var(--gold));color:var(--gold-ink)}.hrow .hp svg{width:18px;height:18px}
+.hrow b{display:block;font:700 15px var(--font-ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hrow small{display:flex;gap:6px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:2px}
+.hrow .hq{border:0;background:color-mix(in srgb,var(--gold) 16%,transparent);color:var(--gold);font:700 12px var(--font-ui);padding:2px 8px;border-radius:999px;cursor:pointer}
+.hrow .ha{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--text);display:grid;place-items:center;cursor:pointer}
+.hrow .ha.in{color:var(--gold);border-color:var(--gold)}.hrow .ha svg{width:18px;height:18px}
+.hfoot{padding:10px 20px 14px;text-align:center}.linkish{border:0;background:none;color:var(--muted);text-decoration:underline;text-underline-offset:3px;font:500 13px var(--font-ui);cursor:pointer;min-height:36px}
 .kopts{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;padding:0 20px 12px;border-bottom:1px solid var(--line);color:var(--muted);font-size:14px}
 .kopts .recwhy{flex-basis:100%;margin:0 0 4px;color:var(--muted);font-size:13px;line-height:1.4}
 .kopts .recwhy[hidden]{display:none}
@@ -773,6 +793,7 @@ body.page-libs .cartpop.warn{display:grid}
     <button type="button" role="tab" id="tabPlaces" aria-controls="vPlaces" aria-selected="false"><span class="hide-s">Discover </span><span class="cap-s">places</span></button>
     <button type="button" role="tab" id="tabLibs" aria-controls="xl" aria-selected="false"><span class="hide-s">Other </span><span class="cap-s">libraries</span></button>
   </div>
+  <button class="hbtn" id="histBtn" type="button" aria-label="Listening history" title="Listening history"></button>
 </nav>
 
 <section class="hero v-search" id="vSearch">
@@ -886,6 +907,12 @@ body.page-libs .cartpop.warn{display:grid}
 <button class="kitbtn" id="kitBtn" type="button" hidden aria-label="Open the kit"><span class="korb" id="kitOrb"></span></button>
 <button class="kitbub" id="kitBub" type="button" hidden>Your kit is ready</button>
 <div class="cartpop" id="cartPop" role="status" aria-live="polite"></div>
+<div class="scrim" id="hstScrim"></div>
+<aside class="drawer" id="hst" aria-labelledby="hstTitle" aria-hidden="true">
+  <div class="dhead"><div><h2 id="hstTitle">Listening history</h2><p id="hstSub"></p></div><button class="ico" id="hstClose" type="button" aria-label="Close the history"></button></div>
+  <div class="kscroll" id="hstBody"></div>
+  <div class="hfoot"><button type="button" class="linkish" id="hstClear">Clear the history</button></div>
+</aside>
 <div class="scrim" id="cartScrim"></div>
 <aside class="drawer cart" id="cart" aria-labelledby="cartTitle" aria-hidden="true">
   <div class="dhead"><div><h2 id="cartTitle">Your pack</h2><p id="cartSub"></p></div><button class="ico" id="cartClose" type="button" aria-label="Close the pack"></button></div>
@@ -1919,7 +1946,7 @@ function defaultRow(it){const t=typeOf(it);return t==='mus'?'music':t==='amb'?'a
 function defaultLoop(row){return 'once'}
 function clean(it){const {an,...r}=it;return {...r,an:an&&an.state==='ok'?an:undefined}}
 const EXP={on:false,p:0,eta:null};
-const savePack=()=>{store.set('story-sounds',favs);store.set('story',pack);paintCount();if(typeof paintPAdd==='function')paintPAdd()};
+const savePack=()=>{store.set('story-sounds',favs);store.set('story',pack);paintCount();if(typeof paintPAdd==='function')paintPAdd();if(typeof histOpen==='function'&&histOpen())paintHist()};
 function paintCount(){if(EXP.on)return;const n=favs.filter(f=>f.row!=='off').length,b=$('#cartBtn');$('#cartCount').textContent=n;b.classList.toggle('full',n>0);b.setAttribute('aria-label',`Open your pack, ${n} ${n===1?'sound':'sounds'}`)}
 let popT=0;
 function added(title,n){
@@ -1931,6 +1958,29 @@ function added(title,n){
   p.classList.remove('warn');p.classList.add('show');clearTimeout(popT);popT=setTimeout(()=>p.classList.remove('show'),3200);
 }
 const cartOpen=()=>$('#cart').classList.contains('open');
+/* ---------- Listening history ----------
+   Each sound heard (searched, in the pack, in Rate by ear) is kept with the search it came from and the day; one
+   line per sound and day, the latest first, at most 600. Tap a line to hear it again, its word to search it again. */
+const HIST_ICON='<svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6M3.5 4.5V8h3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+let heardLog=store.get('heardLog',[]);
+const dayKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+function logHeard(it){if(!it||!it.uid)return;const now=Date.now(),day=dayKey(now);
+  const from=!$('#cal').hidden?'Rate by ear':st.alone?'Your pack':(st.q&&st.q.raw)||'';
+  const prev=heardLog.findIndex(h=>h.it.uid===it.uid&&dayKey(h.at)===day);
+  const e={it:(({an,raw,...r})=>r)(clean(it)),q:from,at:now};if(prev>=0){e.q=heardLog[prev].q||from;heardLog.splice(prev,1)}
+  heardLog.unshift(e);if(heardLog.length>600)heardLog.length=600;store.set('heardLog',heardLog);if(histOpen())paintHist()}
+const histOpen=()=>$('#hst').classList.contains('open');
+function paintHist(){const b=$('#hstBody');$('#hstSub').textContent=heardLog.length?`${new Set(heardLog.map(h=>h.it.uid)).size} sounds heard`:'Nothing heard yet';
+  if(!heardLog.length){b.innerHTML='<div class="empty">The sounds you play will be listed here, by day, with the search they came from.</div>';return}
+  const today=dayKey(Date.now()),yest=dayKey(Date.now()-864e5);let last='',h='';
+  heardLog.forEach((e,i)=>{const d=dayKey(e.at);if(d!==last){last=d;h+=`<h3 class="hday">${d===today?'Today':d===yest?'Yesterday':new Date(e.at).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:new Date(e.at).getFullYear()===new Date().getFullYear()?undefined:'numeric'})}</h3>`}
+    const it=e.it,on=st.cur&&st.cur.uid===it.uid&&!audio.paused,k=inPack(it),z=ZONE_OF[typeOf(it)]||'';
+    h+=`<div class="hrow" data-h="${i}"${z?` style="--z:${TC[z]||'var(--gold)'}"`:''}><button class="hp${on?' on':''}" type="button" data-hp aria-label="${on?'Pause':'Play'} ${esc(it.title)}">${on?ICON.pause:ICON.play}</button>
+      <div><b>${esc(it.title||'Untitled')}</b><small>${e.q?`<button type="button" class="hq" data-hq aria-label="Search ${esc(e.q)} again">${esc(e.q)}</button>`:''}<span>${new Date(e.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</span><span>${esc(it.src||'')}</span>${it.dur?`<span>${fmt(it.dur)}</span>`:''}</small></div>
+      <button class="ha${k?' in':''}" type="button" data-ha aria-label="${k?'In your pack, take it out':'Add to the pack'}">${k?ICON.check:ICON.add}</button></div>`});
+  b.innerHTML=h}
+function openHist(){paintHist();const d=$('#hst');d.classList.add('open');d.setAttribute('aria-hidden','false');$('#hstScrim').classList.add('open');setTimeout(()=>$('#hstClose').focus({preventScroll:true}),60)}
+function closeHist(){const d=$('#hst');if(!d.classList.contains('open'))return;d.classList.remove('open');d.setAttribute('aria-hidden','true');$('#hstScrim').classList.remove('open');$('#histBtn').focus({preventScroll:true})}
 function openCart(){
   $('#cartPop').classList.remove('show');renderPack();
   const c=$('#cart');c.classList.add('open');c.setAttribute('aria-hidden','false');$('#cartScrim').classList.add('open');document.body.classList.add('cart-open');
@@ -3595,7 +3645,7 @@ $('#vol').addEventListener('input',e=>{audio.volume=e.target.value/100;store.set
 function paintPAdd(){const b=$('#padd'),it=st.cur;if(!b||!it)return;const k=inPack(it);b.classList.toggle('in',k);b.innerHTML=k?ICON.check:ICON.add;
   b.setAttribute('aria-label',k?'In your pack, take it out':'Add to the pack');b.title=k?'Take out of the pack':'Add to the pack'}
 $('#padd').addEventListener('click',e=>{const it=st.cur;if(!it)return;if(inPack(it)){togglePack(it);paintPAdd()}else{const r=e.currentTarget.getBoundingClientRect();openCtx({it,add:true},r.left,r.top-8)}});
-const syncP=()=>{$('#pplay').innerHTML=audio.paused?ICON.play:ICON.pause;if(st.cur){refresh(st.cur);paintPAdd()}};
+const syncP=()=>{$('#pplay').innerHTML=audio.paused?ICON.play:ICON.pause;if(st.cur){refresh(st.cur);paintPAdd()}if(histOpen())paintHist()};
 // The ring stays until sound really comes out (playing), or the play stops or fails.
 const endLoad=()=>{if(!audio.getAttribute('src'))return;if(st.loadU){st.loadU=null;if(st.cur)refresh(st.cur)}};
 /* A sound that has already played and then fails (a phone back from the background, a stalled connection) is
@@ -3610,7 +3660,7 @@ addEventListener('pageshow',wakeAudio);document.addEventListener('pointerdown',w
 function wireAudio(el){const on=(ev,f)=>el.addEventListener(ev,(...a)=>{if(el===audio)f(...a)});
 ['playing','pause','error','ended','emptied'].forEach(ev=>on(ev,endLoad));
 on('play',syncP);on('pause',syncP);
-on('playing',()=>{const it=st.cur;if(it){it.played=true;it.tries=0}});
+on('playing',()=>{const it=st.cur;if(it){it.played=true;it.tries=0;logHeard(it)}});
 on('timeupdate',()=>{if(st.cur&&audio.currentTime>0)st.cur.at=audio.currentTime});
 on('ended',()=>{syncP();if(!st.loop&&!st.alone&&st.list.length>1)step(1)});
 on('loadedmetadata',()=>{const it=st.cur;if(it&&it.dur==null&&isFinite(audio.duration)){it.dur=audio.duration;savePackItem(it);refresh(it)}});
@@ -3671,6 +3721,16 @@ $('#en').checked=EN.on;$('#enHf').checked=EN.hf;$('#enNr').checked=EN.nr;enApply
 favs.forEach(f=>{if(!f.row)f.row=defaultRow(f);if(!f.loop)f.loop=defaultLoop(f.row)});savePack();
 renderSources();renderKeys();renderHist();
 $('#kitClose').innerHTML=ICON.close;$('#cartClose').innerHTML=ICON.close;paintCount();
+$('#histBtn').innerHTML=HIST_ICON;
+{const v=$('.views');let raf=0;const chk=()=>{raf=0;document.body.classList.toggle('views-stuck',v.getBoundingClientRect().top<=parseFloat(getComputedStyle(v).top)+1&&scrollY>0)};addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(chk)},{passive:true});chk()}$('#hstClose').innerHTML=ICON.close;
+$('#histBtn').addEventListener('click',openHist);$('#hstClose').addEventListener('click',closeHist);$('#hstScrim').addEventListener('click',closeHist);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&histOpen()){e.preventDefault();closeHist()}});
+$('#hstClear').addEventListener('click',()=>{if(!heardLog.length)return;if(!confirm('Clear the whole listening history?'))return;heardLog=[];store.set('heardLog',heardLog);paintHist()});
+$('#hstBody').addEventListener('click',e=>{const r=e.target.closest('.hrow');if(!r)return;const en=heardLog[+r.dataset.h];if(!en)return;
+  const live=st.items.find(i=>i.uid===en.it.uid)||favs.find(f=>f.uid===en.it.uid)||en.it;
+  if(e.target.closest('[data-hq]')){closeHist();setPage('search',true,true);search(en.q==='Your pack'||en.q==='Rate by ear'?live.title:en.q);return}
+  if(e.target.closest('[data-ha]')){if(inPack(live)){togglePack(live);paintHist()}else{const b=e.target.closest('[data-ha]').getBoundingClientRect();openCtx({it:live,add:true},b.left,b.bottom+6)}return}
+  st.alone=false;play(live);setTimeout(paintHist,200)});
 
 {const h=location.hash.match(/^#kit-([a-z]+)$/);if(h){setPage('places',false,true);openKit(h[1],true)}}
 }
