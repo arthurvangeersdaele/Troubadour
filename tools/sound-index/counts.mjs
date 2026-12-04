@@ -56,6 +56,8 @@ console.log(`${rows.length} hits since hit ${state.lastHit}; columns ${head.join
 
 // 2. Counted once per visit (session) and per path: a person pressing twice is one count.
 const crowd = read(CROWD, {});
+const flagged = [];
+const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’'`-]/g, ' ').replace(/\s+/g, ' ').trim();
 const marks = {};
 const seen = state.seen || {};
 let nUse = 0, nRep = 0, nMark = 0;
@@ -67,7 +69,13 @@ for (const r of rows) {
   if (!/^https?:\/\//.test(url)) continue;
   let m;
   if ((m = p.match(/^snd-(add|export|dl|cut)-/))) { const c = crowd[url] = crowd[url] || {}; c[m[1]] = (c[m[1]] || 0) + 1; nUse++; }
-  else if ((m = p.match(/^rep-([a-z]+)-/))) { const c = crowd[url] = crowd[url] || {}; c.rep = c.rep || {}; c.rep[m[1]] = (c.rep[m[1]] || 0) + 1; nRep++; }
+  else if ((m = p.match(/^rep-([a-z]+)-/))) {
+    const c = crowd[url] = crowd[url] || {}; c.rep = c.rep || {}; c.rep[m[1]] = (c.rep[m[1]] || 0) + 1; nRep++;
+    // "Does not belong in this search": kept per search, written as the page compares it (norm).
+    const q = norm(title.split('\n')[1] || '');
+    if (m[1] === 'offtopic' && q) { c.off = c.off || {}; c.off[q] = (c.off[q] || 0) + 1; }
+    if (m[1] === 'licence' || m[1] === 'illegal') flagged.push([m[1], url, q, title.split('\n')[2] || '']);
+  }
   else if ((m = p.match(/^rbe-v(\d+)-(none|m\d+a\d+e\d+)-(\d+)-([a-z.0]+)-/))) {
     const [, v, bl, mark, why] = m, [, dur, t, tags] = title.split('\n');
     const blend = bl === 'none' ? null : { music: +bl.match(/m(\d+)/)[1] / 100, ambience: +bl.match(/a(\d+)/)[1] / 100, events: +bl.match(/e(\d+)/)[1] / 100 };
@@ -104,5 +112,11 @@ if (Object.keys(marks).length) {
       title: last.title, tags: last.tags, dur: last.dur, n: all.length, answers: all, community: true };
   }
   fs.writeFileSync(f, JSON.stringify(out, null, 1));
+}
+// Sounds reported as not free or illegal: listed for Arthur to look at (the page hides them past three reports).
+if (flagged.length) {
+  const f = path.join(ROOT, 'tools/sound-index/flagged.md');
+  const old = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '# Sounds reported as not free or illegal\n\nEach line: the reason, the sound, the search it came up in, its title. Check the original page; the page hides a sound reported three times or more, when reports outnumber the times it was kept.\n\n';
+  fs.writeFileSync(f, old + flagged.map(([k, u, q, t]) => `- ${new Date().toISOString().slice(0, 10)}, ${k === 'licence' ? 'licence' : 'illegal'}: ${u}${t ? ` (${t})` : ''}${q ? `, search "${q}"` : ''}`).join('\n') + '\n');
 }
 console.log(`kept or downloaded: ${nUse}, reports: ${nRep}, Rate by ear answers: ${nMark}; ${Object.keys(crowd).length} sounds counted in all`);

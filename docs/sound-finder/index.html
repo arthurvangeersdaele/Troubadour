@@ -525,6 +525,7 @@ body.views-stuck .views{padding-right:130px}body.views-stuck.has-kit .views{padd
 .ctx .licx a{color:var(--accent)}
 .ctx .cacts{display:grid;gap:2px;margin:0 -8px}
 .ctx .rep-h{margin:4px 8px 6px;color:var(--muted);font-size:14px}
+.ctx .rep-g{margin:8px 8px 0;color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
 .ctx .cacts button,.ctx .cacts a{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 8px;border:0;border-radius:10px;background:transparent;color:var(--text);font:500 15px var(--font-ui);text-decoration:none;cursor:pointer;text-align:left;justify-content:flex-start;width:100%}
 .ctx .cacts button:hover,.ctx .cacts a:hover,.ctx .cacts :focus-visible{background:var(--card)}
 .ctx .cacts .danger{color:var(--danger)}
@@ -775,6 +776,7 @@ body.page-libs .cartpop.warn{display:grid}
 .rb-ring{width:96px;height:96px;border-radius:50%;flex:none;display:grid;place-items:center;background:conic-gradient(var(--amb) calc(var(--v) * 1%),color-mix(in srgb,var(--text) 10%,transparent) 0);font:900 24px var(--font-ui);font-variant-numeric:tabular-nums;position:relative}
 .rb-ring::before{content:"";position:absolute;inset:10px;border-radius:50%;background:var(--bar)}.rb-ring b{position:relative}
 .rb-h{margin:0;font:800 12px var(--font-ui);letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
+.rb-note{margin:10px 0 0;color:var(--muted);font-size:13px}
 .rb-bars{display:grid;gap:6px}.rb-bars div{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font:600 14px var(--font-ui)}
 .rb-bars div i{grid-column:1/-1;height:10px;border-radius:5px;background:color-mix(in srgb,var(--text) 8%,transparent);position:relative;overflow:hidden}
 .rb-bars div i::after{content:"";position:absolute;inset:0 auto 0 0;width:calc(var(--v) * 1%);background:var(--tc,var(--gold));border-radius:5px}
@@ -1365,7 +1367,9 @@ function classify(it){
    in a chip that blends their colours. Results from the first listener (before version 2) are dropped. */
 const AN_V=12;
 // What a sound can be reported for, from its menu (the type it really is, or what spoils it).
-const REPORT=[['music','It is music'],['ambience','It is an ambiance'],['events','It is an event'],['quality','Poor quality (noise, hiss, crackle)'],['voice','Someone speaks or sings'],['unusable','Unusable (cut, silent, broken)'],['title','Not what its title says']];
+const REPORT=[['','Sorted in the wrong place'],['music','It is music'],['ambience','It is an ambiance'],['events','It is an event'],['offtopic','It does not belong in this search'],['title','It is not what its title says'],
+  ['','Poor'],['quality','Poor quality (noise, hiss, crackle)'],['voice','Someone speaks or sings'],['unusable','Unusable (cut, silent, broken)'],
+  ['','Maybe not allowed'],['licence','The licence looks wrong: it may not be free'],['illegal','Offensive or illegal content']];
 // A file holding several sounds (quality(): q.pack), each one could be cut out as an event.
 const packOf=it=>it&&it.an&&it.an.state==='ok'&&it.an.q&&it.an.q.pack||null;
 const heard=it=>it.an&&it.an.state==='ok'&&it.an.v===AN_V?it.an.type:'';
@@ -1373,11 +1377,14 @@ const heard=it=>it.an&&it.an.state==='ok'&&it.an.v===AN_V?it.an.type:'';
    kept, and what it was reported for. Three reports or more, two thirds of them for one type, give it that type. */
 function crowdOf(c){const k=c.add||0,e=c.export||0,d=c.dl||0,t=c.cut||0,r=c.rep||{},uses=k+e+d+t;
   const types=[['music','mus'],['ambience','amb'],['events','sfx']].map(([n,ty])=>[ty,r[n]||0]),tv=types.reduce((a,[,v])=>a+v,0),top=types.sort((a,b)=>b[1]-a[1])[0];
-  const bad=(r.quality||0)+(r.unusable||0)+(r.voice||0)+(r.title||0);
-  return {uses,bad,t:tv>=3&&top[1]>=tv*2/3?top[0]:null}}
+  const bad=(r.quality||0)+(r.unusable||0)+(r.voice||0)+(r.title||0),law=(r.licence||0)+(r.illegal||0);
+  // Reported as not free or illegal by three people or more, more often than kept: it leaves the results and kits.
+  return {uses,bad,law,ban:law>=3&&law>uses/2,off:c.off||{},t:tv>=3&&top[1]>=tv*2/3?top[0]:null}}
 const crowdType=it=>it.ux&&it.ux.t||null;
 // Kept often: up to almost a title word more (3). Reported as bad more than kept: as if a title word less.
-const crowdBoost=it=>{const u=it.ux;if(!u)return 0;return Math.min(2.5,1.2*Math.log10(1+u.uses))-(u.bad>=3&&u.bad>u.uses/3?3:0)};
+// Said twice or more not to belong in this very search: a title word less, in this search only.
+const crowdBoost=it=>{const u=it.ux;if(!u)return 0;const q=st.q?norm(st.q.raw||''):'';
+  return Math.min(2.5,1.2*Math.log10(1+u.uses))-(u.bad>=3&&u.bad>u.uses/3?3:0)-(q&&(u.off[q]||0)>=2?3:0)};
 function knownMeta(items){if(INDEXING)return;let n=0;
   Promise.all(items.map(it=>it.url&&!it.ux?known(it.url).then(k=>{if(k&&k.c){it.ux=crowdOf(k.c);n++}}):null)).then(()=>{if(n)scheduleRender()})}
 const typeOf=it=>crowdType(it)||it.type||heard(it)||'';
@@ -2129,7 +2136,7 @@ function togglePack(it){
 }
 
 /* ---------- Filters and cards ---------- */
-function visLic(it){const f=$('#lic').value,c=licClass(it.lic);return f==='all'||(f==='rec'?recOk(it.lic):f==='pd'?c==='pd':c!=='nc')}
+function visLic(it){if(it.ux&&it.ux.ban)return false;const f=$('#lic').value,c=licClass(it.lic);return f==='all'||(f==='rec'?recOk(it.lic):f==='pd'?c==='pd':c!=='nc')}
 /* Voice: a sound sorted as voice, one whose listening hears speech (4 Hz modulation, pauses), or one whose
    library's words say voice, singing, lyrics or speech (unless they also say instrumental). */
 const VOICE_KW=/\b(vocals?|voices?|vocal|singing|singer|sung|lyrics?|choir|choral|acapella|a cappella|speech|spoken|speaking|speaker|talk(ing)?|narrat\w*|dialog(ue)?s?|interview|podcast|audiobook|reading|poem|poetry|sermon|announcer|voix|parole|paroles|chant(e|é|ée)?|chanson|chorale|lecture|discours)\b/;
@@ -3320,8 +3327,11 @@ $('#ctx').addEventListener('click',async e=>{
   if(e.target.closest('a')){setTimeout(closeCtx,50);return}
   const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c,it=ctxSt.it;
   // Report: the menu turns into the reasons; one tap sends it (anonymous) and closes.
-  if(c==='report'){const box=b.closest('.cacts');if(box)box.innerHTML=`<p class="rep-h">What is wrong with this sound?</p>`+REPORT.map(([k,t])=>`<button type="button" data-c="rep-${k}">${t}</button>`).join('');return}
-  if(c.startsWith('rep-')&&it){closeCtx();gcSend(`rep-${c.slice(4)}-${gcHash(it.url)}`,it.url);toast('Thank you: reported. The search learns from it.');return}
+  if(c==='report'){const box=b.closest('.cacts');if(box)box.innerHTML=`<p class="rep-h">What is wrong with this sound? One tap sends it, anonymously.</p>`+REPORT.map(([k,t])=>k?`<button type="button" data-c="rep-${k}">${t}</button>`:`<p class="rep-g">${t}</p>`).join('');return}
+  if(c.startsWith('rep-')&&it){closeCtx();const k=c.slice(4);
+    // The search it came up in goes with it: "does not belong in this search" is about that search.
+    gcSend(`rep-${k}-${gcHash(it.url)}`,[it.url,st.q&&st.q.raw||'',String(it.title||'').slice(0,80)].join('\n'));
+    toast(k==='illegal'||k==='licence'?'Thank you: reported. Reported often enough, it leaves the results.':'Thank you: reported. The search learns from it.');return}
   closeCtx();
   if(c==='cred'){await copy(credit(it));toast('Credit copied.')}
   else if(c==='pack'){togglePack(it);if(cartOpen())renderPack()}
@@ -3657,6 +3667,12 @@ function calMark(m){
   if(m===1)return calWhy(),true;
   calSave(m,[]);return true;
 }
+// Rate by ear's answer for one sound, sent anonymously (also the answers given before the counts were on, once).
+function calSend(url,c){if(!GC||!c||c.sent)return;const bl=c.blend?['music','ambience','events'].map(r=>r[0]+Math.round((c.blend[r]||0)*100)).join(''):'none';
+  // The title carries what the listener needs to learn from it again on GitHub: address, length, title, tags.
+  gcSend(`rbe-v${AN_V}-${bl}-${c.mark}-${(c.why||[]).join('.')||'0'}-${gcHash(url)}`,[url,c.dur!=null?Math.round(c.dur*10)/10:'',String(c.title||'').slice(0,80),String(c.tags||'').slice(0,120)].join('\n'));c.sent=true}
+setTimeout(()=>{if(!GC)return;const left=Object.entries(CAL).filter(([,c])=>!c.sent&&c.mark!=null);let i=0;
+  const t=setInterval(()=>{if(i>=left.length){clearInterval(t);store.set('calib',CAL);return}const [u,c]=left[i++];calSend(u,c)},400)},6000);
 function calSave(m,why){
   const x=calSt.pool[calSt.i],it=x.it,k=calSt.kind,a=it.an&&it.an.state==='ok'?it.an:null,q=a&&a.q;
   const rs=rowsOf(k),k1=rs.length>1?null:k;
@@ -3664,9 +3680,7 @@ function calSave(m,why){
     asked:x.row,title:it.title,src:it.src,q:x.q,dur:it.dur,type:it.type||'',heard:a?a.type:'',
     fit:q&&k1&&k1!=='none'?q.fit[k1]:null,fits:q&&k!=='none'?Object.fromEntries(rs.map(r=>[r,q.fit[r]])):null,health:q&&k1&&k1!=='none'?(k1==='ambience'?q.healthAmb:q.health):null,
     kpi:q&&k1&&k1!=='none'?{...q.H,...(k1==='music'?q.M:k1==='ambience'?q.A:q.E)}:null,facts:q?q.facts:null,capped:!!(q&&q.gateFail),F:a?a.F:null,at:Date.now()};
-  {const c=CAL[it.url],bl=c.blend?['music','ambience','events'].map(r=>r[0]+Math.round((c.blend[r]||0)*100)).join(''):'none';
-    // The title carries what the listener needs to learn from it again on GitHub: address, length, title, tags.
-    gcSend(`rbe-v${AN_V}-${bl}-${c.mark}-${(why||[]).join('.')||'0'}-${gcHash(it.url)}`,[it.url,it.dur!=null?Math.round(it.dur*10)/10:'',String(it.title||'').slice(0,80),String(it.kw||'').slice(0,120)].join('\n'))}
+  calSend(it.url,CAL[it.url]);
   store.set('calib',CAL);audio.pause();calSt.i++;calSt.step='kind';calSt.kind=null;calShow(true);
 }
 // The card leaves the way it was sent, then the next one comes up from the stack.
@@ -3733,6 +3747,7 @@ function calResults(){
   const lbl=k=>{const [r,w]=k.split(':');const t=[...(WHY[r]||[]),...WHY.common].find(x=>x[0]===w);return (r==='none'?'Unusable':ROWS[r])+': '+(t?t[1]:w)};
   const re=Object.entries(reasons).sort((a,b)=>b[1]-a[1]),rm=re.length?re[0][1]:1;
   if(re.length)html+=`<p class="rb-h">What was wrong</p>`+bars(re.map(([k,n])=>[lbl(k),n/rm*100,String(n),TC[k.split(':')[0]]]));
+  if(GC)html+=`<p class="rb-note">Each answer is sent as you give it, anonymously (the sound and your answer only), so the listener learns from everyone's ears.</p>`;
   html+=`<div class="row-btns"><button class="btn small" type="button" id="calExport">Download my answers</button><button class="btn small danger" type="button" id="calClear">Forget all my answers</button></div>`;
   $('#calRes').innerHTML=html;
 }
