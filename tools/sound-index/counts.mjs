@@ -46,19 +46,49 @@ if (process.argv.includes('--check')) {
   console.log('API base host:', new URL(API).host.replace(/^[^.]+/, s => s.length + ' chars'));
   process.exit(0);
 }
-// 1. A CSV export of every hit since the last one read (GoatCounter allows one export an hour).
+// 1. What GoatCounter counted, path by path (an event's name is its path): the statistics API when the key may read
+//    them ("Read statistics"), with no limit and the counts per day; otherwise a CSV export (one an hour). From the
+//    statistics everything is counted again from the start each time, so nothing can be counted twice.
 const state = read(STATE, { lastHit: 0, seen: {} });
-const start = await fetch(`${API}/export`, { method: 'POST', headers: H, body: JSON.stringify({ format: 'csv', ...(state.lastHit ? { start_from_hit_id: state.lastHit } : {}) }) });  // from the last hit read (it is read again, and skipped: seen)
-if (!start.ok) { console.log('GoatCounter refused the export:', start.status, await start.text()); process.exit(0); }
-const ex = await start.json();
-let info = ex;
-for (let i = 0; i < 60 && !info.finished_at; i++) { await sleep(5000); info = await (await fetch(`${API}/export/${ex.id}`, { headers: H })).json(); }
-if (!info.finished_at) { console.log('The export did not finish in 5 minutes.'); process.exit(0); }
-const dl = await fetch(`${API}/export/${ex.id}/download`, { headers: H });
-let buf = Buffer.from(await dl.arrayBuffer());
-console.log(`export ${ex.id}: ${info.num_rows ?? '?'} rows, last hit ${info.last_hit_id ?? '?'}, error ${info.error || 'none'}; download ${dl.status}, ${buf.length} bytes`);
-if (buf[0] === 0x1f && buf[1] === 0x8b) buf = zlib.gunzipSync(buf);
-
+const today = new Date().toISOString().slice(0, 10);
+async function fromStats() {
+  const out = [], ids = [];
+  for (let page = 0; page < 200; page++) {
+    const q = new URLSearchParams({ start: '2026-11-01', end: today, daily: 'true', limit: '100' });
+    if (ids.length) q.set('exclude_paths', ids.join(','));
+    const r = await fetch(`${API}/stats/hits?${q}`, { headers: H });
+    if (!r.ok) { console.log('statistics:', r.status, (await r.text()).slice(0, 200)); return page ? out : null; }
+    const d = await r.json(), hits = d.hits || [];
+    for (const h of hits) {
+      ids.push(h.path_id);
+      const days = {}; for (const st of h.stats || []) { const n = st.daily ?? (st.hourly || []).reduce((a, b) => a + b, 0); if (n) days[String(st.day).slice(0, 10)] = n; }
+      out.push({ p: h.path, title: h.title || '', n: h.count || Object.values(days).reduce((a, b) => a + b, 0) || 1, days });
+    }
+    if (!d.more || !hits.length) break;
+  }
+  return out;
+}
+async function fromExport() {
+  const start = await fetch(`${API}/export`, { method: 'POST', headers: H, body: JSON.stringify({ format: 'csv', ...(state.lastHit ? { start_from_hit_id: state.lastHit } : {}) }) });
+  if (!start.ok) { console.log('GoatCounter refused the export:', start.status, await start.text()); return null; }
+  const ex = await start.json(); let info = ex;
+  for (let i = 0; i < 60 && !info.finished_at; i++) { await sleep(5000); info = await (await fetch(`${API}/export/${ex.id}`, { headers: H })).json(); }
+  if (!info.finished_at) { console.log('The export did not finish in 5 minutes.'); return null; }
+  const dl = await fetch(`${API}/export/${ex.id}/download`, { headers: H });
+  let buf = Buffer.from(await dl.arrayBuffer());
+  console.log(`export ${ex.id}: ${info.num_rows ?? '?'} rows, last hit ${info.last_hit_id ?? '?'}, error ${info.error || 'none'}; download ${dl.status}, ${buf.length} bytes`);
+  if (buf[0] === 0x1f && buf[1] === 0x8b) buf = zlib.gunzipSync(buf);
+  const rows = parseCSV(buf.toString('utf8')), head = rows.shift() || [], col = re => head.findIndex(h => re.test(h));
+  const cP = col(/path$/i), cT = col(/^title$/i), cB = col(/^bot$/i), cS = col(/session/i), cD = col(/^date$|created/i), seen = state.seen || {}, out = [];
+  for (const r of rows) {
+    if (cB >= 0 && r[cB] && r[cB] !== '0') continue;
+    const k = (cS >= 0 ? r[cS] : '') + '|' + r[cP]; if (seen[k]) continue; seen[k] = 1;
+    out.push({ p: r[cP] || '', title: r[cT] || '', n: 1, days: { [(r[cD] || today).slice(0, 10)]: 1 } });
+  }
+  if (info.last_hit_id) state.lastHit = info.last_hit_id;
+  state.seen = Object.fromEntries(Object.entries(seen).slice(-50000));
+  return out;
+}
 function parseCSV(t) {
   const rows = []; let row = [], f = '', q = false;
   for (let i = 0; i < t.length; i++) {
@@ -71,48 +101,43 @@ function parseCSV(t) {
   if (f || row.length) { row.push(f); rows.push(row); }
   return rows.filter(r => r.length > 1);
 }
-const rows = parseCSV(buf.toString('utf8'));
-const head = rows.shift() || [];
-const col = re => head.findIndex(h => re.test(h));
-const cP = col(/path$/i), cT = col(/^title$/i), cB = col(/^bot$/i), cS = col(/session/i), cD = col(/^date$|created/i);
-console.log(`${rows.length} hits since hit ${state.lastHit}; columns ${head.join(', ')}`);
+let items = await fromStats(), full = !!items;
+if (!items) items = await fromExport();
+if (!items) process.exit(0);
+console.log(`${items.length} paths read (${full ? 'statistics, counted again from the start' : 'export, since hit ' + state.lastHit})`);
 
-// 2. Counted once per visit (session) and per path: a person pressing twice is one count.
-const crowd = read(CROWD, {});
+// 2. What each path says: a sound kept, a report, a Rate by ear answer.
+const crowd = full ? {} : read(CROWD, {});
+if (full) state.daily = {};
 const flagged = [];
 const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’'`-]/g, ' ').replace(/\s+/g, ' ').trim();
 const marks = {};
-const seen = state.seen || {};
-let nUse = 0, nRep = 0, nMark = 0, fresh = 0;
-for (const r of rows) {
-  if (cB >= 0 && r[cB] && r[cB] !== '0') continue;
-  const p = r[cP] || '', title = r[cT] || '', sess = cS >= 0 ? r[cS] : '', k = sess + '|' + p;
-  if (seen[k]) continue; seen[k] = 1; fresh++;
-  const url = title.split('\n')[0].trim(), day = (r[cD] || '').slice(0, 10) || new Date().toISOString().slice(0, 10);
-  const tick = k => { const d = (state.daily = state.daily || {})[day] = state.daily[day] || {}; d[k] = (d[k] || 0) + 1; };
+let nUse = 0, nRep = 0, nMark = 0;
+const before = JSON.stringify([read(CROWD, {}), read(STATE, {}).daily || {}]);
+for (const { p, title, n, days } of items) {
+  const url = title.split('\n')[0].trim();
+  const tick = k => { for (const [day, v] of Object.entries(days)) { const d = (state.daily = state.daily || {})[day] = state.daily[day] || {}; d[k] = (d[k] || 0) + v; } };
   if (!/^https?:\/\//.test(url)) continue;
   let m;
-  if ((m = p.match(/^snd-(add|export|dl|cut)-/))) { const c = crowd[url] = crowd[url] || {}; c[m[1]] = (c[m[1]] || 0) + 1; nUse++; tick(m[1]);
+  if ((m = p.match(/^snd-(add|export|dl|cut)-/))) { const c = crowd[url] = crowd[url] || {}; c[m[1]] = (c[m[1]] || 0) + n; nUse += n; tick(m[1]);
     const [, t, src] = title.split('\n'); if (t) c.t = t; if (src) c.s = src; }
   else if ((m = p.match(/^rep-([a-z]+)-/))) {
-    const c = crowd[url] = crowd[url] || {}; c.rep = c.rep || {}; c.rep[m[1]] = (c.rep[m[1]] || 0) + 1; nRep++; tick('rep');
+    const c = crowd[url] = crowd[url] || {}; c.rep = c.rep || {}; c.rep[m[1]] = (c.rep[m[1]] || 0) + n; nRep += n; tick('rep');
     if (title.split('\n')[2]) c.t = title.split('\n')[2];
     // "Does not belong in this search": kept per search, written as the page compares it (norm).
     const q = norm(title.split('\n')[1] || '');
-    if (m[1] === 'offtopic' && q) { c.off = c.off || {}; c.off[q] = (c.off[q] || 0) + 1; }
+    if (m[1] === 'offtopic' && q) { c.off = c.off || {}; c.off[q] = (c.off[q] || 0) + n; }
     if (m[1] === 'licence' || m[1] === 'illegal') flagged.push([m[1], url, q, title.split('\n')[2] || '']);
   }
   else if ((m = p.match(/^rbe-v(\d+)-(none|m\d+a\d+e\d+)-(\d+)-([a-z.0]+)-/))) {
     const [, v, bl, mark, why] = m, [, dur, t, tags] = title.split('\n');
     const blend = bl === 'none' ? null : { music: +bl.match(/m(\d+)/)[1] / 100, ambience: +bl.match(/a(\d+)/)[1] / 100, events: +bl.match(/e(\d+)/)[1] / 100 };
     const rowsOfB = blend ? Object.entries(blend).filter(([, x]) => x >= .3).sort((a, b) => b[1] - a[1]).map(([k]) => k) : ['none'];
-    (marks[url] = marks[url] || []).push({ v: +v, blend, rows: rowsOfB, row: rowsOfB.join('+'), mark: +mark, why: why === '0' ? [] : why.split('.'), dur: dur ? +dur : null, title: t || '', tags: tags || '', at: r[cD] || '' });
-    nMark++; tick('rbe');
+    for (let i = 0; i < n; i++) (marks[url] = marks[url] || []).push({ v: +v, blend, rows: rowsOfB, row: rowsOfB.join('+'), mark: +mark, why: why === '0' ? [] : why.split('.'), dur: dur ? +dur : null, title: t || '', tags: tags || '', at: Object.keys(days).sort().pop() || '' });
+    nMark += n; tick('rbe');
   }
 }
-// GoatCounter numbers its hits; the export's last one is where the next read starts.
-if (info.last_hit_id) state.lastHit = info.last_hit_id;
-state.seen = Object.fromEntries(Object.entries(seen).slice(-50000));
+const fresh = before !== JSON.stringify([crowd, state.daily || {}]);
 if (fresh || !fs.existsSync(STATE)) fs.writeFileSync(STATE, JSON.stringify(state));
 fs.writeFileSync(CROWD, JSON.stringify(crowd));
 
@@ -126,10 +151,12 @@ shards.forEach((s, i) => fs.writeFileSync(path.join(KNOWN, i.toString(16) + '.js
 //    (build.mjs) then listens to each with the page's own code and adds what training needs (F, pc).
 if (Object.keys(marks).length) {
   fs.mkdirSync(COMM, { recursive: true });
-  const d = new Date(), name = `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}_community_marks.json`;
-  const f = path.join(COMM, name), out = read(f, {});
+  const d = new Date(), name = full ? 'community_marks.json' : `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}_community_marks.json`;
+  // From the statistics every answer is read again: the file is made again, keeping what the build heard (F, pc).
+  const f = path.join(COMM, name), prev = read(f, {}), out = full ? {} : prev;
   for (const [u, list] of Object.entries(marks)) {
-    const all = [...(out[u]?.answers || []), ...list], withB = all.filter(a => a.blend);
+    const all = [...(full ? [] : out[u]?.answers || []), ...list], withB = all.filter(a => a.blend);
+    if (full && prev[u]) { const { F, pc, p, auto, pageBlend } = prev[u]; out[u] = { F, pc, p, auto, pageBlend }; }
     const blend = withB.length ? Object.fromEntries(['music', 'ambience', 'events'].map(k => [k, +(withB.reduce((s, a) => s + a.blend[k], 0) / withB.length).toFixed(2)])) : null;
     const none = all.filter(a => !a.blend).length > all.length / 2;
     const rows_ = none ? ['none'] : Object.entries(blend).filter(([, x]) => x >= .3).sort((a, b) => b[1] - a[1]).map(([k]) => k);
@@ -142,7 +169,7 @@ if (Object.keys(marks).length) {
 // Sounds reported as not free or illegal: listed for Arthur to look at (the page hides them past three reports).
 if (flagged.length) {
   const f = path.join(ROOT, 'tools/sound-index/flagged.md');
-  const old = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '# Sounds reported as not free or illegal\n\nEach line: the reason, the sound, the search it came up in, its title. Check the original page; the page hides a sound reported three times or more, when reports outnumber the times it was kept.\n\n';
+  const old = !full && fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '# Sounds reported as not free or illegal\n\nEach line: the reason, the sound, the search it came up in, its title. Check the original page; the page hides a sound reported three times or more, when reports outnumber the times it was kept.\n\n';
   fs.writeFileSync(f, old + flagged.map(([k, u, q, t]) => `- ${new Date().toISOString().slice(0, 10)}, ${k === 'licence' ? 'licence' : 'illegal'}: ${u}${t ? ` (${t})` : ''}${q ? `, search "${q}"` : ''}`).join('\n') + '\n');
 }
 // 5. A digest for the stats page (docs/sound-finder/stats.html): totals, days, the sounds kept most, the reports,

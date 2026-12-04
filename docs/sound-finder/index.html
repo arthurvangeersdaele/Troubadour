@@ -256,7 +256,7 @@ dialog h2{margin:0;font-size:26px;line-height:1.1}
 /* The export button says what it is doing, with a turning circle, until the pack is saved (no second press meanwhile). */
 #export.working{display:inline-flex;align-items:center;justify-content:center;gap:10px;cursor:progress;opacity:1}
 #export .spin{width:16px;height:16px;flex:none;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:xspin .8s linear infinite}
-#export .sub{font-weight:500;opacity:.8}
+#export.working>span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @keyframes xspin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#export .spin{animation:none;border-right-color:currentColor;opacity:.6}}
 /* Shape the sound: four sliders (0 in the middle) and two cleanings, heard at once in Play the part. */
@@ -3058,7 +3058,7 @@ function paintExp(){
   if(EXP.on){$('#cartCount').textContent=EXP.eta!=null&&EXP.eta>=1?fmt(EXP.eta):Math.round(EXP.p*100)+'%';
     b.setAttribute('aria-label',`${run.length>1?run.length+' packs':'A pack'} downloading, ${Math.round(EXP.p*100)} percent${EXP.eta!=null&&EXP.eta>=1?', about '+fmt(EXP.eta)+' left':''}`)}
   else paintCount();
-  if(EXP.on)expBtn(`Exporting${run.length>1?' '+run.length+' packs':''}, ${Math.round(EXP.p*100)} %`,EXP.eta!=null&&EXP.eta>=1?`about ${fmt(EXP.eta)} left`:run.some(j=>j.long)?'long sounds inside':'');
+  if(EXP.on)expBtn(`Exporting${run.length>1?' '+run.length+' packs':''}, ${Math.round(EXP.p*100)} %${EXP.eta!=null&&EXP.eta>=1?`, ${fmt(EXP.eta)} left`:''}`);
   else if(!exportPack.busy){expBtn(null);const e=$('#export');if(e)e.disabled=!favs.some(f=>f.row!=='off')}
   paintJobs();
 }
@@ -3086,7 +3086,7 @@ async function exportPackIn(){
   // Every file must be in hand first (most are, kept when added): a sound whose file cannot be fetched leaves the pack
   // now, named, and the export waits for a new press; nothing is ever found missing at the end of a download.
   const nLong=longIn(used);let got=0;
-  const chk=()=>expBtn(`Checking the files, ${got} of ${used.length}`,nLong?`(${nLong} over 10 min: this takes a while)`:'');chk();
+  const chk=()=>expBtn(`Checking the files, ${got} of ${used.length}`);chk();
   if(nLong)$('#expMsg').textContent=`${nLong>1?nLong+' sounds last':'One sound lasts'} more than 10 minutes: fetching and packing ${nLong>1?'them':'it'} takes a few minutes. Keep this page open.`;
   const okAll=await Promise.all(used.map(f=>Promise.resolve(f.blobKey?true:keepFile(f)).then(v=>{got++;chk();return v})));
   if(okAll.includes(false)){$('#expMsg').textContent='A sound could not be downloaded and left your pack: check the pack, then export again.';return}
