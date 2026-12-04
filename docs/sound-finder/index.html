@@ -525,16 +525,19 @@ body.views-stuck .views{padding-right:130px}body.views-stuck.has-kit .views{padd
 .ctx .licx a{color:var(--accent)}
 .ctx .cacts{display:grid;gap:2px;margin:0 -8px}
 .ctx .rep-h{margin:4px 8px 6px;color:var(--muted);font-size:14px}
-.ctx .rep-g{margin:10px 8px 2px;color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.ctx .rep-g{margin:12px 8px 4px;color:var(--muted);font:600 12px var(--font-ui);letter-spacing:2px;text-transform:uppercase}
 .ctx{max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain}
 .ctx .cacts.rep button{min-height:40px}
-.ctx .rep-kinds{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 8px 6px}
-.ctx .rep-kinds>span{color:var(--muted);font-size:14px}
-.ctx .cacts .rep-k{width:auto;min-height:34px;padding:0 14px;border-radius:999px;border:1px solid color-mix(in srgb,var(--kz) 60%,var(--line));background:color-mix(in srgb,var(--kz) 16%,transparent);color:var(--text);font-weight:600;flex:none}
-.ctx .cacts .rep-k:hover{background:color-mix(in srgb,var(--kz) 30%,transparent)}
-.ctx .rep-law{margin-top:8px;padding:2px 0 4px;border-radius:12px;background:color-mix(in srgb,var(--danger) 9%,transparent);border:1px solid color-mix(in srgb,var(--danger) 30%,transparent)}
-.ctx .rep-law .rep-g{color:color-mix(in srgb,var(--danger) 80%,var(--text))}
-.ctx .cacts .rep-law button{color:color-mix(in srgb,var(--danger) 70%,var(--text))}
+/* The three kinds, as the quick filters: 10 px corners, a dot of the kind's colour, side by side (charter 5.2, 3.6). */
+.ctx .rep-kinds{display:flex;align-items:center;gap:6px;padding:2px 8px 4px}
+.ctx .rep-kinds>span{color:var(--muted);font-size:14px;flex:none;margin-right:2px}
+.ctx .cacts .rep-k{flex:1 1 0;min-width:0;justify-content:center;gap:7px;min-height:40px;padding:0 8px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font:600 14px var(--font-ui);white-space:nowrap}
+.ctx .cacts .rep-k:hover{border-color:var(--kz);background:color-mix(in srgb,var(--kz) 12%,var(--card))}
+.ctx .cacts .rep-k i{width:9px;height:9px;border-radius:50%;background:var(--kz);flex:none}
+/* What may not be allowed: in the danger red, apart (charter 3.5). */
+.ctx .rep-law{margin:10px 0 2px;padding:0 0 4px;border-radius:12px;border:1px solid color-mix(in srgb,var(--danger) 35%,var(--line));background:color-mix(in srgb,var(--danger) 7%,transparent)}
+.ctx .rep-law .rep-g{color:var(--danger)}
+.ctx .cacts .rep-law button{color:var(--danger)}
 .ctx .cacts button,.ctx .cacts a{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 8px;border:0;border-radius:10px;background:transparent;color:var(--text);font:500 15px var(--font-ui);text-decoration:none;cursor:pointer;text-align:left;justify-content:flex-start;width:100%}
 .ctx .cacts button:hover,.ctx .cacts a:hover,.ctx .cacts :focus-visible{background:var(--card)}
 .ctx .cacts .danger{color:var(--danger)}
@@ -3341,7 +3344,7 @@ $('#ctx').addEventListener('click',async e=>{
     m.querySelectorAll('.licx').forEach(x=>x.hidden=true);
     box.classList.add('rep');box.innerHTML=`<p class="rep-h">What is wrong with this sound? One tap sends it, anonymously.</p>
       <p class="rep-g">This sound is sorted wrong</p>
-      <div class="rep-kinds"><span>It is</span>${REPORT.kinds.map(([k,t,z])=>`<button type="button" class="rep-k" data-c="rep-${k}" style="--kz:var(--${z})">${t}</button>`).join('')}</div>
+      <div class="rep-kinds"><span>It is</span>${REPORT.kinds.map(([k,t,z])=>`<button type="button" class="rep-k" data-c="rep-${k}" style="--kz:var(--${z})"><i></i>${t}</button>`).join('')}</div>
       ${REPORT.sort.map(btn).join('')}
       <p class="rep-g">Quality</p>${REPORT.poor.map(btn).join('')}
       <div class="rep-law"><p class="rep-g">Maybe not allowed</p>${REPORT.law.map(btn).join('')}</div>`;
@@ -3874,7 +3877,9 @@ on('play',syncP);on('pause',syncP);
 ['pause','ended','emptied','error'].forEach(ev=>el.addEventListener(ev,()=>setTimeout(pump,50)));
 on('playing',()=>{const it=st.cur;if(it){it.played=true;it.tries=0;logHeard(it)}});
 on('timeupdate',()=>{if(st.cur&&audio.currentTime>0)st.cur.at=audio.currentTime});
-on('ended',()=>{syncP();if(!st.loop&&!st.alone&&st.list.length>1)step(1)});
+// The next result plays only after a result: not after a Rate by ear card (whose sound is not in the list, so the
+// list's first sound started from nowhere), nor while Rate by ear is open.
+on('ended',()=>{syncP();if(!st.loop&&!st.alone&&st.list.length>1&&$('#cal').hidden&&st.cur&&st.list.some(x=>x.uid===st.cur.uid))step(1)});
 on('loadedmetadata',()=>{const it=st.cur;if(it&&it.dur==null&&isFinite(audio.duration)){it.dur=audio.duration;savePackItem(it);refresh(it)}});
 on('error',()=>{if(!audio.src)return;const it=st.cur;if(resume(it))return;cantPlay(it,null,null,audio);try{audio.pause()}catch(_){}st.cur=null;$('#player').classList.remove('show');if(it)refresh(it)});
 }
