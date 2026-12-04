@@ -18,6 +18,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const DOCS = path.join(ROOT, 'docs');
 const OUT = path.join(DOCS, 'sound-finder', 'known');
 const QUICK = process.argv.includes('--quick');
+// Past this time no new kit or word starts, so the index is always written before the workflow's limit.
+const T0 = Date.now(), BUDGET = (+(process.argv.find(a => a.startsWith('--minutes=')) || '').slice(10) || 80) * 60000;
+const late = () => Date.now() - T0 > BUDGET;
 const N = 64;
 const KIT_KEEP = 12;            // candidates kept per kit slot
 const KIT_HEAR = 8;             // of them, heard here
@@ -84,6 +87,7 @@ const { kitList, words } = await page.evaluate(() => ({
 
 // 1. Every kit, as a game master opens it.
 for (const k of QUICK ? kitList.slice(0, 2) : kitList) {
+  if (late()) { console.log('out of time: kits stop here'); break; }
   const t0 = Date.now();
   await page.evaluate(id => __idx.openKit(id), k.id).catch(e => console.log('kit', k.id, e.message));
   await page.waitForFunction(() => __idx.st.kit && __idx.st.kit.slots.every(s => s.state !== 'run'), null, { timeout: 60000 }).catch(() => {});
@@ -101,6 +105,7 @@ for (const k of QUICK ? kitList.slice(0, 2) : kitList) {
 
 // 2. The common words of the search (the first word of each synonym group).
 for (const w of QUICK ? words.slice(0, 2) : words) {
+  if (late()) { console.log('out of time: words stop here'); break; }
   const t0 = Date.now();
   await page.evaluate(q => __idx.search(q), w);
   let last = -1, still = 0;
