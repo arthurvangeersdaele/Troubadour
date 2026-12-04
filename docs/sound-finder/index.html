@@ -390,7 +390,10 @@ body.cart-open .kitbtn{visibility:hidden}
 /* The pack always opens over the kit. */
 #cart{z-index:9}#cartScrim{z-index:8}
 /* Listening history: a plain icon beside the tabs, a drawer of every sound heard, by day, with its search. */
-.views{display:flex;align-items:center;gap:8px}
+.views{display:flex;align-items:center;gap:8px;padding-right:max(4px,env(safe-area-inset-right));transition:padding-right .25s ease}
+/* The history icon stands at the very right of the tab row; only when the row is stuck at the top, under the pack
+   button, does it step left of it. */
+body.views-stuck .views{padding-right:130px}body.views-stuck.has-kit .views{padding-right:calc(130px + 48px)}
 .hbtn{flex:none;margin-left:auto;width:40px;height:40px;border:0;padding:0;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer;transition:color .15s}
 .hbtn:hover,.hbtn:focus-visible{color:var(--text)}.hbtn svg{width:24px;height:24px}
 #hst{z-index:9}#hstScrim{z-index:8}
