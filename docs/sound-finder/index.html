@@ -1900,6 +1900,7 @@ function pump(){while(anBusy<anCap()&&anQueue.length&&!pump.wait){const it=anQue
     // On a phone, a short breath after each sound really fetched and decoded: Safari frees its memory meanwhile.
     if(phoneNet&&fetched){pump.wait=true;setTimeout(()=>{pump.wait=false;pump()},300)}else pump();anStatus()})}anStatus()}
 function anStatus(){if(listening())$('#anaAll').hidden=true;
+  if(!anQueue.length&&!anBusy)setTimeout(hearMore,400);
   if(!anQueue.length&&!anBusy&&listening()&&st.items){const again=st.items.filter(it=>it.an&&it.an.state==='err'&&/stopped answering/.test(it.an.msg)&&!it.retried);if(again.length){again.forEach(it=>{it.retried=true;it.an=null});queueAnalyse(again);return}}const b=$('#anaAll'),n=anQueue.length+anBusy;b.textContent=n?`Listening, ${n} to go`:'Listen to sort the shown sounds';b.disabled=!!n}
 function wmLen(md){
   if(!Array.isArray(md))return null;
@@ -2269,12 +2270,19 @@ let rT=0;function scheduleRender(){clearTimeout(rT);rT=setTimeout(render,120)}
 /* Listening first: the best matches are heard first (6 at a time, the first 800 kB, 12 s at most each) and show as
    they are heard, so results arrive one by one from the top. "Show them all now" skips the wait for this search. */
 const listenCand=()=>st.items.filter(it=>visLic(it)&&!oneWord(it)&&!($('#nv').checked&&hasVoice(it))&&passQuick(it));
+// Ten more when the list's end is near (or the list is too short to scroll) and the ten before are heard.
+function hearMore(){if(!phoneNet||!listening()||!st.q||st.view!=='res')return;
+  if(innerHeight+scrollY<document.documentElement.scrollHeight-1.5*innerHeight)return;
+  const cand=sorted(listenCand()),max=st.hearMax||10;if(cand.slice(0,max).every(it=>it.an&&it.an.state!=='run')&&cand.length>max){st.hearMax=max+10;paintListen()}}
+addEventListener('scroll',()=>{if(!phoneNet||hearMore.t)return;hearMore.t=setTimeout(()=>{hearMore.t=0;hearMore()},250)},{passive:true});
 function paintListen(){
   const box=$('#lprog');
   if(!listening()||!st.q||st.showAll){box.hidden=true;return}
   const cand=sorted(listenCand());
   const rank=new Map(cand.map((it,i)=>[it,i]));
-  queueAnalyse(cand.filter(it=>!it.an));
+  // On a phone the sounds are heard ten at a time, the next ten when the list is scrolled near its end: every sound
+  // heard costs Safari memory, and nobody listens to 60 results at once.
+  queueAnalyse(cand.slice(0,phoneNet?(st.hearMax||10):cand.length).filter(it=>!it.an));
   anQueue.sort((a,b)=>(rank.has(a)?rank.get(a):1e9)-(rank.has(b)?rank.get(b):1e9));
   const done=cand.filter(heardYet).length;
   box.hidden=!cand.length||done>=cand.length;
@@ -2335,7 +2343,7 @@ function mergeInto(arr,seen,items,srcKey){
 }
 async function run(reset){
   const id=++st.run;
-  if(reset){render.cache&&render.cache.clear();st.page=1;st.items=[];st.seen.clear();st.more={};st.stat={};st.err={};st.shownOnce=false;st.order=[];st.release=false;clearTimeout(st.relT);st.relT=setTimeout(()=>{if(id===st.run){st.release=true;render()}},15000)}else st.page++;
+  if(reset){render.cache&&render.cache.clear();st.hearMax=10;st.page=1;st.items=[];st.seen.clear();st.more={};st.stat={};st.err={};st.shownOnce=false;st.order=[];st.release=false;clearTimeout(st.relT);st.relT=setTimeout(()=>{if(id===st.run){st.release=true;render()}},15000)}else st.page++;
   const active=Object.keys(SRC).filter(k=>$('#src-'+k)?.checked&&usable(k)&&(reset||st.more[k]));
   if(!active.length){toast('Tick at least one library.');return}
   active.forEach(k=>st.stat[k]='searching…');setView('res');renderStatus();
