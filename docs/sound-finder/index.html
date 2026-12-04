@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="ptr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -112,6 +112,8 @@ textarea{font:inherit;font-size:16px;padding:10px 14px;background:var(--card);co
 .btn.small{height:34px;padding:0 12px;font-size:15px}
 .btn.danger{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 45%,var(--line))}
 .btn:focus-visible,.pb:focus-visible,.ico:focus-visible,.tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* Focus rings only for keyboard use: a tap, or a panel that moves the focus on opening, shows none. */
+html.ptr :focus-visible,html.ptr .pl:focus-visible .orb{outline:none!important}html.ptr .ctx .cacts :focus-visible:not(:hover){background:none}
 .ico{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--muted);display:inline-grid;place-items:center;cursor:pointer;text-decoration:none;flex:none;padding:0}
 .ico:hover{color:var(--text);border-color:var(--muted)}
 .ico.on{color:var(--accent);border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
@@ -2342,6 +2344,8 @@ const kmEase=f=>f<.5?2*f*f:1-2*(1-f)*(1-f),kmClamp=f=>Math.max(0,Math.min(1,f));
 /* The tab pill: one white shape behind the chosen tab, sliding to the next one. */
 function segPaint(){const g=$('.seg'),p=g&&g.querySelector('.seg-pill'),b=g&&g.querySelector('[aria-selected="true"]');if(!p||!b)return;
   p.style.width=b.offsetWidth+'px';p.style.transform=`translateX(${b.offsetLeft}px)`;g.classList.add('slide')}
+{const R=document.documentElement;addEventListener('pointerdown',()=>R.classList.add('ptr'),true);
+  addEventListener('keydown',e=>{if(/^(Tab|Arrow|Home|End)/.test(e.key))R.classList.remove('ptr')},true)}
 addEventListener('resize',segPaint);document.fonts&&document.fonts.ready.then(segPaint);setTimeout(segPaint,0);
 // A tab that changes width afterwards (its font arriving late, the row tightening) takes the pill along with it.
 if(window.ResizeObserver){const ro=new ResizeObserver(()=>segPaint());document.querySelectorAll('.seg, .seg button').forEach(e=>ro.observe(e))}
