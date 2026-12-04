@@ -83,11 +83,11 @@ const flagged = [];
 const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’'`-]/g, ' ').replace(/\s+/g, ' ').trim();
 const marks = {};
 const seen = state.seen || {};
-let nUse = 0, nRep = 0, nMark = 0;
+let nUse = 0, nRep = 0, nMark = 0, fresh = 0;
 for (const r of rows) {
   if (cB >= 0 && r[cB] && r[cB] !== '0') continue;
   const p = r[cP] || '', title = r[cT] || '', sess = cS >= 0 ? r[cS] : '', k = sess + '|' + p;
-  if (seen[k]) continue; seen[k] = 1;
+  if (seen[k]) continue; seen[k] = 1; fresh++;
   const url = title.split('\n')[0].trim(), day = (r[cD] || '').slice(0, 10) || new Date().toISOString().slice(0, 10);
   const tick = k => { const d = (state.daily = state.daily || {})[day] = state.daily[day] || {}; d[k] = (d[k] || 0) + 1; };
   if (!/^https?:\/\//.test(url)) continue;
@@ -113,7 +113,7 @@ for (const r of rows) {
 // GoatCounter numbers its hits; the export's last one is where the next read starts.
 if (info.last_hit_id) state.lastHit = info.last_hit_id;
 state.seen = Object.fromEntries(Object.entries(seen).slice(-50000));
-if (rows.length || !fs.existsSync(STATE)) fs.writeFileSync(STATE, JSON.stringify(state));
+if (fresh || !fs.existsSync(STATE)) fs.writeFileSync(STATE, JSON.stringify(state));
 fs.writeFileSync(CROWD, JSON.stringify(crowd));
 
 // 3. The counts go into the index, field c, for the page.
@@ -148,7 +148,7 @@ if (flagged.length) {
 // 5. A digest for the stats page (docs/sound-finder/stats.html): totals, days, the sounds kept most, the reports,
 //    and Rate by ear from everyone (with the page's own hearing once the build has listened to them). Written only
 //    when something new came, so the hourly run commits nothing on a quiet hour.
-if (rows.length || !fs.existsSync(path.join(KNOWN, 'stats.json'))) {
+if (fresh || !fs.existsSync(path.join(KNOWN, 'stats.json'))) {
   const T = { add: 0, export: 0, dl: 0, cut: 0, rep: 0, rbe: 0 };
   for (const d of Object.values(state.daily || {})) for (const k in T) T[k] += d[k] || 0;
   const uses = c => (c.add || 0) + (c.export || 0) + (c.dl || 0) + (c.cut || 0);
