@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '261203.7';
+  const VERSION = '261204.1';
   const root = document.documentElement;
   if (!root.classList.contains('mode-app')) {
     // In a browser tab or on another device the page only shows its notice: register nothing, store nothing.
@@ -101,7 +101,7 @@
   /* ================= Settings ================= */
   const KEY = 'troubadour.settings';
   const DEFAULTS = {
-    theme: 'obsidian', mode: 'dark', fade: 4000, fadeIn: 2000, crossfade: true, introOutro: true, silence: true, awake: true, silent: true,
+    theme: 'obsidian', mode: 'dark', fade: 4000, fadeIn: 2000, crossfade: true, introOutro: true, ioAuto: true, ioWait: 5, silence: true, awake: true, silent: true,
     master: 0.8, sbVol: 0.8, sbOpen: null, pins: [], randomMax: 17, life: true, lifeEvery: 13, even: true,
     // Volume on the table cards, per row: 'hidden' (no control, narrowest cards), 'simple' (two buttons) or 'full' (a slider).
     vol: { music: 'simple', ambience: 'simple', events: 'simple' },
@@ -1693,7 +1693,12 @@
       paintMaster();
     },
     leave: () => leaveNow(),
+    auto: () => settings.ioAuto !== false,
+    wait: () => ioWait(),
+    // Its card joins the chapter open, first of the Music row, as a music taken from the panel.
+    show: (v) => { if (v.chapter && v.chapter.index !== chapterIdx) showGuest(v); },
   });
+  const ioWait = () => Math.max(2, Math.min(30, Math.round(+settings.ioWait || 5)));
 
 
   /* ================= Mixing table ================= */
@@ -2247,7 +2252,11 @@
     $('#opt-even').addEventListener('change', (e) => { settings.even = e.target.checked; save(); });
     $('#opt-silence').addEventListener('change', (e) => { settings.silence = e.target.checked; save(); });
     $('#opt-music-full').addEventListener('change', (e) => { settings.musicFull = e.target.checked; save(); paintPanelsFull(); });
-    $('#opt-intro').addEventListener('change', (e) => { settings.introOutro = e.target.checked; save(); if (ed) { paintSbx(); if (ed.ch === 'io') renderEdMain(); } });
+    $('#opt-io-auto').addEventListener('change', (e) => { settings.ioAuto = e.target.checked; save(); syncSettings(); });
+    const stepIO = (d) => { settings.ioWait = Math.max(2, Math.min(30, ioWait() + d)); save(); syncSettings(); };
+    $('#io-less').addEventListener('click', () => stepIO(ioWait() > 10 ? -2 : -1));
+    $('#io-more').addEventListener('click', () => stepIO(ioWait() >= 10 ? 2 : 1));
+    $('#opt-intro').addEventListener('change', (e) => { settings.introOutro = e.target.checked; save(); syncSettings(); if (ed) { paintSbx(); if (ed.ch === 'io') renderEdMain(); } });
     $('#opt-awake').addEventListener('change', (e) => { settings.awake = e.target.checked; save(); settings.awake ? acquireWake() : releaseWake(); });
     $('#opt-silent').addEventListener('change', (e) => { settings.silent = e.target.checked; save(); applyAudioSession(); });
     document.querySelectorAll('[id^="vol-"][data-zone]').forEach((g) => g.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
@@ -2289,6 +2298,12 @@
     $('#opt-silence').checked = !!settings.silence;
     $('#opt-music-full').checked = !!settings.musicFull;
     $('#opt-intro').checked = settings.introOutro !== false;
+    $('#opt-io-auto').checked = settings.ioAuto !== false;
+    $('#io-val').textContent = `${ioWait()} s`;
+    $('#io-less').disabled = ioWait() <= 2;
+    $('#io-more').disabled = ioWait() >= 30;
+    $('#io-auto-row').hidden = settings.introOutro === false;
+    $('#io-wait-row').hidden = settings.introOutro === false || settings.ioAuto === false;
     $('#opt-awake').checked = settings.awake;
     $('#opt-silent').checked = settings.silent;
     applyTheme();

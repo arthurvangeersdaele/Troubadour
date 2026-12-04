@@ -34,7 +34,7 @@
 
   /* ---------------- Settings ---------------- */
   // vol: volume control on the cards of each row: 'hidden' (narrowest cards), 'simple' (two buttons, 25 % steps over 2 s) or 'full' (a slider).
-  const DEFAULTS = { theme: 'obsidian', mode: 'dark', fade: 4000, fadeIn: 2000, crossfade: true, introOutro: true, silence: true, awake: true, master: 0.8, sbVol: 0.8, sbOpen: null, pins: [], randomMax: 17, life: true, lifeEvery: 13, even: true, vol: { music: 'simple', ambience: 'simple', events: 'simple' } };
+  const DEFAULTS = { theme: 'obsidian', mode: 'dark', fade: 4000, fadeIn: 2000, crossfade: true, introOutro: true, ioAuto: true, ioWait: 5, silence: true, awake: true, master: 0.8, sbVol: 0.8, sbOpen: null, pins: [], randomMax: 17, life: true, lifeEvery: 13, even: true, vol: { music: 'simple', ambience: 'simple', events: 'simple' } };
   const settings = Object.assign({}, DEFAULTS, readJSON('troubadour.settings'));
   settings.vol = Object.assign({}, DEFAULTS.vol, settings.vol || {});
   function readJSON(key) { try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) { return {}; } }
@@ -142,7 +142,12 @@
       paintMaster();
     },
     leave: () => leaveNow(),
+    auto: () => settings.ioAuto !== false,
+    wait: () => ioWait(),
+    // Its card joins the chapter open, first of the Music row, as a music taken from the panel.
+    show: (v) => { if (v.chapter && v.chapter.index !== chapterIdx) showGuest(v); },
   });
+  const ioWait = () => Math.max(2, Math.min(30, Math.round(+settings.ioWait || 5)));
 
 
   /* ---------------- Data ---------------- */
@@ -1036,7 +1041,11 @@
     $('#opt-even').addEventListener('change', (e) => { settings.even = e.target.checked; save(); });
     $('#opt-silence').addEventListener('change', (e) => { settings.silence = e.target.checked; save(); });
     $('#opt-music-full').addEventListener('change', (e) => { settings.musicFull = e.target.checked; save(); paintPanelsFull(); });
-    $('#opt-intro').addEventListener('change', (e) => { settings.introOutro = e.target.checked; save(); });
+    $('#opt-io-auto').addEventListener('change', (e) => { settings.ioAuto = e.target.checked; save(); syncSettings(); });
+    const stepIO = (d) => { settings.ioWait = Math.max(2, Math.min(30, ioWait() + d)); save(); syncSettings(); };
+    $('#io-less').addEventListener('click', () => stepIO(ioWait() > 10 ? -2 : -1));
+    $('#io-more').addEventListener('click', () => stepIO(ioWait() >= 10 ? 2 : 1));
+    $('#opt-intro').addEventListener('change', (e) => { settings.introOutro = e.target.checked; save(); syncSettings(); });
     document.querySelectorAll('[id^="vol-"][data-zone]').forEach((g) => g.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
       settings.vol[g.dataset.zone] = b.dataset.v; save(); syncSettings();
       // Rebuild the cards of the table with their new controls.
@@ -1074,6 +1083,12 @@
     $('#opt-silence').checked = !!settings.silence;
     $('#opt-music-full').checked = !!settings.musicFull;
     $('#opt-intro').checked = settings.introOutro !== false;
+    $('#opt-io-auto').checked = settings.ioAuto !== false;
+    $('#io-val').textContent = `${ioWait()} s`;
+    $('#io-less').disabled = ioWait() <= 2;
+    $('#io-more').disabled = ioWait() >= 30;
+    $('#io-auto-row').hidden = settings.introOutro === false;
+    $('#io-wait-row').hidden = settings.introOutro === false || settings.ioAuto === false;
     $('#opt-awake').checked = settings.awake;
     applyTheme();
   }

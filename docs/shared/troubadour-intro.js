@@ -7,7 +7,9 @@
  *
  *   const IO = TroubadourIntro.define(host)
  *   host: { on() setting on; voices() every voice of the table; start(v) plays a voice (as a tap on Play);
- *           fadeAll(except) fades every other sound out; leave() closes the table at once }
+ *           fadeAll(except) fades every other sound out; leave() closes the table at once;
+ *           auto() the ring plays it by itself (Autoplay, default on); wait() its seconds (default 5);
+ *           show(v) puts its card in the chapter open, first of the Music row }
  *   IO.intro()           as a story opens: offers its intro
  *   IO.outro()           a voice to offer before leaving, or null (none, setting off, or it already plays)
  *   IO.offerOutro(v)     offers it; Leave now, or its end, calls host.leave()
@@ -19,7 +21,7 @@
 
   const ROLES = ['intro', 'outro'];
   const roleOf = (s) => { const r = s && (s.role ?? (s.extra && s.extra.role)); return ROLES.includes(r) ? r : ''; };
-  const WAIT = 5; // seconds of the gold ring before the music plays by itself
+  const WAIT = 5; // seconds of the gold ring before the music plays by itself (host.wait() may change it)
 
   function define(host) {
     let box = null, tick = 0, done = 0, watch = 0, cur = null;
@@ -47,6 +49,7 @@
     }
     /** Plays the voice once: its loop is 1× until it ends (then it gets its own loop back). */
     function playOnce(kind, v) {
+      if (host.show) host.show(v);
       cur = { kind, v, loop: v.loop, started: false };
       v.loop = 0; v.plays = 0;
       if (v.el) v.el.loop = false;
@@ -74,15 +77,17 @@
       box.setAttribute('role', 'dialog');
       box.setAttribute('aria-label', kind === 'intro' ? 'Intro of the story' : 'Outro of the story');
       const R = 27, C = (2 * Math.PI * R).toFixed(1);
-      box.innerHTML = `<button type="button" class="os-go" style="--os-s:${WAIT}s;--os-c:${C}" aria-label="Play ${esc(v.sound.name)} now" title="Play it now">`
-        + `<svg viewBox="0 0 64 64" aria-hidden="true"><circle class="trk" cx="32" cy="32" r="${R}"/><circle class="ring" cx="32" cy="32" r="${R}" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg>`
+      const auto = !host.auto || host.auto() !== false;
+      const S = Math.max(2, Math.min(30, Math.round((host.wait && host.wait()) || WAIT)));
+      box.innerHTML = `<button type="button" class="os-go${auto ? '' : ' bare'}" style="--os-s:${S}s;--os-c:${C}" aria-label="Play ${esc(v.sound.name)} now" title="${auto ? 'Play it now' : 'Play it'}">`
+        + (auto ? `<svg viewBox="0 0 64 64" aria-hidden="true"><circle class="trk" cx="32" cy="32" r="${R}"/><circle class="ring" cx="32" cy="32" r="${R}" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg>` : '')
         + '<span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z"/></svg></span></button>'
         + `<div class="os-txt"><small>${kind === 'intro' ? 'Intro' : 'Outro'}</small><b>${esc(v.sound.name)}</b><span class="os-clock"></span></div>`
         + `<button type="button" class="os-skip">${kind === 'intro' ? 'Skip' : 'Leave now'}</button>`;
       doc.body.append(box);
       const clock = box.querySelector('.os-clock');
-      let left = WAIT;
-      const paint = () => { clock.textContent = kind === 'intro' ? `Plays in ${left} s` : `Plays in ${left} s, then the table closes`; };
+      let left = S;
+      const paint = () => { clock.textContent = !auto ? (kind === 'intro' ? 'Play the intro?' : 'Play the outro? The table closes when it ends') : kind === 'intro' ? `Plays in ${left} s` : `Plays in ${left} s, then the table closes`; };
       paint();
       const go = () => { if (!box) return; close(); playOnce(kind, v); };
       box.querySelector('.os-go').addEventListener('click', go);
@@ -91,10 +96,12 @@
         left -= 1;
         // A music started meanwhile: the intro gives way.
         if (kind === 'intro' && host.voices().some((o) => isMusic(o) && o !== v && sounding(o))) { close(); return; }
-        if (left > 0) paint();
+        if (left > 0 && auto) paint();
       }, 1000);
-      done = setTimeout(go, WAIT * 1000);
-      global.requestAnimationFrame(() => box && box.classList.add('counting'));
+      if (auto) {
+        done = setTimeout(go, S * 1000);
+        global.requestAnimationFrame(() => box && box.classList.add('counting'));
+      }
     }
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 

@@ -185,8 +185,8 @@ fun TableScreen(m: AppModel) {
 private fun OneShotCard(s: TableSession, o: TableSession.OneShotOffer) {
     var now by remember(o) { mutableStateOf(android.os.SystemClock.uptimeMillis()) }
     LaunchedEffect(o) { while (true) { now = android.os.SystemClock.uptimeMillis(); delay(40) } }
-    val left = ((o.until - now).coerceAtLeast(0L))
-    val frac = 1f - left / TableSession.ONE_SHOT_WAIT_MS.toFloat()
+    val left = if (o.auto) (o.until - now).coerceAtLeast(0L) else o.waitMs
+    val frac = if (o.auto) 1f - left / o.waitMs.toFloat() else 0f
     val shape = RoundedCornerShape(16.dp)
     Column(
         Modifier
@@ -203,7 +203,7 @@ private fun OneShotCard(s: TableSession, o: TableSession.OneShotOffer) {
                 contentAlignment = Alignment.Center,
             ) {
                 val gold = C.music
-                androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                if (o.auto) androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
                     val w = 5.dp.toPx()
                     val inset = w / 2 + 2.dp.toPx()
                     val sz = androidx.compose.ui.geometry.Size(size.width - 2 * inset, size.height - 2 * inset)
@@ -211,7 +211,7 @@ private fun OneShotCard(s: TableSession, o: TableSession.OneShotOffer) {
                     drawArc(gold.copy(alpha = 0.22f), 0f, 360f, false, tl, sz, style = androidx.compose.ui.graphics.drawscope.Stroke(w))
                     drawArc(gold, -90f, 360f * frac.coerceIn(0f, 1f), false, tl, sz, style = androidx.compose.ui.graphics.drawscope.Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round))
                 }
-                Box(Modifier.size(46.dp).clip(CircleShape).background(C.music), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(if (o.auto) 46.dp else 56.dp).clip(CircleShape).background(C.music), contentAlignment = Alignment.Center) {
                     Icon(BIcons.play, null, tint = C.onZ, modifier = Modifier.size(20.dp))
                 }
             }
@@ -219,7 +219,11 @@ private fun OneShotCard(s: TableSession, o: TableSession.OneShotOffer) {
                 T(if (o.kind == "intro") "INTRO" else "OUTRO", color = C.music, size = 12.sp, weight = FontWeight.SemiBold, maxLines = 1)
                 Title(o.card.sound.name, 21)
                 val secs = ((left + 999) / 1000).toInt()
-                T(if (o.kind == "intro") "Plays in $secs s" else "Plays in $secs s, then the table closes", color = C.muted, size = 13.sp, maxLines = 2)
+                T(
+                    if (!o.auto) (if (o.kind == "intro") "Play the intro?" else "Play the outro? The table closes when it ends")
+                    else if (o.kind == "intro") "Plays in $secs s" else "Plays in $secs s, then the table closes",
+                    color = C.muted, size = 13.sp, maxLines = 2,
+                )
             }
         }
         Btn(if (o.kind == "intro") "Skip" else "Leave now", Modifier.fillMaxWidth(), height = 44.dp) { s.skipOffer() }

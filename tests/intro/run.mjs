@@ -43,10 +43,12 @@ try {
   const names = await page.evaluate(async () => {
     const D = window.TroubadourDB, s = (await D.listStories())[0];
     const m = s.chapters[0].music;
-    window.TroubadourIntro.setRole(s.chapters, m[0], 'intro');
+    // The intro comes from another chapter: its card joins the chapter open as it plays.
+    const far = s.chapters.slice(1).find((c) => (c.music || []).length).music[0];
+    window.TroubadourIntro.setRole(s.chapters, far, 'intro');
     window.TroubadourIntro.setRole(s.chapters, m[1], 'outro');
     await D.putStory(s);
-    return { intro: m[0].name, outro: m[1].name };
+    return { intro: far.name, outro: m[1].name };
   });
   await page.locator('button:has-text("Play"):visible').first().click();
   for (let t = 0; t < 120; t++) { await page.waitForTimeout(1000); if (await page.locator('.t-oneshot').count()) break; }
@@ -59,6 +61,8 @@ try {
   c = await card();
   const st1 = await state(names.intro);
   ok(!c && /1×/.test(st1), `iPhone: it plays by itself, once (${st1})`);
+  const first = await page.evaluate(() => { const r = document.querySelector('.zrow .c b.nm'); return r ? r.title : ''; });
+  ok(first === names.intro, `iPhone: the intro of another chapter is now first of the Music row (${first})`);
   // An ambiance meanwhile, to see it fade out with the outro.
   await page.locator('.zrow:nth-child(2) .c .pb.play').first().click();
   await page.waitForTimeout(1500);

@@ -375,7 +375,10 @@ class TableSession(
     // ------------------------------------------------------------------ intro and outro
 
     /** The intro or outro card offered: the gold ring closes at [until] (uptime ms) and the music plays. */
-    class OneShotOffer(val card: Card, val kind: String, val until: Long)
+    class OneShotOffer(val card: Card, val kind: String, val auto: Boolean, val waitMs: Long) {
+        val until: Long = if (auto) SystemClock.uptimeMillis() + waitMs else Long.MAX_VALUE
+    }
+    private fun newOffer(c: Card, kind: String) = OneShotOffer(c, kind, settings.ioAuto, settings.ioWait * 1000L)
     var offer by mutableStateOf<OneShotOffer?>(null)
         private set
     private var oneShot: Card? = null
@@ -391,7 +394,7 @@ class TableSession(
 
     fun offerIntro() {
         if (!settings.introOutro) return
-        roleCard("intro")?.let { offer = OneShotOffer(it, "intro", SystemClock.uptimeMillis() + ONE_SHOT_WAIT_MS) }
+        roleCard("intro")?.let { offer = newOffer(it, "intro") }
     }
 
     /** The outro to offer before leaving, or null (none, the setting off, or it already plays). */
@@ -401,7 +404,7 @@ class TableSession(
         return if (stateOf(c) == NativeEngine.PLAYING || c.failed) null else c
     }
 
-    fun offerOutro(c: Card) { offer = OneShotOffer(c, "outro", SystemClock.uptimeMillis() + ONE_SHOT_WAIT_MS) }
+    fun offerOutro(c: Card) { offer = newOffer(c, "outro") }
 
     /** Play now (or the ring closed). */
     fun takeOffer() {
@@ -425,6 +428,8 @@ class TableSession(
 
     /** Plays the card once (1×) whatever its loop, which it gets back at its end. The outro fades every other sound out. */
     private fun playOnce(card: Card, kind: String) {
+        // Its card joins the chapter open, first of the Music row, as a music taken from the panel.
+        if (card.chapterIndex != chapterIndex) addGuest(card)
         oneShot = card
         oneShotKind = kind
         oneShotStarted = false

@@ -84,6 +84,9 @@ class AppSettings(context: Context) {
     var silenceChapters by mutableStateOf(prefs.getBoolean("silence", true))
     /** Intro and outro: a story's intro is offered as it opens, its outro before leaving (each plays once). */
     var introOutro by mutableStateOf(prefs.getBoolean("introOutro", true))
+    /** Intro and outro: Autoplay (the ring of the card plays it) and its seconds, as Map's music card. */
+    var ioAuto by mutableStateOf(prefs.getBoolean("ioAuto", true))
+    var ioWait by mutableIntStateOf(prefs.getInt("ioWait", 5).coerceIn(2, 30))
         private set
     var master by mutableFloatStateOf(prefs.getFloat("master", 0.8f))
         private set
@@ -139,6 +142,8 @@ class AppSettings(context: Context) {
     fun changeEvenLoudness(v: Boolean) { evenLoudness = v; prefs.edit().putBoolean("even", v).apply() }
     fun changeSilenceChapters(v: Boolean) { silenceChapters = v; prefs.edit().putBoolean("silence", v).apply() }
     fun changeIntroOutro(v: Boolean) { introOutro = v; prefs.edit().putBoolean("introOutro", v).apply() }
+    fun changeIoAuto(v: Boolean) { ioAuto = v; prefs.edit().putBoolean("ioAuto", v).apply() }
+    fun changeIoWait(v: Int) { ioWait = v.coerceIn(2, 30); prefs.edit().putInt("ioWait", ioWait).apply() }
     fun changeKeepAwake(v: Boolean) { keepAwake = v; prefs.edit().putBoolean("awake", v).apply() }
     fun changeMaster(v: Float) { master = v; prefs.edit().putFloat("master", v).apply() }
     fun changeSoundboxVolume(v: Float) { soundboxVolume = v; prefs.edit().putFloat("sbVol", v).apply() }
