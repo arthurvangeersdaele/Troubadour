@@ -23,7 +23,7 @@ const server = http.createServer((q, r) => {
 }).listen(0);
 
 // Every process of the browser: total resident memory, and the biggest one (the page's).
-const PAT = BROWSER === 'webkit' ? 'WebKit|pw_run|MiniBrowser' : 'chrom';
+const PAT = BROWSER === 'webkit' ? 'WPE|WebKit|MiniBrowser' : 'chrom';
 // Memory in use on the machine (MemTotal - MemAvailable), whatever the browser's processes are called.
 const used = () => { const m = Object.fromEntries(fs.readFileSync('/proc/meminfo', 'utf8').split('\n').filter(Boolean).map(l => { const [k, v] = l.split(':'); return [k, parseInt(v)]; })); return Math.round((m.MemTotal - m.MemAvailable) / 1024); };
 const USED0 = used();
