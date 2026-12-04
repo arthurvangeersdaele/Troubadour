@@ -391,8 +391,8 @@ body.cart-open .kitbtn{visibility:hidden}
 #cart{z-index:9}#cartScrim{z-index:8}
 /* Listening history: a plain icon beside the tabs, a drawer of every sound heard, by day, with its search. */
 .views{display:flex;align-items:center;gap:8px}
-.hbtn{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--muted);display:grid;place-items:center;cursor:pointer;transition:color .15s,border-color .15s}
-.hbtn:hover{color:var(--text);border-color:color-mix(in srgb,var(--text) 30%,var(--line))}.hbtn svg{width:20px;height:20px}
+.hbtn{flex:none;margin-left:auto;width:40px;height:40px;border:0;padding:0;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer;transition:color .15s}
+.hbtn:hover,.hbtn:focus-visible{color:var(--text)}.hbtn svg{width:24px;height:24px}
 #hst{z-index:9}#hstScrim{z-index:8}
 /* Narrow screens with a kit open: the tabs tighten so the history icon and the kit's orb both fit beside them. */
 #hst .dhead{grid-template-columns:minmax(0,1fr) auto}
