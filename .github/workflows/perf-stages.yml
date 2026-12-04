@@ -1,0 +1,28 @@
+name: Sound finder memory by stage
+
+# The web process's memory in WebKit (Safari's engine) and Chromium: the page alone, after a search, while sounds are
+# heard, with the visual effects off, with the list hidden. Run by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      q:
+        description: "Search"
+        default: "forest"
+
+jobs:
+  stages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [webkit, chromium]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: |
+          npm install --no-save --no-package-lock playwright@1
+          npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node tools/perf/stages.mjs --browser=${{ matrix.browser }} --q="${{ inputs.q }}"
