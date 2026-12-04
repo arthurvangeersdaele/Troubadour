@@ -1351,13 +1351,15 @@ function classify(it){
 }
 /* The library's own words come first: listening never replaces them. When they disagree, the sound shows both kinds,
    in a chip that blends their colours. Results from the first listener (before version 2) are dropped. */
-const AN_V=10;
+const AN_V=11;
+// A file holding several sounds (quality(): q.pack), each one could be cut out as an event.
+const packOf=it=>it&&it.an&&it.an.state==='ok'&&it.an.q&&it.an.q.pack||null;
 const heard=it=>it.an&&it.an.state==='ok'&&it.an.v===AN_V?it.an.type:'';
 const typeOf=it=>it.type||heard(it)||'';
 const BL_T={music:'mus',ambience:'amb',events:'sfx'},blendOf=it=>heard(it)&&heard(it)!=='voi'&&it.an.blend||null;
 /* A sound's kinds (2 Dec.): its library's word, what listening heard, and every kind of 30 % or more of its blend:
    an event that loops into an ambiance shows under both. */
-const kinds=it=>{const b=blendOf(it);return [...new Set([it.type,heard(it),...(b?Object.entries(b).filter(([,v])=>v>=.3).map(([k])=>BL_T[k]):[])].filter(Boolean))]};
+const kinds=it=>{const b=blendOf(it);return [...new Set([it.type,heard(it),packOf(it)?'sfx':null,...(b?Object.entries(b).filter(([,v])=>v>=.3).map(([k])=>BL_T[k]):[])].filter(Boolean))]};
 
 /* ---------- Enhancing sounds ----------
    One spectral pass (1024 point frames, half overlap, sine windows) used both while listening (in an AudioWorklet)
@@ -1802,12 +1804,26 @@ function quality(ab,x16,F,dur,r){
   const A={len:kp(dur,180,30),steady:kp(sd3,2,6),stick:kp(trMin,1,6),words:h==='voi'?0:100,music:h==='mus'?(r.sure?0:40):100,seam:kp(seam,1.5,6),act:kp(F.actF,.97,.6),gentle:kp(F.lvl,-30,-12)};
   const E={fires:kp(lead,.05,.4),one:ons<=3?100:kp(ons,3,6),len:dur==null?null:dur<.3?kp(dur,.3,.05):kp(dur,8,30),clean:kp(clean,30,12),ending:endLvl==null?null:kp(-endLvl,40,12),punch:kp(plr,10,5),tail:kp(tail,.5,3)};
   const cap=v=>v==null?null:gateFail?Math.min(40,v):v;
+  // Several sounds in one file (a series of door knocks, a pack of sword hits), each between silences of 0.3 s at
+  // least: the trim tool cuts one out, so the events fit takes the best of them, as if it were already cut.
+  let pack=null;{const segs=[];let s=-1,low=0;
+    for(let f=0;f<e10.length;f++){if(e10[f]>onTh){if(s<0)s=f;low=0}else if(s>=0&&++low>=30){const e=f-low;if(e-s>=8)segs.push([s,e]);s=-1;low=0}}
+    if(s>=0){const e=e10.length-1-low;if(e-s>=8)segs.push([s,e])}
+    const lens=segs.map(([a,b])=>(b-a)*.01).sort((x,y)=>x-y),act=lens.reduce((a,b)=>a+b,0)/(e10.length*.01||1);
+    if(segs.length>=2&&segs.length<=60&&act<.7&&lens[lens.length>>1]<=6){
+      const fits=segs.map(([a,b],i)=>{const peak=Math.max(...e10.slice(a,b+1)),gapA=i?segs[i-1][1]:Math.max(0,a-30),before=pct(e10.slice(gapA,a),.5),
+          after=pct(e10.slice(b+1,i<segs.length-1?segs[i+1][0]:e10.length),.5),len=(b-a)*.01;
+        let on=0,up=false;for(let f=a;f<=b;f++){const v=e10[f];if(v>onTh&&!up)on++;if(v>onTh)up=true;else if(v<onTh-10)up=false}
+        return wavg([[100,3],[on<=3?100:kp(on,3,6),3],[len<.3?kp(len,.3,.05):kp(len,8,30),2],[kp(peak-before,30,12),2],[isFinite(after)?kp(peak-after,40,12):null,1],[E.punch,1]])});
+      const best=fits.indexOf(Math.max(...fits));
+      pack={n:segs.length,best,fit:Math.round(fits[best]),segs:segs.slice(0,24).map(([a,b])=>[+(a*.01).toFixed(2),+(b*.01).toFixed(2)])}}}
   const fit={
     music:cap(wavg([[M.len,3],[M.lyrics,3],[M.steady,2],[M.plr,1],[M.seam,1]])),
     ambience:cap(ambFit(A)),
     events:cap(wavg([[E.fires,3],[E.one,3],[E.len,2],[E.clean,2],[E.ending,1],[E.punch,1],[E.tail,.5]]))
   };
-  return {health,healthAmb,gateFail,fit,H,M,A,E,facts:{cutoff:cutoff&&Math.round(cutoff),peakDb:+peakDb.toFixed(1),lra:lra&&+lra.toFixed(1),sd3:sd3&&+sd3.toFixed(1),trMin:+trMin.toFixed(1),lead,onsets:ons,fake,sr,ch:ab.numberOfChannels,part:!whole}};
+  if(pack){fit.eventsWhole=fit.events;fit.events=Math.max(fit.events||0,cap(pack.fit))}
+  return {health,healthAmb,gateFail,fit,pack,H,M,A,E,facts:{cutoff:cutoff&&Math.round(cutoff),peakDb:+peakDb.toFixed(1),lra:lra&&+lra.toFixed(1),sd3:sd3&&+sd3.toFixed(1),trMin:+trMin.toFixed(1),lead,onsets:ons,fake,sr,ch:ab.numberOfChannels,part:!whole}};
 }
 /* Ambiance weights tuned on the troubadour's first 64 marks (29 Nov 2026): agreement 0.29 with the doc's first
    weights, 0.39 with these. Never silent (act) and not loud (gentle) follow the ear best; what sticks out and music
@@ -2214,6 +2230,7 @@ function card(it,ctx){
   if(ok2){const F=a.F;tb+=`<span class="badge" title="held notes ${F.tonRun.toFixed(2)} s, pitched ${(F.tonAct*100).toFixed(0)} %, harmonics ${(F.harm*100).toFixed(0)} %, 4 Hz modulation ${F.mod4.toFixed(2)}, quiet frames ${F.low.toFixed(2)}, pulse ${F.pulse.toFixed(2)}">listened</span>`}
   else if(a&&a.state==='run')tb+='<span class="badge">listening…</span>';
   else if(a&&a.state==='err')tb+=`<span class="badge" title="${esc(a.msg)}">not heard</span>`;
+  {const pk=packOf(it);if(pk)tb+=`<span class="badge cut" title="${pk.n>=24?'At least ':''}${pk.n} sounds one after the other in the part heard. The scissors open on the best one (${pk.fit}/100 as an event).">${pk.n} sounds inside</span>`}
   const lic=normLic(it.lic),rok=recOk(lic);
   const licB=`<span class="badge ${rok?'ok':'tbl'}" title="${rok?'The Recueil takes this licence. Check it on the original page.':'Fine at your table, but the Recueil does not take it: '+esc(whyNot(lic))}">${rok?ICON.check:''}${esc(lic)}${rok?'':', table only'}</span>`;
   let ctl='';
@@ -3074,7 +3091,10 @@ async function loadCut(blob){
   $('#cStat').textContent='Reading the sound…';
   cut.parent=await sha16(blob);cut.buf=await actx().decodeAudioData(await blob.arrayBuffer());
   cut.a=0;cut.b=Math.min(cut.buf.duration,cut.it&&cut.it.row==='events'?10:cut.buf.duration);cut.peaks=null;
-  $('#cStat').textContent=`${fmt1(cut.buf.duration)} in all. Drag on the wave to choose the part.`;$('#cKeep').disabled=false;paintCut();drawWaveform();
+  // Several sounds in the file: the best one is chosen, with a breath around it; the others are marked on the wave.
+  const pk=packOf(cut.it);cut.segs=pk?pk.segs:null;
+  if(pk&&pk.segs[pk.best]){const [a,b]=pk.segs[pk.best];cut.a=Math.max(0,a-.05);cut.b=Math.min(cut.buf.duration,b+.25);$('#cFi').value='0';$('#cFo').value='0.1'}
+  $('#cStat').textContent=pk?`${fmt1(cut.buf.duration)} in all, ${pk.n} sounds inside: the best one is chosen. Drag on the wave to choose another.`:`${fmt1(cut.buf.duration)} in all. Drag on the wave to choose the part.`;$('#cKeep').disabled=false;paintCut();drawWaveform();
 }
 $('#cAttach input').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{await loadCut(f);$('#cAttach').hidden=true;cut.attached=f}catch(x){$('#cStat').textContent=x.message}});
 function drawWaveform(){
@@ -3085,6 +3105,9 @@ function drawWaveform(){
     for(let x=0;x<w;x++){let m=0;const s=x*step;for(let i=0;i<step;i+=4){const v=Math.abs(d[s+i]||0);if(v>m)m=v}p[x]=m}cut.peaks=p}
   c.fillStyle=getComputedStyle(document.body).getPropertyValue('color');c.globalAlpha=.55;
   for(let x=0;x<w;x++){const v=cut.peaks[x]*h*.46;c.fillRect(x,h/2-v,1,Math.max(1,v*2))}
+  if(cut.segs){const d=cut.buf.duration;c.globalAlpha=.18;c.fillStyle=getComputedStyle(document.body).getPropertyValue('--gold')||'#f5b400';
+    for(const [a,b] of cut.segs)c.fillRect(a/d*w,0,Math.max(2,(b-a)/d*w),h)}
+  c.globalAlpha=1;
 }
 function paintCut(){
   const d=cut.buf?cut.buf.duration:1,w=$('#wave').clientWidth||1;
