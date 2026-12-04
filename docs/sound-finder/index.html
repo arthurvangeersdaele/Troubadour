@@ -525,7 +525,16 @@ body.views-stuck .views{padding-right:130px}body.views-stuck.has-kit .views{padd
 .ctx .licx a{color:var(--accent)}
 .ctx .cacts{display:grid;gap:2px;margin:0 -8px}
 .ctx .rep-h{margin:4px 8px 6px;color:var(--muted);font-size:14px}
-.ctx .rep-g{margin:8px 8px 0;color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.ctx .rep-g{margin:10px 8px 2px;color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.ctx{max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain}
+.ctx .cacts.rep button{min-height:40px}
+.ctx .rep-kinds{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 8px 6px}
+.ctx .rep-kinds>span{color:var(--muted);font-size:14px}
+.ctx .cacts .rep-k{width:auto;min-height:34px;padding:0 14px;border-radius:999px;border:1px solid color-mix(in srgb,var(--kz) 60%,var(--line));background:color-mix(in srgb,var(--kz) 16%,transparent);color:var(--text);font-weight:600;flex:none}
+.ctx .cacts .rep-k:hover{background:color-mix(in srgb,var(--kz) 30%,transparent)}
+.ctx .rep-law{margin-top:8px;padding:2px 0 4px;border-radius:12px;background:color-mix(in srgb,var(--danger) 9%,transparent);border:1px solid color-mix(in srgb,var(--danger) 30%,transparent)}
+.ctx .rep-law .rep-g{color:color-mix(in srgb,var(--danger) 80%,var(--text))}
+.ctx .cacts .rep-law button{color:color-mix(in srgb,var(--danger) 70%,var(--text))}
 .ctx .cacts button,.ctx .cacts a{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 8px;border:0;border-radius:10px;background:transparent;color:var(--text);font:500 15px var(--font-ui);text-decoration:none;cursor:pointer;text-align:left;justify-content:flex-start;width:100%}
 .ctx .cacts button:hover,.ctx .cacts a:hover,.ctx .cacts :focus-visible{background:var(--card)}
 .ctx .cacts .danger{color:var(--danger)}
@@ -1367,9 +1376,10 @@ function classify(it){
    in a chip that blends their colours. Results from the first listener (before version 2) are dropped. */
 const AN_V=12;
 // What a sound can be reported for, from its menu (the type it really is, or what spoils it).
-const REPORT=[['','Sorted in the wrong place'],['music','It is music'],['ambience','It is an ambiance'],['events','It is an event'],['offtopic','It does not belong in this search'],['title','It is not what its title says'],
-  ['','Poor'],['quality','Poor quality (noise, hiss, crackle)'],['voice','Someone speaks or sings'],['unusable','Unusable (cut, silent, broken)'],
-  ['','Maybe not allowed'],['licence','The licence looks wrong: it may not be free'],['illegal','Offensive or illegal content']];
+const REPORT={kinds:[['music','Music','music'],['ambience','Ambiance','amb'],['events','Event','evt']],
+  sort:[['offtopic','It has nothing to do with this search'],['title','The title does not match the sound']],
+  poor:[['quality','Poor quality (noise, hiss, crackle)'],['jumps','The volume jumps']],
+  law:[['licence','The licence looks wrong: it may not be free'],['illegal','Offensive or illegal content']]};
 // A file holding several sounds (quality(): q.pack), each one could be cut out as an event.
 const packOf=it=>it&&it.an&&it.an.state==='ok'&&it.an.q&&it.an.q.pack||null;
 const heard=it=>it.an&&it.an.state==='ok'&&it.an.v===AN_V?it.an.type:'';
@@ -1377,7 +1387,7 @@ const heard=it=>it.an&&it.an.state==='ok'&&it.an.v===AN_V?it.an.type:'';
    kept, and what it was reported for. Three reports or more, two thirds of them for one type, give it that type. */
 function crowdOf(c){const k=c.add||0,e=c.export||0,d=c.dl||0,t=c.cut||0,r=c.rep||{},uses=k+e+d+t;
   const types=[['music','mus'],['ambience','amb'],['events','sfx']].map(([n,ty])=>[ty,r[n]||0]),tv=types.reduce((a,[,v])=>a+v,0),top=types.sort((a,b)=>b[1]-a[1])[0];
-  const bad=(r.quality||0)+(r.unusable||0)+(r.voice||0)+(r.title||0),law=(r.licence||0)+(r.illegal||0);
+  const bad=(r.quality||0)+(r.jumps||0)+(r.unusable||0)+(r.voice||0)+(r.title||0),law=(r.licence||0)+(r.illegal||0);
   // Reported as not free or illegal by three people or more, more often than kept: it leaves the results and kits.
   return {uses,bad,law,ban:law>=3&&law>uses/2,off:c.off||{},t:tv>=3&&top[1]>=tv*2/3?top[0]:null}}
 const crowdType=it=>it.ux&&it.ux.t||null;
@@ -3327,7 +3337,16 @@ $('#ctx').addEventListener('click',async e=>{
   if(e.target.closest('a')){setTimeout(closeCtx,50);return}
   const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c,it=ctxSt.it;
   // Report: the menu turns into the reasons; one tap sends it (anonymous) and closes.
-  if(c==='report'){const box=b.closest('.cacts');if(box)box.innerHTML=`<p class="rep-h">What is wrong with this sound? One tap sends it, anonymously.</p>`+REPORT.map(([k,t])=>k?`<button type="button" data-c="rep-${k}">${t}</button>`:`<p class="rep-g">${t}</p>`).join('');return}
+  if(c==='report'){const m=$('#ctx'),box=b.closest('.cacts');if(!box)return;const btn=([k,t])=>`<button type="button" data-c="rep-${k}">${t}</button>`;
+    m.querySelectorAll('.licx').forEach(x=>x.hidden=true);
+    box.classList.add('rep');box.innerHTML=`<p class="rep-h">What is wrong with this sound? One tap sends it, anonymously.</p>
+      <p class="rep-g">This sound is sorted wrong</p>
+      <div class="rep-kinds"><span>It is</span>${REPORT.kinds.map(([k,t,z])=>`<button type="button" class="rep-k" data-c="rep-${k}" style="--kz:var(--${z})">${t}</button>`).join('')}</div>
+      ${REPORT.sort.map(btn).join('')}
+      <p class="rep-g">Quality</p>${REPORT.poor.map(btn).join('')}
+      <div class="rep-law"><p class="rep-g">Maybe not allowed</p>${REPORT.law.map(btn).join('')}</div>`;
+    // The menu grows: it is placed again so it stays inside the window.
+    const r=m.getBoundingClientRect();m.style.top=Math.max(12,Math.min(r.top,innerHeight-r.height-12))+'px';return}
   if(c.startsWith('rep-')&&it){closeCtx();const k=c.slice(4);
     // The search it came up in goes with it: "does not belong in this search" is about that search.
     gcSend(`rep-${k}-${gcHash(it.url)}`,[it.url,st.q&&st.q.raw||'',String(it.title||'').slice(0,80)].join('\n'));
