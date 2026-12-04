@@ -1117,8 +1117,8 @@ const GC=GC_CODE?`https://${GC_CODE}.goatcounter.com/count`:'';
 const gcHash=u=>{let h=2166136261;for(let i=0;i<u.length;i++){h^=u.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
 function gcSend(path,title){if(!GC||/[?&]indexer\b/.test(location.search)||/^(localhost|127\.|\[::1\])/.test(location.hostname))return;
   try{const q=new URLSearchParams({p:path.slice(0,250),t:String(title||'').slice(0,600),e:'true',rnd:Math.random().toString(36).slice(2,9)}),u=GC+'?'+q;
-    // As GoatCounter's own script: a beacon, which the browser sends even if the page closes or the image is dropped.
-    if(!(navigator.sendBeacon&&navigator.sendBeacon(u))){const img=new Image();gcSend.keep=img;img.src=u}}catch(_){}}
+    // A plain GET (the /count pixel), kept alive: it goes out even if the page closes right after.
+    fetch(u,{mode:'no-cors',keepalive:true,credentials:'omit',referrerPolicy:'no-referrer'}).catch(()=>{const img=new Image();gcSend.keep=img;img.src=u})}catch(_){}}
 const tellUse=(k,it)=>{const u=it&&(it.url||it.parentUrl);if(u)gcSend(`snd-${k}-${gcHash(u)}`,u)};
 addEventListener('DOMContentLoaded',()=>{const n=document.getElementById('gcNote');if(n&&GC)n.hidden=false});
 function crumb(k,d){DIAG.n[k]=(DIAG.n[k]||0)+1;DIAG.ev.push([Math.round((Date.now()-DIAG.t0)/1000),k,d||'']);if(DIAG.ev.length>40)DIAG.ev.shift()}
