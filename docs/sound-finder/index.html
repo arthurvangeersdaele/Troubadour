@@ -2347,6 +2347,9 @@ const kmEase=f=>f<.5?2*f*f:1-2*(1-f)*(1-f),kmClamp=f=>Math.max(0,Math.min(1,f));
 function segPaint(){const g=$('.seg'),p=g&&g.querySelector('.seg-pill'),b=g&&g.querySelector('[aria-selected="true"]');if(!p||!b)return;
   p.style.width=b.offsetWidth+'px';p.style.transform=`translateX(${b.offsetLeft}px)`;g.classList.add('slide')}
 addEventListener('resize',segPaint);document.fonts&&document.fonts.ready.then(segPaint);setTimeout(segPaint,0);
+// A tab that changes width afterwards (its font arriving late, the row tightening) takes the pill along with it.
+if(window.ResizeObserver){const ro=new ResizeObserver(()=>segPaint());document.querySelectorAll('.seg, .seg button').forEach(e=>ro.observe(e))}
+document.fonts&&document.fonts.addEventListener&&document.fonts.addEventListener('loadingdone',segPaint);
 /* While a text field has the keyboard, the bottom player hides (on phones the keyboard pushes fixed bars about). */
 const typingEl=e=>e&&e.matches&&e.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=button]),textarea,select,[contenteditable=true]');
 document.addEventListener('focusin',e=>{if(typingEl(e.target))document.body.classList.add('typing')});
