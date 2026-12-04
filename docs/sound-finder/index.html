@@ -1963,7 +1963,13 @@ const QF={k:new Set(),l:new Set()},LENS={s:[0,10],m:[10,60],l:[60,null]};
 const listening=()=>$('#auto').checked;
 const heardYet=it=>!!(it.an&&it.an.state!=='run');
 const waitHeard=()=>listening()&&!st.showAll;
-const oneWord=it=>!!(it.an&&it.an.word);
+/* A pronunciation file of Wikimedia Commons is a word or two said alone, by naming convention: Lingua Libre's
+   "LL-Q188 (deu)-User-Word" and the older "De-word", "En-au-word", "Nl-word". Short ones (6 s or less) count as single
+   words even when the ear cannot tell them from a short noise (4 Dec.: 7 of 7 such files among Arthur's unusable
+   sounds, none among the usable). */
+const PRON=/^(LL-Q\d+\b|[A-Z][a-z](-[a-z]{2,4})?-\S)/;
+const pronFile=it=>{const d=it.dur||(it.an&&it.an.dur);return /upload\.wikimedia\.org|commons\.wikimedia/.test(it.url||'')&&d!=null&&d<=6&&PRON.test(String(it.title||'').trim())};
+const oneWord=it=>!!(it.an&&it.an.word)||pronFile(it);
 function visible(it){
   if(oneWord(it))return false;
   if(waitHeard()&&!heardYet(it))return false;
