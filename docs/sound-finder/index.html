@@ -253,6 +253,19 @@ dialog h2{margin:0;font-size:26px;line-height:1.1}
 .cut-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:12px}
 .cut-grid input{width:100%;height:40px}
 .cut-status{color:var(--muted);font-size:14px;min-height:20px;margin-top:10px}
+/* Shape the sound: four sliders (0 in the middle) and two cleanings, heard at once in Play the part. */
+.shape{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.shape-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.shape-h span{color:var(--muted);font:600 13px var(--font-ui);letter-spacing:2px;text-transform:uppercase}
+.shape-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px 16px;margin-top:8px}
+.shape .sl{display:grid;grid-template-columns:64px 1fr 92px;align-items:center;gap:10px;min-height:34px}
+.shape .sl span{font-weight:600}
+.shape .sl input{width:100%;accent-color:var(--accent)}
+.shape .sl output{color:var(--muted);font-size:13px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.shape .sl output.on{color:var(--accent)}
+.shape-checks{display:flex;gap:6px 18px;flex-wrap:wrap;margin-top:8px}
+.shape-note{color:var(--muted);font-size:13px;margin:6px 0 0;min-height:0}
+.shape.off .shape-grid,.shape.off .shape-checks{opacity:.45;pointer-events:none}
 .dlg-btns{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:14px}
 /* Other libraries: sites that only let a person download by hand. Open, download, then add the file. */
 .views::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:var(--bar);z-index:6}
@@ -882,13 +895,6 @@ body.page-libs .cartpop.warn{display:grid}
     <label><input type="checkbox" id="tr" checked> translate French words</label>
     <label><input type="checkbox" id="syn" checked> also search synonyms</label>
   </div>
-  <div class="label">Enhance sounds</div>
-  <div class="filters enh">
-    <label title="Cleans every sound you hear here, and every file you download, the same way. Downloaded files then come as MP3."><input type="checkbox" id="en"> enhance, while listening and on download</label>
-    <label title="Takes out what no ear hears above 20 kHz (small speakers turn it into crackle), and brings down very high peaks that stick out above the rest."><input type="checkbox" id="enHf"> cut too-high sounds</label>
-    <label title="Lowers the quiet hiss under a recording. Loud steady sounds, like rain, wind or a crowd, are kept."><input type="checkbox" id="enNr"> lower background hiss</label>
-  </div>
-  <p class="enote">Sounds whose licence forbids changes (ND), and files longer than 15 minutes, download as they are.</p>
   <details>
     <summary>API keys (optional, free)</summary>
     <div class="keys" id="keys"></div>
@@ -1003,6 +1009,20 @@ body.page-libs .cartpop.warn{display:grid}
     <label class="field">End<input class="t" id="cB" inputmode="decimal"></label>
     <label class="field">Fade in (s)<input class="t" id="cFi" inputmode="decimal" value="0.5"></label>
     <label class="field">Fade out (s)<input class="t" id="cFo" inputmode="decimal" value="1"></label>
+  </div>
+  <div class="shape" id="cShape">
+    <div class="shape-h"><span>Shape the sound</span><button class="btn small" id="cfxReset" type="button">Reset</button></div>
+    <div class="shape-grid">
+      <label class="sl"><span>Bass</span><input type="range" id="cfxBass" min="-12" max="12" step="1" value="0"><output id="cfxBassV"></output></label>
+      <label class="sl"><span>Treble</span><input type="range" id="cfxTreble" min="-12" max="12" step="1" value="0"><output id="cfxTrebleV"></output></label>
+      <label class="sl"><span>Pitch</span><input type="range" id="cfxPitch" min="-12" max="12" step="1" value="0"><output id="cfxPitchV"></output></label>
+      <label class="sl"><span>Volume</span><input type="range" id="cfxVol" min="-12" max="12" step="1" value="0"><output id="cfxVolV"></output></label>
+    </div>
+    <div class="shape-checks">
+      <label class="filters" title="Lowers the quiet hiss under a recording. Loud steady sounds, like rain, wind or a crowd, are kept."><input type="checkbox" id="cfxHiss"> lower the background hiss</label>
+      <label class="filters" title="Takes out what no ear hears above 20 kHz (small speakers turn it into crackle), and brings down very high peaks."><input type="checkbox" id="cfxHighs"> cut the very highs</label>
+    </div>
+    <p class="shape-note" id="cfxNote"></p>
   </div>
   <div class="row-btns">
     <button class="btn small" id="cPlay" type="button">Play the part</button>
@@ -1455,7 +1475,9 @@ function makeSpec(){
 }
 const Spec=makeSpec(),SPEC_LAG=1024;
 
-const EN={on:store.get('en',false),hf:store.get('enHf',true),nr:store.get('enNr',true)};
+// The enhancer is no longer a filter on everything heard (4 Dec.): each sound is shaped in the cut window instead
+// (shapeCut). Off for good here; its cleaning (Spec) is what the window's hiss and highs use.
+const EN={on:false,hf:true,nr:true};
 const enOn=()=>EN.on&&(EN.hf||EN.nr),enOpt=()=>({hf:EN.on&&EN.hf,nr:EN.on&&EN.nr});
 /* Everything heard goes through fxIn(): straight to the speakers, or through the enhancer when it is on. Without
    AudioWorklet, only the too-high sounds are cut, by two low-pass filters. */
@@ -3140,7 +3162,7 @@ function encodeWav(part){
 const cut={it:null,buf:null,a:0,b:0,src:null,raf:0,parent:null,peaks:null};
 const dlg=$('#cut');
 async function openCut(it){
-  cut.it=it;cut.buf=null;cut.peaks=null;$('#cKeep').disabled=true;$('#cutName').value=String(it.title).slice(0,70)+' (cut)';$('#cAttach').hidden=true;
+  cut.it=it;cut.buf=null;cut.peaks=null;cut.fx={...CFX0};cut.clean=null;cfxPaint();$('#cKeep').disabled=true;$('#cutName').value=String(it.title).slice(0,70)+' (cut)';$('#cAttach').hidden=true;
   $('#cStat').textContent='Loading the sound…';drawWaveform();dlg.showModal();
   try{const blob=await getBlob(it);await loadCut(blob)}
   catch(e){$('#cStat').textContent=e.blocked?'This library does not let the page fetch the file. Download it, then choose it here.':e.message;$('#cAttach').hidden=false}
@@ -3182,15 +3204,60 @@ function paintCut(){
   wave.addEventListener('pointerup',()=>{if(!drag)return;drag=null;if(cut.b-cut.a<.2)cut.b=Math.min(cut.buf.duration,cut.a+.2);paintCut();if(cut.src)playCut()});
 }
 ['cA','cB'].forEach(id=>$('#'+id).addEventListener('change',e=>{const t=parseT(e.target.value);if(isFinite(t)&&cut.buf){if(id==='cA')cut.a=Math.min(t,cut.b-.2);else cut.b=Math.min(cut.buf.duration,Math.max(t,cut.a+.2))}paintCut()}));
-function stopCut(){if(cut.src){try{cut.src.stop()}catch(e){}cut.src=null}cancelAnimationFrame(cut.raf);$('#wph').style.display='none';$('#cPlay').textContent='Play the part'}
-function playCut(){
+function stopCut(){cut.nodes=null;if(cut.src){try{cut.src.stop()}catch(e){}cut.src=null}cancelAnimationFrame(cut.raf);$('#wph').style.display='none';$('#cPlay').textContent='Play the part'}
+/* ---------- Shape the sound (cut window) ----------
+   Bass and treble (shelves at 200 Hz and 4 kHz), pitch (a semitone a step; the speed follows, as a tape), volume, and
+   the two cleanings of the former enhancer (Spec: the background hiss, the very highs). Play the part hears exactly
+   what Keep this part writes. A licence with no changes (ND) keeps the sound as it is. */
+const CFX0={bass:0,treble:0,pitch:0,vol:0,hiss:false,highs:false};
+cut.fx={...CFX0};
+const cfxOn=()=>Object.keys(CFX0).some(k=>cut.fx[k]!==CFX0[k]);
+const cfxRate=()=>Math.pow(2,cut.fx.pitch/12);
+function cfxPaint(){const f=cut.fx,ok=!cut.it||mayChange(cut.it.lic),sg=v=>(v>0?'+':v<0?'-':'')+Math.abs(v);
+  const set=(id,v,txt)=>{$('#'+id).value=v;const o=$('#'+id+'V');o.textContent=txt;o.classList.toggle('on',!!v)};
+  set('cfxBass',f.bass,f.bass?sg(f.bass)+' dB':'as it is');set('cfxTreble',f.treble,f.treble?sg(f.treble)+' dB':'as it is');
+  set('cfxPitch',f.pitch,f.pitch?sg(f.pitch)+(Math.abs(f.pitch)>1?' semitones':' semitone'):'as it is');set('cfxVol',f.vol,f.vol?sg(f.vol)+' dB':'as it is');
+  $('#cfxHiss').checked=f.hiss;$('#cfxHighs').checked=f.highs;$('#cShape').classList.toggle('off',!ok);
+  $('#cfxNote').textContent=!ok?'Its licence forbids changes (ND): the part is kept as it is.':f.pitch?`The speed follows the pitch: the part lasts ${fmt1((cut.b-cut.a)/cfxRate())}.`:'';$('#cfxReset').disabled=!cfxOn()}
+// The chain after the source: bass, treble, volume. Returns [first, last]; the nodes are kept to follow the sliders.
+function cfxChain(ac){const f=cut.fx,lo=ac.createBiquadFilter(),hi=ac.createBiquadFilter(),g=ac.createGain();
+  lo.type='lowshelf';lo.frequency.value=200;lo.gain.value=f.bass;hi.type='highshelf';hi.frequency.value=4000;hi.gain.value=f.treble;g.gain.value=Math.pow(10,f.vol/20);
+  lo.connect(hi).connect(g);return {lo,hi,g}}
+// The two cleanings run on the part itself (they look ahead in time): done once per part and setting, then kept.
+async function cfxClean(a,b){const f=cut.fx;if(!f.hiss&&!f.highs)return null;const key=[a,b,f.hiss,f.highs].join('|');if(cut.clean&&cut.clean.key===key)return cut.clean.buf;
+  const sr=cut.buf.sampleRate,s0=Math.max(0,Math.floor(a*sr)),e0=Math.min(cut.buf.length,Math.ceil(b*sr)),n=e0-s0,nc=Math.min(2,cut.buf.numberOfChannels);
+  const out=actx().createBuffer(nc,n,sr),CH=1<<16,zero=new Float32Array(SPEC_LAG);$('#cStat').textContent='Cleaning the part…';
+  for(let c=0;c<nc;c++){const x=cut.buf.getChannelData(c).subarray(s0,e0),y=new Float32Array(n+SPEC_LAG),sp=new Spec(sr,{hf:f.highs,nr:f.hiss});
+    for(let i=0;i<n;i+=CH){sp.run(x.subarray(i,i+CH),y.subarray(i,i+CH));await new Promise(r=>setTimeout(r,0))}
+    sp.run(zero,y.subarray(n));out.copyToChannel(y.subarray(SPEC_LAG,SPEC_LAG+n),c)}
+  $('#cStat').textContent='';cut.clean={key,buf:out};return out}
+function cfxLive(){const f=cut.fx,n=cut.nodes;if(!n)return;n.lo.gain.value=f.bass;n.hi.gain.value=f.treble;n.g.gain.value=Math.pow(10,f.vol/20);if(cut.src)cut.src.playbackRate.value=cfxRate()}
+[['cfxBass','bass'],['cfxTreble','treble'],['cfxPitch','pitch'],['cfxVol','vol']].forEach(([id,k])=>$('#'+id).addEventListener('input',e=>{cut.fx[k]=+e.target.value;cfxPaint();cfxLive()}));
+[['cfxHiss','hiss'],['cfxHighs','highs']].forEach(([id,k])=>$('#'+id).addEventListener('change',e=>{cut.fx[k]=e.target.checked;cfxPaint();if(cut.src)playCut()}));
+$('#cfxReset').addEventListener('click',()=>{cut.fx={...CFX0};cfxPaint();cfxLive();if(cut.src)playCut()});
+// The part as Keep this part writes it: cleaned, then pitched, shaped and faded (fades in the time it now lasts).
+async function shapeCut(a,b,fi,fo){
+  if(!cfxOn()||!mayChange(cut.it&&cut.it.lic))return slicePart(cut.buf,a,b,fi,fo);
+  const clean=await cfxClean(a,b),src=clean||cut.buf,off0=clean?0:a,len=b-a,rate=cfxRate(),sr=cut.buf.sampleRate,nc=Math.min(2,cut.buf.numberOfChannels);
+  const n=Math.max(1,Math.ceil(len/rate*sr)),oc=new OfflineAudioContext(nc,n,sr),s=oc.createBufferSource();s.buffer=src;s.playbackRate.value=rate;
+  const ch=cfxChain(oc);s.connect(ch.lo);ch.g.connect(oc.destination);s.start(0,off0,len);
+  const r=await oc.startRendering(),fin=Math.min(n,Math.round(fi*sr)),fout=Math.min(n,Math.round(fo*sr)),chans=[];
+  for(let c=0;c<nc;c++){const d=r.getChannelData(c).slice();for(let i=0;i<fin;i++)d[i]*=i/fin;for(let i=0;i<fout;i++)d[n-1-i]*=i/fout;
+    // A boost may go past full scale: held just under it.
+    for(let i=0;i<n;i++){const v=d[i];if(v>.99)d[i]=.99;else if(v<-.99)d[i]=-.99}chans.push(d)}
+  return {chans,sr,n}}
+async function playCut(){
   stopCut();if(!cut.buf)return;audio.pause();const ac=actx();ac.resume();
-  const s=ac.createBufferSource(),g=ac.createGain();s.buffer=cut.buf;s.connect(g).connect(ac.destination);
-  const len=cut.b-cut.a,fi=Math.min(len/2,parseFloat($('#cFi').value)||0),fo=Math.min(len/2,parseFloat($('#cFo').value)||0),t0=ac.currentTime;
-  if($('#cLoop').checked){s.loop=true;s.loopStart=cut.a;s.loopEnd=cut.b;s.start(0,cut.a)}
-  else{g.gain.setValueAtTime(fi?0:1,t0);if(fi)g.gain.linearRampToValueAtTime(1,t0+fi);if(fo){g.gain.setValueAtTime(1,t0+len-fo);g.gain.linearRampToValueAtTime(0,t0+len)}s.start(0,cut.a,len);s.onended=()=>{if(cut.src===s)stopCut()}}
+  const shaped=mayChange(cut.it&&cut.it.lic),clean=shaped?await cfxClean(cut.a,cut.b):null;if(cut.src)return;
+  const s=ac.createBufferSource(),g=ac.createGain(),ch=cfxChain(ac),rate=shaped?cfxRate():1;s.buffer=clean||cut.buf;s.playbackRate.value=rate;
+  if(!shaped){ch.lo.gain.value=ch.hi.gain.value=0;ch.g.gain.value=1}
+  s.connect(ch.lo);ch.g.connect(g).connect(ac.destination);cut.nodes=shaped?ch:null;
+  const len=cut.b-cut.a,from=clean?0:cut.a,fi=Math.min(len/2,parseFloat($('#cFi').value)||0),fo=Math.min(len/2,parseFloat($('#cFo').value)||0),t0=ac.currentTime,real=len/rate;
+  if($('#cLoop').checked){s.loop=true;s.loopStart=from;s.loopEnd=from+len;s.start(0,from)}
+  else{g.gain.setValueAtTime(fi?0:1,t0);if(fi)g.gain.linearRampToValueAtTime(1,t0+fi);if(fo){g.gain.setValueAtTime(1,t0+real-fo);g.gain.linearRampToValueAtTime(0,t0+real)}s.start(0,from,len);s.onended=()=>{if(cut.src===s)stopCut()}}
   cut.src=s;$('#cPlay').textContent='Stop';const ph=$('#wph');ph.style.display='block';
-  const tick=()=>{if(cut.src!==s)return;let t=ac.currentTime-t0;if(s.loop)t=t%len;ph.style.left=((cut.a+Math.min(t,len))/cut.buf.duration*$('#wave').clientWidth)+'px';cut.raf=requestAnimationFrame(tick)};tick();
+  // The playhead runs in the file's own time: a pitch up plays it faster.
+  let pos=0,last=ac.currentTime;const tick=()=>{if(cut.src!==s)return;const now=ac.currentTime;pos+=(now-last)*s.playbackRate.value;last=now;let t=pos;if(s.loop)t=t%len;ph.style.left=((cut.a+Math.min(t,len))/cut.buf.duration*$('#wave').clientWidth)+'px';cut.raf=requestAnimationFrame(tick)};tick();
 }
 $('#cPlay').addEventListener('click',()=>cut.src?stopCut():playCut());
 const closeCut=()=>{stopCut();dlg.close()};
@@ -3198,11 +3265,11 @@ $('#cCancel').addEventListener('click',closeCut);$('#cutX').addEventListener('cl
 dlg.addEventListener('cancel',()=>stopCut());
 $('#cKeep').addEventListener('click',async()=>{
   if(!cut.buf)return;stopCut();$('#cKeep').disabled=true;
-  const part=slicePart(cut.buf,cut.a,cut.b,parseFloat($('#cFi').value)||0,parseFloat($('#cFo').value)||0);
+  const part=await shapeCut(cut.a,cut.b,parseFloat($('#cFi').value)||0,parseFloat($('#cFo').value)||0);
   let blob,ext='mp3';try{blob=await encodeMp3(part)}catch(e){blob=encodeWav(part);ext='wav'}
   const key='cut:'+uuid();await idb.put(key,blob);
   const src=cut.it,i=favs.findIndex(f=>f.uid===src.uid),base=i>=0?favs[i]:null;
-  const item={...clean(src),uid:key,title:$('#cutName').value.trim()||src.title,origTitle:src.origTitle||src.title,blobKey:key,ext,dur:cut.b-cut.a,url:null,lazy:null,attached:false,needsFile:false,edited:true,parentId:cut.parent,an:undefined,
+  const item={...clean(src),uid:key,title:$('#cutName').value.trim()||src.title,origTitle:src.origTitle||src.title,blobKey:key,ext,dur:part.n/part.sr,url:null,lazy:null,attached:false,needsFile:false,edited:true,parentId:cut.parent,an:undefined,
     row:base?base.row:defaultRow(src)};
   item.loop=base?base.loop:defaultLoop(item.row);
   if(i>=0)favs.splice(i+1,0,item);else favs.push(item);tellUse('cut',src);
@@ -3416,7 +3483,6 @@ function paintMore(pend){const b=$('#more');if(!b)return;if(pend==null)pend=wait
 function paintQuick(){$$('#qf [data-ty]').forEach(b=>b.setAttribute('aria-pressed',QF.k.has(b.dataset.ty)));$$('#qf [data-len]').forEach(b=>b.setAttribute('aria-pressed',QF.l.has(b.dataset.len)));store.set('qf',{k:[...QF.k],l:[...QF.l]})}
 $('#qf').addEventListener('click',e=>{const b=e.target.closest('[data-ty],[data-len]');if(!b)return;const set=b.dataset.ty?QF.k:QF.l,v=b.dataset.ty||b.dataset.len;set.has(v)?set.delete(v):set.add(v);paintQuick();render()});
 {const q=store.get('qf',null);if(q){(q.k||[]).forEach(k=>QF.k.add(k));(q.l||[]).forEach(k=>QF.l.add(k))}}
-['en','enHf','enNr'].forEach(id=>$('#'+id).addEventListener('change',e=>{EN[id==='en'?'on':id==='enHf'?'hf':'nr']=e.target.checked;enApply()}));
 $('#auto').addEventListener('change',()=>{store.set('listen',$('#auto').checked);render();paintFilters()});
 $('#tr').addEventListener('change',()=>store.set('tr',$('#tr').checked));
 $('#syn').checked=store.get('syn',true);$('#syn').addEventListener('change',()=>{store.set('syn',$('#syn').checked);if(st.q)search(st.q.raw)});
@@ -3936,7 +4002,7 @@ $('#keys').addEventListener('click',async e=>{
 /* ---------- Start ---------- */
 ['pprev','pplay','pnext','ploop','pclose','cutX'].forEach((id,i)=>$('#'+id).innerHTML=[ICON.prev,ICON.play,ICON.next,ICON.loop,ICON.close,ICON.close][i]);
 const flt=store.get('flt',null);if(flt){['lic','sort'].forEach(k=>{if(flt[k]&&[...$('#'+k).options].some(o=>o.value===flt[k]))$('#'+k).value=flt[k]});$('#unk').checked=flt.unk!==false;$('#nv').checked=store.get('nvOn',false)?flt.nv!==false:true}store.set('nvOn',true);
-$('#en').checked=EN.on;$('#enHf').checked=EN.hf;$('#enNr').checked=EN.nr;enApply();$('#auto').checked=store.get('listen',true);paintQuick();if(typeof paintFilters==='function')setTimeout(paintFilters);$('#tr').checked=store.get('tr',true);
+$('#auto').checked=store.get('listen',true);paintQuick();if(typeof paintFilters==='function')setTimeout(paintFilters);$('#tr').checked=store.get('tr',true);
 favs.forEach(f=>{if(!f.row)f.row=defaultRow(f);if(!f.loop)f.loop=defaultLoop(f.row)});savePack();
 renderSources();renderKeys();renderHist();
 $('#kitClose').innerHTML=ICON.close;$('#cartClose').innerHTML=ICON.close;paintCount();
