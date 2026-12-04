@@ -88,12 +88,15 @@ for (const r of rows) {
   if (cB >= 0 && r[cB] && r[cB] !== '0') continue;
   const p = r[cP] || '', title = r[cT] || '', sess = cS >= 0 ? r[cS] : '', k = sess + '|' + p;
   if (seen[k]) continue; seen[k] = 1;
-  const url = title.split('\n')[0].trim();
+  const url = title.split('\n')[0].trim(), day = (r[cD] || '').slice(0, 10) || new Date().toISOString().slice(0, 10);
+  const tick = k => { const d = (state.daily = state.daily || {})[day] = state.daily[day] || {}; d[k] = (d[k] || 0) + 1; };
   if (!/^https?:\/\//.test(url)) continue;
   let m;
-  if ((m = p.match(/^snd-(add|export|dl|cut)-/))) { const c = crowd[url] = crowd[url] || {}; c[m[1]] = (c[m[1]] || 0) + 1; nUse++; }
+  if ((m = p.match(/^snd-(add|export|dl|cut)-/))) { const c = crowd[url] = crowd[url] || {}; c[m[1]] = (c[m[1]] || 0) + 1; nUse++; tick(m[1]);
+    const [, t, src] = title.split('\n'); if (t) c.t = t; if (src) c.s = src; }
   else if ((m = p.match(/^rep-([a-z]+)-/))) {
-    const c = crowd[url] = crowd[url] || {}; c.rep = c.rep || {}; c.rep[m[1]] = (c.rep[m[1]] || 0) + 1; nRep++;
+    const c = crowd[url] = crowd[url] || {}; c.rep = c.rep || {}; c.rep[m[1]] = (c.rep[m[1]] || 0) + 1; nRep++; tick('rep');
+    if (title.split('\n')[2]) c.t = title.split('\n')[2];
     // "Does not belong in this search": kept per search, written as the page compares it (norm).
     const q = norm(title.split('\n')[1] || '');
     if (m[1] === 'offtopic' && q) { c.off = c.off || {}; c.off[q] = (c.off[q] || 0) + 1; }
@@ -104,7 +107,7 @@ for (const r of rows) {
     const blend = bl === 'none' ? null : { music: +bl.match(/m(\d+)/)[1] / 100, ambience: +bl.match(/a(\d+)/)[1] / 100, events: +bl.match(/e(\d+)/)[1] / 100 };
     const rowsOfB = blend ? Object.entries(blend).filter(([, x]) => x >= .3).sort((a, b) => b[1] - a[1]).map(([k]) => k) : ['none'];
     (marks[url] = marks[url] || []).push({ v: +v, blend, rows: rowsOfB, row: rowsOfB.join('+'), mark: +mark, why: why === '0' ? [] : why.split('.'), dur: dur ? +dur : null, title: t || '', tags: tags || '', at: r[cD] || '' });
-    nMark++;
+    nMark++; tick('rbe');
   }
 }
 // GoatCounter numbers its hits; the export's last one is where the next read starts.
@@ -141,5 +144,29 @@ if (flagged.length) {
   const f = path.join(ROOT, 'tools/sound-index/flagged.md');
   const old = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '# Sounds reported as not free or illegal\n\nEach line: the reason, the sound, the search it came up in, its title. Check the original page; the page hides a sound reported three times or more, when reports outnumber the times it was kept.\n\n';
   fs.writeFileSync(f, old + flagged.map(([k, u, q, t]) => `- ${new Date().toISOString().slice(0, 10)}, ${k === 'licence' ? 'licence' : 'illegal'}: ${u}${t ? ` (${t})` : ''}${q ? `, search "${q}"` : ''}`).join('\n') + '\n');
+}
+// 5. A digest for the stats page (docs/sound-finder/stats.html): totals, days, the sounds kept most, the reports,
+//    and Rate by ear from everyone (with the page's own hearing once the build has listened to them).
+{
+  const T = { add: 0, export: 0, dl: 0, cut: 0, rep: 0, rbe: 0 };
+  for (const d of Object.values(state.daily || {})) for (const k in T) T[k] += d[k] || 0;
+  const uses = c => (c.add || 0) + (c.export || 0) + (c.dl || 0) + (c.cut || 0);
+  const name = (u, c) => c.t || decodeURIComponent(u.split('/').pop().split('?')[0]).replace(/[-_]+/g, ' ').slice(0, 80);
+  const top = Object.entries(crowd).filter(([, c]) => uses(c)).sort((a, b) => uses(b[1]) - uses(a[1])).slice(0, 40)
+    .map(([u, c]) => ({ u, t: name(u, c), s: c.s || '', add: c.add || 0, export: c.export || 0, dl: c.dl || 0, cut: c.cut || 0 }));
+  const reported = Object.entries(crowd).filter(([, c]) => c.rep).map(([u, c]) => ({ u, t: name(u, c), uses: uses(c), rep: c.rep, off: c.off || {} }))
+    .sort((a, b) => Object.values(b.rep).reduce((x, y) => x + y, 0) - Object.values(a.rep).reduce((x, y) => x + y, 0)).slice(0, 80);
+  const M = {}; for (const f of fs.existsSync(COMM) ? fs.readdirSync(COMM).filter(f => f.endsWith('.json')) : []) Object.assign(M, read(path.join(COMM, f), {}));
+  const ms = Object.values(M), ROWK = { mus: 'music', amb: 'ambience', sfx: 'events' };
+  const rb = { answers: ms.reduce((s, m) => s + (m.n || 1), 0), sounds: ms.length, rows: {}, marks: {}, why: {}, heard: 0, agree: 0, mix: 0 };
+  for (const m of ms) {
+    const k = m.rows && m.rows.length > 1 ? 'mixed' : (m.rows && m.rows[0]) || 'none'; rb.rows[k] = (rb.rows[k] || 0) + 1;
+    if (m.row !== 'none') rb.marks[m.mark] = (rb.marks[m.mark] || 0) + 1;
+    for (const w of m.why || []) rb.why[w] = (rb.why[w] || 0) + 1;
+    if (m.auto && m.row !== 'none') { rb.heard++; if ((m.rows || []).includes(ROWK[m.auto])) rb.agree++; }
+    if (m.blend && m.pageBlend) { rb.mix += ['music', 'ambience', 'events'].reduce((s, k) => s + Math.min(m.blend[k] || 0, m.pageBlend[k] || 0), 0); }
+  }
+  const out = { updated: new Date().toISOString(), totals: T, daily: state.daily || {}, sounds: Object.keys(crowd).length, top, reported, rb };
+  fs.writeFileSync(path.join(KNOWN, 'stats.json'), JSON.stringify(out));
 }
 console.log(`kept or downloaded: ${nUse}, reports: ${nRep}, Rate by ear answers: ${nMark}; ${Object.keys(crowd).length} sounds counted in all`);

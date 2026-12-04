@@ -929,7 +929,7 @@ body.page-libs .cartpop.warn{display:grid}
     <div class="rb-stats" id="calRes"></div>
   </div></div>
 </section>
-<footer>Sounds come from Openverse, Freesound, Jamendo, Incompetech, SFXMint, Wikimedia Commons, Internet Archive, Europeana, NASA and xeno-canto, each under its own licence: check it on the original page before you share a tale. Cut parts are encoded with LAME (lamejs, LGPL, lame.sourceforge.net). <a href="#rate">Rate sounds by ear</a> to tune the quality scores.<span id="gcNote" hidden> Which sounds are kept, reported and rated is counted anonymously with <a href="https://www.goatcounter.com" target="_blank" rel="noopener">GoatCounter</a> (open source): the sound and the answer only, no cookie, nothing about you.</span></footer>
+<footer>Sounds come from Openverse, Freesound, Jamendo, Incompetech, SFXMint, Wikimedia Commons, Internet Archive, Europeana, NASA and xeno-canto, each under its own licence: check it on the original page before you share a tale. Cut parts are encoded with LAME (lamejs, LGPL, lame.sourceforge.net). <a href="#rate">Rate sounds by ear</a> to tune the quality scores.<span id="gcNote" hidden> Which sounds are kept, reported and rated is counted anonymously with <a href="https://www.goatcounter.com" target="_blank" rel="noopener">GoatCounter</a> (open source): the sound and the answer only, no cookie, nothing about you. <a href="stats.html">See what everyone told</a>.</span></footer>
 
 <button class="cartbtn" id="cartBtn" type="button" aria-label="Open your pack, 0 sounds"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 8.8V2.55L16 1.3v6.5"/><circle cx="9.25" cy="8.8" r="1.3"/><circle cx="14.75" cy="7.8" r="1.3"/><path d="M4 14h16v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 14l-1.5-2.5M20 14l1.5-2.5M10 17.5h4"/></svg><span class="hide-s">Pack</span><span class="cnt" id="cartCount">0</span></button>
 <button class="kitbtn" id="kitBtn" type="button" hidden aria-label="Open the kit"><span class="korb" id="kitOrb"></span></button>
@@ -1119,7 +1119,7 @@ function gcSend(path,title){if(!GC||/[?&]indexer\b/.test(location.search)||/^(lo
   try{const q=new URLSearchParams({p:path.slice(0,250),t:String(title||'').slice(0,600),e:'true',rnd:Math.random().toString(36).slice(2,9)}),u=GC+'?'+q;
     // A plain GET (the /count pixel), kept alive: it goes out even if the page closes right after.
     fetch(u,{mode:'no-cors',keepalive:true,credentials:'omit',referrerPolicy:'no-referrer'}).catch(()=>{const img=new Image();gcSend.keep=img;img.src=u})}catch(_){}}
-const tellUse=(k,it)=>{const u=it&&(it.url||it.parentUrl);if(u)gcSend(`snd-${k}-${gcHash(u)}`,u)};
+const tellUse=(k,it)=>{const u=it&&(it.url||it.parentUrl);if(u)gcSend(`snd-${k}-${gcHash(u)}`,[u,String(it.origTitle||it.title||'').slice(0,80),it.src||''].join('\n'))};
 addEventListener('DOMContentLoaded',()=>{const n=document.getElementById('gcNote');if(n&&GC)n.hidden=false});
 function crumb(k,d){DIAG.n[k]=(DIAG.n[k]||0)+1;DIAG.ev.push([Math.round((Date.now()-DIAG.t0)/1000),k,d||'']);if(DIAG.ev.length>40)DIAG.ev.shift()}
 function toast(m,ms=2800){const t=$('#toast');t.classList.remove('diag');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),ms)}

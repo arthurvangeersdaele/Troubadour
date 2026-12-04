@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Troubadour sound finder, what everyone told</title>
+<link rel="icon" type="image/svg+xml" href="icons/261130_sound_finder_icon.svg">
+<link rel="stylesheet" href="../shared/tokens.css">
+<link rel="stylesheet" href="../shared/fonts.css">
+<script>try { if (localStorage.getItem('troubadour.lettering') === 'runes') document.documentElement.dataset.letter = 'runes'; } catch (e) {}</script>
+<style>
+/* What the Sound finder counted anonymously (GoatCounter, read back by tools/sound-index/counts.mjs into
+   known/stats.json): sounds kept, reports, Rate by ear from everyone. Troubadour charter: Obsidian tokens, yellow,
+   teal and red only for the three kinds, accent for what was kept, danger red for what may not be allowed. */
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;overflow-x:clip;background:var(--bg);color:var(--text);font:15px/1.35 var(--font-ui)}
+a{color:var(--accent)}
+h1,h2{font-family:var(--font-title);font-weight:700;letter-spacing:.4px;margin:0}
+.top{height:calc(56px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px;padding:env(safe-area-inset-top) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));background:var(--bar);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.top .logo{font:700 24px/1 var(--font-title);letter-spacing:.4px}
+.top .sub{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top a.back{margin-left:auto;font-weight:600;text-decoration:none;white-space:nowrap}
+main{max-width:1100px;margin:0 auto;padding:20px max(4vw,16px) 72px}
+.lead{color:var(--muted);margin:6px 0 0;max-width:70ch}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05}
+h2{font-size:26px;margin:36px 0 4px}
+.note{color:var(--muted);font-size:13px;margin:0 0 12px}
+.over{margin:18px 0 8px;color:var(--muted);font:600 13px var(--font-ui);letter-spacing:2px;text-transform:uppercase}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:20px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.tile b{display:block;font:700 30px/1.1 var(--font-ui);font-variant-numeric:tabular-nums}
+.tile span{color:var(--muted);font-size:13px}
+.tile.kept b{color:var(--accent)}.tile.rb b{color:var(--blue)}
+.empty{border:1px dashed var(--line);border-radius:12px;padding:14px;color:var(--muted);font-size:14px}
+.chart{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.chart svg{display:block;width:100%;height:auto;max-height:220px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.list{display:grid;gap:6px}
+.row{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.row .n{color:var(--muted);font-variant-numeric:tabular-nums;text-align:right}
+.row .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .t a{color:var(--text);text-decoration:none}.row .t a:hover{color:var(--accent)}
+.row .s{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.counts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.badge{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:999px;border:1px solid var(--line);font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.badge i{width:8px;height:8px;border-radius:50%;background:var(--z)}
+.badge.kept{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.badge.law{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 45%,var(--line))}
+.badge.q{color:var(--text)}
+.law-box{border:1px solid color-mix(in srgb,var(--danger) 35%,var(--line));background:color-mix(in srgb,var(--danger) 7%,transparent);border-radius:12px;padding:10px 12px 12px;margin-top:8px}
+.law-box .over{color:var(--danger);margin-top:4px}
+.bar{display:flex;height:28px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
+.bar div{height:100%}
+.hbars{display:grid;gap:6px}
+.hb{display:grid;grid-template-columns:minmax(110px,180px) 1fr 44px;gap:10px;align-items:center;font-size:14px}
+.hb .tr{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.hb .tr div{height:100%;border-radius:5px;background:var(--z,var(--accent))}
+.hb .v{color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.big{font:700 34px/1.1 var(--font-ui);font-variant-numeric:tabular-nums}
+.off{color:var(--muted);font-size:13px;margin-top:4px}
+@media(max-width:640px){.row{grid-template-columns:22px 1fr}.row .counts{grid-column:2;justify-content:flex-start}.top .logo{display:none}.top .sub{font-size:15px;color:var(--text);font-weight:600}.top .long{display:none}}
+</style>
+</head>
+<body>
+<header class="top"><span class="logo">Troubadour</span><span class="sub">Sound finder, what everyone told</span><a class="back" href="./"><span class="long">Back to the </span>Sound finder</a></header>
+<main>
+  <h1>What everyone told</h1>
+  <p class="lead">The sounds people kept, the ones they reported and their answers in Rate by ear, counted anonymously with GoatCounter (open source): the sound and the answer only, nothing about the person. Read back by GitHub on demand and every Sunday.</p>
+  <p class="note" id="upd"></p>
+  <div id="app"><div class="empty">Loading…</div></div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const KIND = { music: ['Music', 'var(--music)'], ambience: ['Ambiance', 'var(--amb)'], events: ['Event', 'var(--evt)'], mixed: ['Between two kinds', 'var(--muted)'], none: ['Unusable', 'var(--line)'] };
+const REASON = { music: 'is music', ambience: 'is an ambiance', events: 'is an event', offtopic: 'off this search', title: 'title does not match', quality: 'poor quality', jumps: 'volume jumps', voice: 'someone speaks', unusable: 'unusable', licence: 'licence looks wrong', illegal: 'offensive or illegal' };
+const WHY = { many: 'several sounds in one', voice: 'a voice', noise: 'noise', cut: 'cut off', short: 'too short', modern: 'too modern', other: 'other', loop: 'does not loop', busy: 'too busy', dull: 'dull', events: 'sounds stick out', thin: 'too thin' };
+const n = v => (v || 0).toLocaleString('en-GB');
+const pct = (a, b) => b ? Math.round(a / b * 100) + ' %' : '–';
+
+function hbars(rows, max) {
+  max = max || Math.max(1, ...rows.map(r => r[1]));
+  return `<div class="hbars">${rows.map(([l, v, z]) => `<div class="hb" style="--z:${z || 'var(--accent)'}"><span>${esc(l)}</span><div class="tr"><div style="width:${(v / max * 100).toFixed(1)}%"></div></div><span class="v">${n(v)}</span></div>`).join('')}</div>`;
+}
+function days(daily) {
+  const ks = Object.keys(daily).sort(); if (!ks.length) return '';
+  const end = new Date(ks[ks.length - 1]), list = [];
+  for (let i = 29; i >= 0; i--) { const d = new Date(end); d.setDate(d.getDate() - i); const k = d.toISOString().slice(0, 10), v = daily[k] || {}; list.push([k, (v.add || 0) + (v.export || 0) + (v.dl || 0) + (v.cut || 0), v.rep || 0, v.rbe || 0]); }
+  const max = Math.max(1, ...list.map(d => d[1] + d[2] + d[3])), W = innerWidth < 640 ? 420 : 900, H = 150, bw = W / list.length;
+  const bars = list.map(([k, a, r, q], i) => {
+    let y = H; const seg = (v, c) => { if (!v) return ''; const h = v / max * (H - 16); y -= h; return `<rect x="${(i * bw + 1.5).toFixed(1)}" y="${y.toFixed(1)}" width="${(bw - 3).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${c}"><title>${k}: ${a} kept, ${r} reports, ${q} answers</title></rect>`; };
+    return seg(a, 'var(--accent)') + seg(r, 'var(--muted)') + seg(q, 'var(--blue)');
+  }).join('');
+  const lab = [[0, 'start', 0], [14, 'middle', bw / 2], [29, 'end', bw]].map(([i, an, dx]) => `<text x="${(i * bw + dx).toFixed(1)}" y="${H + 15}" fill="var(--muted)" font-size="13" text-anchor="${an}" font-family="var(--font-ui)">${list[i][0].slice(5)}</text>`).join('');
+  return `<div class="chart"><svg viewBox="0 0 ${W} ${H + 18}" role="img" aria-label="Actions per day, last 30 days">${bars}${lab}</svg>
+    <div class="legend"><span><i style="background:var(--accent)"></i>kept (added, exported, downloaded, cut)</span><span><i style="background:var(--muted)"></i>reports</span><span><i style="background:var(--blue)"></i>Rate by ear answers</span></div></div>`;
+}
+function render(d) {
+  const T = d.totals || {}, rb = d.rb || {}, kept = (T.add || 0) + (T.export || 0) + (T.dl || 0) + (T.cut || 0);
+  $('#upd').textContent = d.updated ? `Read back ${new Date(d.updated).toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'short' })}, ${n(d.sounds)} sounds counted.` : '';
+  let h = `<div class="tiles">
+    <div class="tile kept"><b>${n(T.add)}</b><span>added to a pack</span></div>
+    <div class="tile kept"><b>${n(T.export)}</b><span>in exported packs</span></div>
+    <div class="tile kept"><b>${n(T.dl)}</b><span>downloaded alone</span></div>
+    <div class="tile kept"><b>${n(T.cut)}</b><span>cut with the scissors</span></div>
+    <div class="tile"><b>${n(T.rep)}</b><span>reports</span></div>
+    <div class="tile rb"><b>${n(T.rbe)}</b><span>Rate by ear answers</span></div></div>`;
+  h += `<h2>Day by day</h2><p class="note">The last 30 days.</p>` + (kept + (T.rep || 0) + (T.rbe || 0) ? days(d.daily || {}) : `<div class="empty">Nothing counted yet: a sound added to a pack, a report or a Rate by ear answer shows here once read back.</div>`);
+
+  h += `<h2>Kept most</h2><p class="note">Added to a pack, exported, downloaded or cut. The search ranks them higher (up to almost one title word).</p>`;
+  h += (d.top || []).length ? `<div class="list">${d.top.map((s, i) => `<div class="row"><span class="n">${i + 1}</span><div><div class="t"><a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a></div>${s.s ? `<div class="s">${esc(s.s)}</div>` : ''}</div>
+      <div class="counts">${[['add', 'added'], ['export', 'exported'], ['dl', 'downloaded'], ['cut', 'cut']].filter(([k]) => s[k]).map(([k, l]) => `<span class="badge kept">${n(s[k])} ${l}</span>`).join('')}</div></div>`).join('')}</div>`
+    : `<div class="empty">No sound kept yet.</div>`;
+
+  const rep = d.reported || [], law = rep.filter(r => r.rep.licence || r.rep.illegal), other = rep.filter(r => !r.rep.licence && !r.rep.illegal);
+  const repRow = (r, i) => `<div class="row"><span class="n">${i + 1}</span><div><div class="t"><a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(r.t)}</a></div>
+      ${Object.keys(r.off || {}).length ? `<div class="off">Off the searches: ${Object.entries(r.off).map(([q, c]) => `“${esc(q)}” ${c}×`).join(', ')}</div>` : ''}${r.uses ? `<div class="s">Kept ${n(r.uses)} times</div>` : ''}</div>
+      <div class="counts">${Object.entries(r.rep).map(([k, c]) => KIND[k] ? `<span class="badge q" style="--z:${KIND[k][1]}"><i></i>${REASON[k]} ${c}</span>` : `<span class="badge${k === 'licence' || k === 'illegal' ? ' law' : ''}">${REASON[k] || k} ${c}</span>`).join('')}</div></div>`;
+  h += `<h2>Reported</h2><p class="note">Three reports or more, two thirds of them for one kind, give a sound that kind. Reported as bad more often than kept, it moves down; twice off a search, it moves down in that search.</p>`;
+  h += other.length ? `<div class="list">${other.map(repRow).join('')}</div>` : `<div class="empty">No report yet.</div>`;
+  if (law.length) h += `<div class="law-box"><p class="over">Maybe not allowed</p><p class="note">Check the original page. Past three reports, when they outnumber the times it was kept, a sound leaves the results and the kits. Also listed in tools/sound-index/flagged.md.</p><div class="list">${law.map(repRow).join('')}</div></div>`;
+
+  h += `<h2>Rate by ear, from everyone</h2><p class="note">One mark per sound (the kinds averaged, the middle mark). GitHub then listens to each sound with the page's own code, so it can be compared and learned from.</p>`;
+  if (rb.sounds) {
+    const order = ['music', 'ambience', 'events', 'mixed', 'none'], tot = order.reduce((s, k) => s + (rb.rows[k] || 0), 0) || 1;
+    h += `<div class="grid2">
+      <div class="box"><p class="over" style="margin-top:0">Answers</p><div class="big">${n(rb.answers)}</div><div class="note">on ${n(rb.sounds)} sounds</div>
+        <p class="over">What they heard</p><div class="bar">${order.filter(k => rb.rows[k]).map(k => `<div style="width:${(rb.rows[k] / tot * 100).toFixed(1)}%;background:${KIND[k][1]}" title="${KIND[k][0]}: ${rb.rows[k]}"></div>`).join('')}</div>
+        <div class="legend">${order.filter(k => rb.rows[k]).map(k => `<span><i style="background:${KIND[k][1]}"></i>${KIND[k][0]} ${rb.rows[k]}</span>`).join('')}</div></div>
+      <div class="box"><p class="over" style="margin-top:0">The page agrees</p><div class="big">${pct(rb.agree, rb.heard)}</div><div class="note">${rb.heard ? `kind heard the same on ${n(rb.agree)} of ${n(rb.heard)} sounds; kinds shared ${pct(rb.mix, rb.heard)}` : 'once GitHub has listened to the sounds (the weekly build)'}</div>
+        <p class="over">Marks</p>${hbars([['Excellent (3)', rb.marks[3] || 0], ['OK (2)', rb.marks[2] || 0], ['Poor (1)', rb.marks[1] || 0]])}</div>
+    </div>`;
+    const why = Object.entries(rb.why || {}).sort((a, b) => b[1] - a[1]);
+    if (why.length) h += `<p class="over">What was wrong</p><div class="box">${hbars(why.map(([k, v]) => [WHY[k] || k, v, 'var(--muted)']))}</div>`;
+  } else h += `<div class="empty">No answer read back yet.</div>`;
+  $('#app').innerHTML = h;
+}
+fetch('known/stats.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => {
+  if (!d) { $('#app').innerHTML = `<div class="empty">Nothing read back yet. The counts are read back from GoatCounter on demand and every Sunday.</div>`; return; }
+  render(d);
+}).catch(() => { $('#app').innerHTML = `<div class="empty">The counts could not be loaded.</div>`; });
+</script>
+</body>
+</html>
