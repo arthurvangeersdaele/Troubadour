@@ -42,7 +42,9 @@ const ex = await start.json();
 let info = ex;
 for (let i = 0; i < 60 && !info.finished_at; i++) { await sleep(5000); info = await (await fetch(`${API}/export/${ex.id}`, { headers: H })).json(); }
 if (!info.finished_at) { console.log('The export did not finish in 5 minutes.'); process.exit(0); }
-let buf = Buffer.from(await (await fetch(`${API}/export/${ex.id}/download`, { headers: H })).arrayBuffer());
+const dl = await fetch(`${API}/export/${ex.id}/download`, { headers: H });
+let buf = Buffer.from(await dl.arrayBuffer());
+console.log(`export ${ex.id}: ${info.num_rows ?? '?'} rows, last hit ${info.last_hit_id ?? '?'}, error ${info.error || 'none'}; download ${dl.status}, ${buf.length} bytes`);
 if (buf[0] === 0x1f && buf[1] === 0x8b) buf = zlib.gunzipSync(buf);
 
 function parseCSV(t) {
