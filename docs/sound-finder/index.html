@@ -3720,7 +3720,15 @@ function resume(it){if(!it||!it.played||(it.tries=(it.tries||0)+1)>3)return fals
     audio.addEventListener('loadedmetadata',()=>{try{audio.currentTime=at}catch(_){}audio.play().catch(()=>{})},{once:true})},400*it.tries);return true}
 /* Phones stop the page's sound engine when it goes to the background; it is woken again on return and on any tap. */
 const wakeAudio=()=>{if(actxV&&actxV.state!=='running')actxV.resume().catch(()=>{})};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){wakeAudio();const it=st.cur;if(it&&(audio.error||audio.networkState===3)&&it.played){it.tries=0;resume(it)}}});
+/* The phone's screen stays on while a sound plays (the player, the kit) or a kit is open: a game master leaves the
+   phone on the table, and a locked phone may stop the sound. Asked again when the page comes back (the phone drops it). */
+let wakeL=null,wakeAsk=false;
+const wantAwake=()=>!document.hidden&&(!!st.kit||mixOn()||(!!st.cur&&!audio.paused));
+async function keepAwake(){if(!navigator.wakeLock||wakeAsk)return;const w=wantAwake();
+  if(w&&!wakeL){wakeAsk=true;try{wakeL=await navigator.wakeLock.request('screen');wakeL.addEventListener('release',()=>{wakeL=null})}catch(_){}wakeAsk=false}
+  else if(!w&&wakeL){const l=wakeL;wakeL=null;l.release().catch(()=>{})}}
+setInterval(keepAwake,1500);addEventListener('pointerdown',()=>setTimeout(keepAwake,300),true);
+document.addEventListener('visibilitychange',()=>{keepAwake();if(!document.hidden){wakeAudio();const it=st.cur;if(it&&(audio.error||audio.networkState===3)&&it.played){it.tries=0;resume(it)}}});
 addEventListener('pageshow',wakeAudio);document.addEventListener('pointerdown',wakeAudio,true);
 function wireAudio(el){const on=(ev,f)=>el.addEventListener(ev,(...a)=>{if(el===audio)f(...a)});
 ['playing','pause','error','ended','emptied'].forEach(ev=>on(ev,endLoad));

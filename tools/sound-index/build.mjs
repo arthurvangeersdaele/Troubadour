@@ -67,7 +67,7 @@ async function collect(extra) {
         if (q) a.q = { health: q.health, healthAmb: q.healthAmb, gateFail: q.gateFail, fit: q.fit };
         a.ix = 1; out[it.url] = { a };
       }
-      else if (it.an.state === 'err' && it.bad && /does not let|HTTP 4|no audio file/i.test(it.an.msg || '')) out[it.url] = { x: it.an.msg };
+      else if (it.an.state === 'err' && it.bad && /does not let|HTTP 40[34]|HTTP 410|no audio file/i.test(it.an.msg || '')) out[it.url] = { x: it.an.msg };
     }
     return out;
   }, extra);
@@ -119,7 +119,8 @@ await browser.close(); server.close();
 
 // Write: what was heard now, then what was known before and is still current.
 const all = {};
-for (const [u, r] of Object.entries(old)) if (r.x || (r.a && r.a.v === AN_V)) all[u] = r;
+// A refusal that may pass (429: too many requests from GitHub) is never kept: the phone tries for itself.
+for (const [u, r] of Object.entries(old)) if ((r.x && /does not let|HTTP 40[34]|HTTP 410|no audio file/i.test(r.x)) || (r.a && r.a.v === AN_V)) all[u] = r;
 Object.assign(all, heard);
 const shards = Array.from({ length: N }, () => ({}));
 for (const u of Object.keys(all).sort()) shards[parseInt(keyOf(u), 16)][u] = all[u];
