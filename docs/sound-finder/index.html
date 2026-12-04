@@ -568,6 +568,7 @@ body.has-kit .top{padding-right:calc(130px + 48px)}
 .cartpop.warn{border-color:var(--danger);background:color-mix(in srgb,var(--danger) 14%,var(--bar));box-shadow:0 12px 30px var(--shadow),0 0 0 1px var(--danger) inset}
 .cartpop.warn b{color:var(--danger)}
 .cartpop.warn .why{white-space:normal;color:var(--text);line-height:1.35;grid-column:1/-1}
+.cartpop.warn .links{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}.cartpop.warn .links .btn{white-space:nowrap}
 .cartpop.warn .nm{grid-column:1/-1;white-space:normal;color:var(--text);font-weight:700;font-size:14px}
 .cartpop.warn .btn{grid-row:auto;grid-column:1/-1;justify-self:start;margin-top:4px}
 body.page-libs .cartpop.warn{display:grid}
@@ -1072,8 +1073,8 @@ function whyNoPlay(it,why,err,el){
 }
 function cantPlay(it,why,err,el,ctx){if(it&&!it.played&&!(err&&err.name==='NotAllowedError')){it.bad=true;scheduleRender()}
   const p=$('#cartPop');
-  p.innerHTML=ctx==='pack'?`<b>${ICON.warn||''}This sound cannot be downloaded</b><span class="nm">“${esc(it.title)}”</span><span class="why">Its library refuses to send the file, or the file is gone. It was taken out of your pack; it still plays on its own page.</span>${it.page?`<a class="btn small" href="${esc(it.page)}" target="_blank" rel="noopener">${ICON.ext}Open its page</a>`:''}`
-  :`<b>${ICON.warn||''}This sound cannot play here</b>${it&&it.title?`<span class="nm">“${esc(it.title)}”</span>`:''}<span class="why">${esc(whyNoPlay(it,why,err,el))}</span>${it&&it.page?`<a class="btn small" href="${esc(it.page)}" target="_blank" rel="noopener">${ICON.ext}Open its page</a>`:''}`;
+  p.innerHTML=ctx==='pack'?`<b>${ICON.warn||''}This sound cannot be downloaded</b><span class="nm">“${esc(it.title)}”</span><span class="why">Its library refuses to send the file, or the file is gone. It was taken out of your pack; it still plays on its own page.</span><span class="links">${it.page?`<a class="btn small" href="${esc(it.page)}" target="_blank" rel="noopener">${ICON.ext}Open its page</a>`:''}${it&&it.url&&/^https?:/.test(it.url)?`<a class="btn small" href="${esc(it.url)}" target="_blank" rel="noopener">${ICON.play}Sound file</a>`:''}</span>`
+  :`<b>${ICON.warn||''}This sound cannot play here</b>${it&&it.title?`<span class="nm">“${esc(it.title)}”</span>`:''}<span class="why">${esc(whyNoPlay(it,why,err,el))}</span><span class="links">${it&&it.page?`<a class="btn small" href="${esc(it.page)}" target="_blank" rel="noopener">${ICON.ext}Open its page</a>`:''}${it&&it.url&&/^https?:/.test(it.url)?`<a class="btn small" href="${esc(it.url)}" target="_blank" rel="noopener">${ICON.play}Sound file</a>`:''}</span>`;
   p.classList.add('show','warn');clearTimeout(popT);popT=setTimeout(()=>p.classList.remove('show','warn'),9000);
 }
 function toast(m,ms=2800){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),ms)}
