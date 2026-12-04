@@ -220,7 +220,14 @@ class TableSession(
 
     fun anyPlaying(l: Live = live) = cards.any { stateOf(it, l) == NativeEngine.PLAYING }
 
-    fun chapterPlaying(chapter: Int, l: Live = live) = cards.any { it.chapterIndex == chapter && (isActive(it, l) || it.waiting) }
+    /** A chapter with a sound on: a card shown in several chapters (a music added to another) lights the chapter
+     *  open if it is one of them, else its own (or the first it was added to). */
+    fun chapterPlaying(chapter: Int, l: Live = live) = cards.any { c ->
+        if (!(isActive(c, l) || c.waiting)) return@any false
+        val at = guests.filterValues { c in it }.keys.toMutableList()
+        if (c.chapterIndex != LIB) at.add(c.chapterIndex)
+        (if (chapterIndex in at) chapterIndex else at.firstOrNull()) == chapter
+    }
 
     // ------------------------------------------------------------------ actions
 

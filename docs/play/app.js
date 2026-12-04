@@ -1160,7 +1160,16 @@
     if (!story || document.hidden) return;
     const ch = story.chapters[chapterIdx];
     ZONES.forEach((z) => ch.voices[z.id].forEach((v) => (v.active || v.state === 'paused' || v.waiting || heldRandom.includes(v) || v.volMs) && paintCard(v)));
-    story.chapters.forEach((c) => c.railBtn.classList.toggle('playing', ZONES.some((z) => c.voices[z.id].some((v) => v.active || v.waiting))));
+    // A card shown in several chapters (a music added to another one) lights the chapter open, if it is one of them.
+    const lit = new Set();
+    story.all.forEach((v) => {
+      if (!(v.active || v.waiting)) return;
+      const g = story.guests || {};
+      const at = Object.keys(g).filter((k) => g[k].includes(v)).map(Number);
+      if (!v.chapter.lib) at.push(v.chapter.index);
+      lit.add(at.includes(chapterIdx) ? chapterIdx : at[0]);
+    });
+    story.chapters.forEach((c, j) => c.railBtn.classList.toggle('playing', lit.has(j)));
     if (pausedByAll.length && !pausedByAll.some((v) => v.state === 'paused')) { pausedByAll = []; paintMaster(); }
     if (musicPanel.isOpen()) musicPanel.paint();
     // The musics added from the panel: their cards live in this chapter's row too.

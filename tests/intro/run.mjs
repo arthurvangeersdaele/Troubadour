@@ -63,6 +63,8 @@ try {
   ok(!c && /1×/.test(st1), `iPhone: it plays by itself, once (${st1})`);
   const first = await page.evaluate(() => { const r = document.querySelector('.zrow .c b.nm'); return r ? r.title : ''; });
   ok(first === names.intro, `iPhone: the intro of another chapter is now first of the Music row (${first})`);
+  const dots = await page.evaluate(() => [...document.querySelectorAll('.playing')].filter((b) => b.getAttribute('aria-current') !== null).map((b) => b.getAttribute('aria-current')));
+  ok(JSON.stringify(dots) === '["true"]', `iPhone: only the chapter open shows the dot (${JSON.stringify(dots)})`);
   // An ambiance meanwhile, to see it fade out with the outro.
   await page.locator('.zrow:nth-child(2) .c .pb.play').first().click();
   await page.waitForTimeout(1500);
