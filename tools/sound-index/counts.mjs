@@ -36,7 +36,7 @@ if (process.argv.includes('--check')) {
 }
 // 1. A CSV export of every hit since the last one read (GoatCounter allows one export an hour).
 const state = read(STATE, { lastHit: 0, seen: {} });
-const start = await fetch(`${API}/export`, { method: 'POST', headers: H, body: JSON.stringify({ start_from_hit_id: state.lastHit + 1 }) });
+const start = await fetch(`${API}/export`, { method: 'POST', headers: H, body: JSON.stringify({ format: 'csv', ...(state.lastHit ? { start_from_hit_id: state.lastHit } : {}) }) });  // from the last hit read (it is read again, and skipped: seen)
 if (!start.ok) { console.log('GoatCounter refused the export:', start.status, await start.text()); process.exit(0); }
 const ex = await start.json();
 let info = ex;
