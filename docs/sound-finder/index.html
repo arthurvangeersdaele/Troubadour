@@ -1282,7 +1282,7 @@ function classify(it){
 }
 /* The library's own words come first: listening never replaces them. When they disagree, the sound shows both kinds,
    in a chip that blends their colours. Results from the first listener (before version 2) are dropped. */
-const AN_V=9;
+const AN_V=10;
 const heard=it=>it.an&&it.an.state==='ok'&&it.an.v===AN_V?it.an.type:'';
 const typeOf=it=>it.type||heard(it)||'';
 const BL_T={music:'mus',ambience:'amb',events:'sfx'},blendOf=it=>heard(it)&&heard(it)!=='voi'&&it.an.blend||null;
@@ -1608,7 +1608,7 @@ const KIND_OF=['mus','voi','amb','sfx'],VOICE_AT=.65;
    from the file's length, its share of quiet, its attacks and the first stage's leaning. On his 56 ambiances and
    events, validated one by one: 88 % (the first stage with the hand-set length lean: 70 %). It shares out the
    first stage's ambiance and event weight between them. Retrain it as the marks grow. */
-const S2={"mu":[3.59911,0.20348,0.57345,-0.23189],"sd":[2.24719,0.19636,0.35474,3.23263],"w":[-1.63936,0.28288,0.15676,0.20702],"b":-1.10329,"n":56,"feats":["dur","low","imp","p"]};
+const S2={"mu":[3.19607,0.22707,0.76546,-0.10021],"sd":[1.95164,0.22086,0.89633,2.27691],"w":[-2.40086,0.12085,0.07986,0.22137],"b":-0.64857,"n":187,"feats":["dur","low","imp","p"]};  // 4 Dec.: retrained on 187 marks (was 56); 88.5 % on marks the former one never saw, against 83.8 %
 const AMB_KW=/ambien|ambianc|atmos|background|backdrop|room ?tone|loop|field ?rec|soundscape/i,EVT_KW=/\bhit\b|impact|slam|knock|one ?shot|click|crash|bang|thud|whoosh|swoosh|punch|stab|slash/i;
 const kwOf=t=>(AMB_KW.test(t||'')?1:0)-(EVT_KW.test(t||'')?1:0);
 function eventP(p,dur,F){if(dur==null||!F)return null;

@@ -24,7 +24,9 @@ def shares(m):
     b=m.get('blend')
     if b:return b.get('ambience',0),b.get('events',0)
     rs=(m.get('row') or '').split('+');return (1. if 'ambience' in rs else 0.)/max(1,len(rs)),(1. if 'events' in rs else 0.)/max(1,len(rs))
-M=[m for f in sys.argv[1:] for m in json.load(open(f)).values() if m.get('F') and m.get('p') and m.get('row')!='none' and sum(shares(m))>=.5]
+# Files in date order: a sound marked again keeps its latest mark.
+ALL={};[ALL.update(json.load(open(f))) for f in sorted(sys.argv[1:])]
+M=[m for m in ALL.values() if m.get('F') and m.get('p') and m.get('row')!='none' and sum(shares(m))>=.5]
 # A sound in between counts for each kind by its share: it is given twice, weighted.
 M=[dict(m,row=r,_w=w/(sum(shares(m)))) for m in M for r,w in zip(['ambience','events'],shares(m)) if w>0]
 y=np.array([m['row']=='events' for m in M]);X=np.array([feat(m) for m in M]);W=np.array([m.get('_w',1.) for m in M])
