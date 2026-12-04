@@ -1,0 +1,31 @@
+name: Sound finder memory while browsing results
+
+# Plays search results one after the other, 10 s each, in WebKit (Safari's engine) and Chromium, with the real
+# libraries, and logs the memory of the browser. Run by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      q:
+        description: "Search"
+        default: "rain"
+      n:
+        description: "Sounds to play"
+        default: "40"
+
+jobs:
+  browse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [webkit, chromium]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: |
+          npm install --no-save --no-package-lock playwright@1
+          npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node tools/perf/browse.mjs --browser=${{ matrix.browser }} --q="${{ inputs.q }}" --n=${{ inputs.n }} --secs=10
