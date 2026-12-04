@@ -1351,7 +1351,7 @@ function classify(it){
 }
 /* The library's own words come first: listening never replaces them. When they disagree, the sound shows both kinds,
    in a chip that blends their colours. Results from the first listener (before version 2) are dropped. */
-const AN_V=11;
+const AN_V=12;
 // A file holding several sounds (quality(): q.pack), each one could be cut out as an event.
 const packOf=it=>it&&it.an&&it.an.state==='ok'&&it.an.q&&it.an.q.pack||null;
 const heard=it=>it.an&&it.an.state==='ok'&&it.an.v===AN_V?it.an.type:'';
@@ -1702,13 +1702,16 @@ const KIND_OF=['mus','voi','amb','sfx'],VOICE_AT=.65;
    from the file's length, its share of quiet, its attacks and the first stage's leaning. On his 56 ambiances and
    events, validated one by one: 88 % (the first stage with the hand-set length lean: 70 %). It shares out the
    first stage's ambiance and event weight between them. Retrain it as the marks grow. */
-const S2={"mu":[3.19607,0.22707,0.76546,-0.10021],"sd":[1.95164,0.22086,0.89633,2.27691],"w":[-2.40086,0.12085,0.07986,0.22137],"b":-0.64857,"n":187,"feats":["dur","low","imp","p"]};  // 4 Dec.: retrained on 187 marks (was 56); 88.5 % on marks the former one never saw, against 83.8 %
+const S2={"mu":[2.96201,0.23418,0.77427,0.07683,0.09921],"sd":[1.91203,0.22341,0.82307,2.14887,0.71968],"w":[-2.32029,0.06352,-0.07903,0.30879,-0.69721],"b":-0.26349,"n":252,"feats":["dur","low","imp","p","kw"]};  // 4 Dec. evening: 252 marks, with the words of the title and the library's tags (leave-one-out 88.9 %, 86.9 % without the words; 90.7 % on the marks that carry tags)
+// The words the second stage reads (as tools/listener-training/stage2.py): an ambiance's, an event's.
+const S2_AMB=/ambien|ambianc|atmos|background|backdrop|room ?tone|loop|field ?rec|soundscape|forest|night|rain|wind|ocean|sea|river|stream|waves|crowd|market|tavern|traffic|city|street|birds|crickets|insects|cave|drone|hum/,S2_EVT=/\bhit\b|impact|slam|knock|one ?shot|click|crash|bang|thud|swoosh|whoosh|punch|step\b|door|bell|shot|gunshot|explosion|scream|roar|growl|clang|sword|creak|splash|pop\b|beep|drop\b|stab|slash/;
+const s2kw=t=>{t=String(t||'').toLowerCase();return (S2_AMB.test(t)?1:0)-(S2_EVT.test(t)?1:0)};
 const AMB_KW=/ambien|ambianc|atmos|background|backdrop|room ?tone|loop|field ?rec|soundscape/i,EVT_KW=/\bhit\b|impact|slam|knock|one ?shot|click|crash|bang|thud|whoosh|swoosh|punch|stab|slash/i;
 const kwOf=t=>(AMB_KW.test(t||'')?1:0)-(EVT_KW.test(t||'')?1:0);
-function eventP(p,dur,F){if(dur==null||!F)return null;
-  const x={dur:Math.log(Math.max(dur,.3)),low:F.low,imp:Math.log10(Math.max(F.imp,1)),p:Math.log((p[3]+1e-3)/(p[2]+1e-3))};
+function eventP(p,dur,F,words){if(dur==null||!F)return null;
+  const x={dur:Math.log(Math.max(dur,.3)),low:F.low,imp:Math.log10(Math.max(F.imp,1)),p:Math.log((p[3]+1e-3)/(p[2]+1e-3)),kw:s2kw(words)};
   const z=S2.feats.reduce((a,k,i)=>a+S2.w[i]*(x[k]-S2.mu[i])/S2.sd[i],S2.b);return 1/(1+Math.exp(-z))}
-function kindOf(p,dur,F){const q=p.slice(),pe=eventP(p,dur,F);
+function kindOf(p,dur,F,words){const q=p.slice(),pe=eventP(p,dur,F,words);
   if(pe!=null){const m=q[2]+q[3];q[2]=m*(1-pe);q[3]=m*pe}
   else if(dur!=null){const k=dur<4?2:dur<10?1.2:dur<30?.7:dur<120?.15:.05;q[3]*=k;q[2]/=Math.sqrt(k)}
   const t=q.reduce((a,b)=>a+b,0),n=q.map(v=>v/t),o=n.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]),r3=v=>Math.round(v*1000)/1000;const t3=n[0]+n[2]+n[3],blend=t3>.05?{music:+(n[0]/t3).toFixed(2),ambience:+(n[2]/t3).toFixed(2),events:+(n[3]/t3).toFixed(2)}:null;
@@ -1868,7 +1871,7 @@ async function analyse(it){
       if(it.url){anCache[it.url]={type:'voi',sure:true,F:null,word:true,v:AN_V};saveAnCache()}
       savePackItem(it);refresh(it);if(st.kit)kitHeard(it);scheduleRender();return}
     const F=features(x16);Object.assign(F,singShare(P));let r=decide(F,it.dur);
-    try{const x=lmVec(F,descr(x16,P));r={...r,...kindOf(lmRun(LM_KIND,x),it.dur,F),kw:kwOf(it.title)};try{r.W=wholeOf(x16,keep.ab,it.dur)}catch(_){}r.pv=Math.round(lmRun(LM_VOICE,x)[0]*1000)/1000}catch(e){}
+    try{const x=lmVec(F,descr(x16,P));r={...r,...kindOf(lmRun(LM_KIND,x),it.dur,F,(it.title||'')+' '+(it.kw||'')),kw:kwOf(it.title)};try{r.W=wholeOf(x16,keep.ab,it.dur)}catch(_){}r.pv=Math.round(lmRun(LM_VOICE,x)[0]*1000)/1000}catch(e){}
     // A song often opens on its instruments: when the start sings no voice, a second piece from the middle is heard
     // (a byte range of an MP3, which can be decoded from any frame). Libraries that refuse ranges keep the start only.
     if(r.type==='mus'&&!(r.pv!=null?r.pv>=VOICE_AT:hasVoiceF(F))&&!it.blobKey&&/mp3/i.test(it.ext||it.url)&&total>got*1.6){

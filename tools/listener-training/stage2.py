@@ -18,7 +18,8 @@ def content(m):  # the model's own probabilities, before the length lean (marks 
 FEATS=['dur','low','imp','p','kw']
 def feat(m):
     q=content(m);F=m['F']
-    return [np.log(max(m.get('dur') or 1,.3)),F['low'],np.log10(max(F['imp'],1)),np.log((q[3]+1e-3)/(q[2]+1e-3)),kw(m.get('title'))]
+    # The words: the title, and the library's tags when the mark carries them (marks from 4 Dec. evening).
+    return [np.log(max(m.get('dur') or 1,.3)),F['low'],np.log10(max(F['imp'],1)),np.log((q[3]+1e-3)/(q[2]+1e-3)),kw((m.get('title') or '')+' '+(m.get('tags') or ''))]
 def shares(m):
     # From 2 Dec. a mark carries a blend (how much music, ambiance, event); before, one kind or a pair.
     b=m.get('blend')
@@ -37,6 +38,7 @@ for cols in [[0],[0,3],[0,1,2,3],[0,1,2,3,4],[0,4],[0,3,4]]:
     for i in range(len(y)):
         k=np.ones(len(y),bool);k[i]=False;c=mk().fit(X[k][:,cols],y[k],logisticregression__sample_weight=W[k]);ok+=c.predict(X[i:i+1,cols])[0]==y[i]
     print([FEATS[c] for c in cols],'leave-one-out',round(ok/len(y),3))
-cols=[0,1,2,3];c=mk().fit(X[:,cols],y,logisticregression__sample_weight=W);s=c.steps[0][1];l=c.steps[1][1]
+# 4 Dec. evening, 252 marks: the words help (leave-one-out 86.9 % without, 88.9 % with title and tags).
+cols=[0,1,2,3,4];c=mk().fit(X[:,cols],y,logisticregression__sample_weight=W);s=c.steps[0][1];l=c.steps[1][1]
 json.dump({'mu':np.round(s.mean_,5).tolist(),'sd':np.round(s.scale_,5).tolist(),'w':np.round(l.coef_[0],5).tolist(),'b':round(float(l.intercept_[0]),5),'n':len(M),'feats':[FEATS[i] for i in cols]},open(__import__('os').environ.get('ML','/tmp/ml')+'/stage2.json','w'))
 print(json.dumps(json.load(open(__import__('os').environ.get('ML','/tmp/ml')+'/stage2.json'))))
