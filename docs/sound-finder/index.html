@@ -590,9 +590,11 @@ body.page-libs .cartpop.warn{display:grid}
 /* Rate by ear (#rate). A deliberate exception to the graphic charter (Arthur, 30 Nov.): the layout of a swipe app
    (one big card, a stack behind, round buttons) and of a live quiz (coloured answer tiles, results as bars). Only
    Troubadour's colours are kept. */
-.rb{position:fixed;inset:0;z-index:20;background:radial-gradient(120% 70% at 50% -10%,color-mix(in srgb,var(--rk,var(--gold)) 16%,transparent),transparent 60%),var(--bg);display:flex;flex-direction:column;padding:max(8px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom));overflow:hidden;--rk:var(--gold);transition:background .4s}
+@property --ck{syntax:'<color>';inherits:true;initial-value:#e0a63a}
+@property --rk{syntax:'<color>';inherits:true;initial-value:#e0a63a}
+.rb{transition:--rk .7s ease;position:fixed;inset:0;z-index:20;background:radial-gradient(120% 70% at 50% -10%,color-mix(in srgb,var(--rk,var(--gold)) 16%,transparent),transparent 60%),var(--bg);display:flex;flex-direction:column;padding:max(8px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom));overflow:hidden;--rk:var(--gold);transition:background .4s}
 .rb[hidden]{display:none}
-.rb.k-music{--rk:var(--music)}.rb.k-ambience{--rk:var(--amb)}.rb.k-events{--rk:var(--evt)}.rb.k-none{--rk:var(--muted)}
+.rb{--rk:#9aa0ab}.rb.k-music{--rk:var(--music)}.rb.k-ambience{--rk:var(--amb)}.rb.k-events{--rk:var(--evt)}.rb.k-none{--rk:var(--muted)}
 .rb-top{display:flex;align-items:center;justify-content:space-between;gap:10px;height:48px;max-width:520px;width:100%;margin:0 auto}
 .rb-ico{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--text);display:grid;place-items:center;cursor:pointer}
 .rb-ico svg{width:20px;height:20px}
@@ -600,6 +602,7 @@ body.page-libs .cartpop.warn{display:grid}
 .rb-count span{display:inline-flex;align-items:center;gap:5px}.rb-count i{width:9px;height:9px;border-radius:50%;background:var(--c)}
 .rb-stage{flex:1;min-height:0;position:relative;max-width:520px;width:100%;margin:8px auto 4px}
 .rb-card{position:absolute;inset:0;border-radius:24px;overflow:hidden;background:linear-gradient(165deg,color-mix(in srgb,var(--ck,var(--gold)) 30%,var(--card)),var(--card) 55%,color-mix(in srgb,var(--bg) 70%,var(--card)));border:1px solid color-mix(in srgb,var(--ck,var(--gold)) 35%,var(--line));box-shadow:0 18px 40px var(--shadow);display:flex;flex-direction:column;touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .32s}
+.rb-card:not(.ghost){transition:--ck .7s ease,border-color .7s ease,box-shadow .7s ease,transform .35s}
 .rb-card.drag{transition:none}
 .rb-card.ghost{transform:translateY(26px) scale(.95);pointer-events:none;filter:brightness(.8) saturate(.8)}.rb-card.ghost.g2{transform:translateY(46px) scale(.9);filter:brightness(.6) saturate(.7)}
 /* The deck, in the pad's light (Arthur, 4 Dec.): each card is a thick tile standing on its darker edge, lit from
@@ -611,7 +614,7 @@ body.page-libs .cartpop.warn{display:grid}
 .rb-stage>.rb-card{bottom:40px}
 .rb-card.in{animation:rbin .35s cubic-bezier(.2,.8,.2,1)}
 @keyframes rbin{from{transform:translateY(26px) scale(.95);filter:brightness(.62)}}
-.rb-card[data-k=music]{--ck:var(--music)}.rb-card[data-k=ambience]{--ck:var(--amb)}.rb-card[data-k=events]{--ck:var(--evt)}.rb-card[data-k=none]{--ck:var(--muted)}
+.rb-card{--ck:#b9bec8}.rb-card[data-k=music]{--ck:var(--music)}.rb-card[data-k=ambience]{--ck:var(--amb)}.rb-card[data-k=events]{--ck:var(--evt)}.rb-card[data-k=none]{--ck:var(--muted)}
 .rb-art{position:relative;flex:1;min-height:90px;margin:46px 18px 0;cursor:ew-resize;touch-action:none}
 .rb-eq{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:4px;opacity:.28;filter:blur(.3px)}
 .rb-eq b{flex:1;max-width:9px;border-radius:5px;background:linear-gradient(to top,var(--ck,var(--gold)),color-mix(in srgb,var(--ck,var(--gold)) 30%,transparent));height:calc(var(--h) * 100%);max-height:150px;transform-origin:50% 50%;transform:scaleY(.35);transition:transform .4s}
@@ -648,14 +651,15 @@ body.page-libs .cartpop.warn{display:grid}
 .rb-tags .rk{background:var(--ck);color:var(--gold-ink)}
 /* Not yet placed: a grey card, with the sheen of the three kinds' colours turning on it, as on brushed metal. */
 @property --sh{syntax:'<angle>';inherits:false;initial-value:0deg}
-.rb-card:not([data-k]):not(.ghost){--ck:#c9cdd6;background:linear-gradient(165deg,#3a3d45,#24262c 55%,#1b1c21);border-color:color-mix(in srgb,#fff 18%,var(--line))}
-.rb-card:not([data-k]):not(.ghost)::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;opacity:.32;mix-blend-mode:soft-light;
+.rb-card:not(.ghost)::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;opacity:0;transition:opacity .8s ease;mix-blend-mode:soft-light;
   background:conic-gradient(from var(--sh) at 30% 20%,var(--music),var(--evt),var(--amb),var(--music));animation:rbsheen 9s linear infinite}
-.rb-card:not([data-k]):not(.ghost)::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+.rb-card:not(.ghost)::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;opacity:0;transition:opacity .8s ease;
   background:radial-gradient(120% 60% at 20% 0%,rgba(255,255,255,.22),transparent 55%),linear-gradient(115deg,transparent 35%,rgba(255,255,255,.08) 45%,transparent 55%)}
-.rb-card:not([data-k]) > *{position:relative;z-index:1}.rb-card:not([data-k]) .rb-stamp{position:absolute}
-.rb-card:not([data-k]) .rb-play{background:linear-gradient(160deg,#fff,#c9cdd6 60%,#9ea3ad);color:#1b1c21;box-shadow:0 8px 24px rgba(0,0,0,.45),inset 0 1px 0 #fff}
-.rb-card:not([data-k]) .rb-env .done path{fill:url(#rbIri);fill:#e8eaf0}
+.rb-card:not([data-k]):not(.ghost)::before{opacity:.32}.rb-card:not([data-k]):not(.ghost)::after{opacity:1}
+.rb-card:not(.ghost)>:not(.rb-stamp):not(.rb-verdict):not(.rb-wait){position:relative;z-index:1}
+.rb-play::before{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(160deg,rgba(255,255,255,.75),rgba(255,255,255,0) 60%);opacity:0;transition:opacity .7s;pointer-events:none}
+.rb-card:not([data-k]) .rb-play::before{opacity:1}.rb-card:not([data-k]) .rb-play{color:#1b1c21}
+.rb-verdict,.rb-wait{animation:rbfade .5s ease both}@keyframes rbfade{from{opacity:0;transform:translateY(-4px)}}
 @keyframes rbsheen{to{--sh:360deg}}
 @media(prefers-reduced-motion:reduce){.rb-card:not([data-k])::before{animation:none}}
 .rb-verdict{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:center;pointer-events:none}
@@ -664,7 +668,14 @@ body.page-libs .cartpop.warn{display:grid}
 .rb-stamp{position:absolute;top:60px;padding:6px 14px;border:4px solid;border-radius:10px;font:900 30px/1 var(--font-ui);letter-spacing:2px;opacity:0;pointer-events:none;z-index:3}
 .rb-stamp.r{left:22px;color:var(--gold);transform:rotate(-16deg)}.rb-stamp.l{right:22px;color:var(--danger);transform:rotate(16deg)}.rb-stamp.u{left:50%;top:auto;bottom:130px;color:var(--amb);transform:translateX(-50%) rotate(-6deg)}
 .rb-wait{position:absolute;left:50%;top:18px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;padding:6px 12px;border-radius:999px;background:color-mix(in srgb,var(--bg) 85%,transparent);font:600 13px var(--font-ui);z-index:2}
-.rb-panel{max-width:520px;width:100%;margin:0 auto;display:grid;gap:10px}
+.rb-panel{max-width:520px;width:100%;margin:0 auto;display:grid;gap:10px;transition:opacity .22s ease,transform .22s ease}
+.rb-panel.swap{opacity:0;transform:translateY(10px) scale(.98)}
+#rbCard{view-transition-name:rbcard}.rb-panel{view-transition-name:rbpanel}
+::view-transition-group(rbcard),::view-transition-group(rbpanel){animation-duration:.45s;animation-timing-function:cubic-bezier(.3,.8,.3,1)}
+::view-transition-old(rbpanel){animation:rbvtout .2s ease both}::view-transition-new(rbpanel){animation:rbvtin .35s .1s ease both}
+::view-transition-old(rbcard){display:none}::view-transition-new(rbcard){animation:none;height:100%;object-fit:none;object-position:top}
+@keyframes rbvtout{to{opacity:0;transform:translateY(8px)}}@keyframes rbvtin{from{opacity:0;transform:translateY(10px)}}
+@media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
 .rb-back{justify-self:center;border:0;background:none;color:var(--muted);font:600 14px var(--font-ui);padding:6px 10px;min-height:36px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .rb-sheet .rb-back{justify-self:start;padding-left:0}
 .rb-q{margin:0;text-align:center;font:800 20px/1.2 var(--font-ui)}
@@ -3225,7 +3236,7 @@ async function calStart(){
 }
 const rbBars=uid=>{let h=0;for(const c of uid)h=(h*31+c.charCodeAt(0))>>>0;return Array.from({length:26},(_,i)=>{h=(h*1103515245+12345)>>>0;const v=.25+(h%1000)/1000*.75;return `<b style="--h:${(v*(.6+.4*Math.sin(i/26*Math.PI))).toFixed(2)};--d:${((h>>10)%100/100).toFixed(2)}"></b>`}).join('')};
 function rbCard(it,k){const heard=it.an&&it.an.state==='ok'?it.an:null,auto=heard?KIND_ROW[heard.type]:null,wait=k&&fitOf(it,rowsOf(k)[0])==null;
-  return `<article class="rb-card in" id="rbCard"${k?` data-k="${rowsOf(k)[0]}"`:''}>
+  return `<article class="rb-card in" id="rbCard" data-uid="${esc(it.uid||it.url)}"${k?` data-k="${rowsOf(k)[0]}"`:''}>
     <span class="rb-stamp r">EXCELLENT</span><span class="rb-stamp l">BAD</span><span class="rb-stamp u">OK</span>
     ${k&&heard?`<div class="rb-verdict"><span class="${k&&rowsOf(k).includes(auto)?'ok':'miss'}">${k&&rowsOf(k).includes(auto)?'✓ The page heard it too':'✗ The page heard '+AUTO_NAME[heard.type]}</span></div>`:k&&wait?'<div class="rb-wait"><span class="ldr" style="width:14px;height:14px;border-width:2px"></span> The page is measuring it</div>':''}
     <div class="rb-art rb-scrub" id="rbArt" role="slider" tabindex="0" aria-label="Position in the sound: arrows jump"><div class="rb-eq" aria-hidden="true">${rbBars(it.uid||it.url)}</div>
@@ -3244,11 +3255,21 @@ function rbCard(it,k){const heard=it.an&&it.an.state==='ok'?it.an:null,auto=hear
 const jumpIcon=back=>`<svg viewBox="0 0 24 24" class="i" aria-hidden="true" style="${back?'':'transform:scaleX(-1)'}"><path d="M7.5 6.2A8 8 0 1 1 4.3 14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M7.9 2.6 7.3 6.6 11.2 7.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><b></b>`;
 function rbJumps(){const b=$('#rbJb'),f=$('#rbJf');if(!b)return;b.innerHTML=jumpIcon(true);f.innerHTML=jumpIcon(false);
   b.setAttribute('aria-label','Back: 1 s, tap again for 10 s, again for 30 s');f.setAttribute('aria-label','Forward: 1 s, tap again for 10 s, again for 30 s')}
-async function rbEnvOf(it){if(it.env)return it.env;const blob=await getBlob(it),ab=await blob.arrayBuffer();let buf;
-  for(const sr of [8000,22050,44100]){try{buf=await new OfflineAudioContext(1,1,sr).decodeAudioData(ab.slice(0));break}catch(_){}}
-  if(!buf)throw new Error('cannot decode');const N=120,L=buf.length,ch=[...Array(buf.numberOfChannels)].map((_,c)=>buf.getChannelData(c)),pk=new Float32Array(N);
-  for(let i=0;i<N;i++){const a=Math.floor(i*L/N),b=Math.floor((i+1)*L/N);let m=0;for(const d of ch)for(let j=a;j<b;j+=4){const v=Math.abs(d[j]);if(v>m)m=v}pk[i]=m}
-  const srt=[...pk].sort((x,y)=>x-y),ref=srt[Math.floor(N*.97)]||1;it.env=[...pk].map(v=>Math.max(.04,Math.min(1,Math.pow(v/ref,.7))));return it.env}
+/* Drawing the whole sound means decoding it whole, which a phone pays for in memory: one sound at a time, with one
+   decoder kept for all, files over 12 MB on phones (40 MB elsewhere) not drawn, the file let go once drawn, and a
+   sound never decoded twice (the same promise serves every card that asks). */
+let rbDec=null,rbEnvQ=Promise.resolve();
+async function rbEnvOf(it){if(it.env)return it.env;if(it.envP)return it.envP;
+  it.envP=(rbEnvQ=rbEnvQ.catch(()=>{}).then(async()=>{const blob=await getBlob(it);
+    if(blob.size>(matchMedia('(pointer:coarse)').matches?12e6:40e6))throw new Error('too big to draw');
+    let ab=await blob.arrayBuffer(),buf=null;
+    try{rbDec=rbDec||new OfflineAudioContext(1,1,22050);buf=await rbDec.decodeAudioData(ab)}catch(_){rbDec=null}
+    ab=null;if(!buf)throw new Error('cannot decode');
+    const N=120,L=buf.length,ch=[...Array(buf.numberOfChannels)].map((_,c)=>buf.getChannelData(c)),pk=new Float32Array(N);
+    for(let i=0;i<N;i++){const a=Math.floor(i*L/N),b=Math.floor((i+1)*L/N);let m=0;for(const d of ch)for(let j=a;j<b;j+=4){const v=Math.abs(d[j]);if(v>m)m=v}pk[i]=m}
+    buf=null;if(!it.kitT&&!inPack(it))blobCache.delete(it.url);
+    const srt=[...pk].sort((x,y)=>x-y),ref=srt[Math.floor(N*.97)]||1;it.env=[...pk].map(v=>Math.max(.04,Math.min(1,Math.pow(v/ref,.7))));return it.env}));
+  it.envP.catch(()=>{it.envP=null;it.envFail=true});return it.envP}
 function rbEnvDraw(env){const n=env.length,X=i=>(i/(n-1))*200,Y=(v,s)=>50+s*v*44,sm=a=>a.map((v,i)=>(a[Math.max(0,i-1)]+2*v+a[Math.min(n-1,i+1)])/4),e=sm(sm(env));
   const curve=(pts)=>pts.map((p,i)=>{if(!i)return `M${p[0].toFixed(1)} ${p[1].toFixed(1)}`;const a=pts[i-1],c=(a[0]+p[0])/2;return `C${c.toFixed(1)} ${a[1].toFixed(1)} ${c.toFixed(1)} ${p[1].toFixed(1)} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`}).join('');
   const top=e.map((v,i)=>[X(i),Y(v,-1)]),bot=e.map((v,i)=>[X(i),Y(v,1)]).reverse(),inner=e.map((v,i)=>[X(i),Y(v*.45,-1)]),innerB=e.map((v,i)=>[X(i),Y(v*.45,1)]).reverse();
@@ -3256,7 +3277,7 @@ function rbEnvDraw(env){const n=env.length,X=i=>(i/(n-1))*200,Y=(v,s)=>50+s*v*44
   const svg=k=>`<svg viewBox="0 0 200 100" preserveAspectRatio="none"><defs><linearGradient id="rbg${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="s0"/><stop offset=".5" class="s1"/><stop offset="1" class="s0"/></linearGradient></defs>
     <path class="sh" d="${shape}" fill="url(#rbg${k})"/><path class="co" d="${core}"/><path class="ln" d="${lines}"/><path class="ed" d="${curve(top)}"/><path class="ed" d="${curve(bot.slice().reverse())}"/><line class="mid" x1="0" y1="50" x2="200" y2="50"/></svg>`;
   const L=$$('#rbEnv .lay');if(L[0])L[0].innerHTML=svg('a');if(L[1])L[1].innerHTML=svg('b');$('#rbEnv').classList.add('on')}
-async function rbEnvLoad(it){try{const env=await rbEnvOf(it);const x=calSt.pool[calSt.i];if(x&&x.it===it&&$('#rbEnv'))rbEnvDraw(env)}catch(_){}}
+async function rbEnvLoad(it){try{const env=await rbEnvOf(it);const x=calSt.pool[calSt.i];if(x&&x.it===it&&$('#rbEnv'))rbEnvDraw(env)}catch(_){const x=calSt.pool[calSt.i];if(x&&x.it===it&&$('#rbEnv'))rbEnvDraw(Array(120).fill(.06))}}
 function rbSeekTo(frac){const x=calSt.pool[calSt.i];if(!x)return;const go=()=>{if(isFinite(audio.duration)){try{audio.currentTime=Math.max(0,Math.min(audio.duration-.05,frac*audio.duration))}catch(_){}rbTick()}};
   if(st.cur&&st.cur.uid===x.it.uid&&audio.src)go();else{play(x.it);audio.addEventListener('loadedmetadata',go,{once:true})}}
 const rbJ={dir:0,t:0,n:-1};
@@ -3272,6 +3293,12 @@ function rbJump(dir,btn){const x=calSt.pool[calSt.i];if(!x)return;if(!(st.cur&&s
   $('#cal').addEventListener('keydown',e=>{if(e.target.id!=='rbArt')return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();e.stopPropagation();rbJump(e.key==='ArrowLeft'?-1:1)}});
 })();
 const licName=it=>normLic(it.lic)||'Licence on its page';
+/* The panel under the card changes by fading out, then in with its new content (never a jump). Same content: kept. */
+function rbPanel(html,after){const p=$('#rbPanel');if(!p)return;if(p.dataset.html===html&&p.innerHTML.trim()){after&&after();return}p.dataset.html=html;
+  clearTimeout(rbPanel.t);if(!p.innerHTML.trim()||matchMedia('(prefers-reduced-motion: reduce)').matches){p.innerHTML=html;after&&after();return}
+  // Where the browser can, the card and the panel morph into their new sizes and places (view transition).
+  if(document.startViewTransition){try{document.startViewTransition(()=>{p.innerHTML=html;after&&after()});return}catch(_){}}
+  p.classList.add('swap');rbPanel.t=setTimeout(()=>{p.innerHTML=html;void p.offsetWidth;p.classList.remove('swap');after&&after()},200)}
 function calShow(fresh){
   const x=calSt.pool[calSt.i];$('#cal').className='rb'+(calSt.step==='mark'&&calSt.kind?' k-'+rowsOf(calSt.kind)[0]:'');
   if(!x){$('#rbStage').innerHTML=`<div class="rb-start"><h2>Rate by ear</h2><p>${calSt.pool.length?'This pool is done. Start a new one for more sounds.':'Hear sounds from the kits’ searches. Say what each one is, then swipe it: right excellent, up OK, left bad. Your answers teach the page to listen.'}</p><button class="rb-go" type="button" id="calGo">${calSt.pool.length?'New pool':'Start'}</button></div>`;$('#rbPanel').innerHTML='';calResults();return}
@@ -3282,17 +3309,23 @@ function calShow(fresh){
   if(!it.an)queueAnalyse([it]);
   const k=calSt.step==='mark'?calSt.kind:null,wait=k&&fitOf(it,rowsOf(k)[0])==null;
   const ghosts=calSt.pool.slice(calSt.i+1,calSt.i+3).map((_,j)=>`<div class="rb-card ghost g${j+1}"></div>`).reverse().join('');
-  $('#rbStage').innerHTML=ghosts+rbCard(it,k);rbJumps();if(it.env)rbEnvDraw(it.env);else rbEnvLoad(it);
-  if(!fresh)$('#rbCard').classList.remove('in');
-  if(!k)$('#rbPanel').innerHTML=`<p class="rb-q">What is it? Press where it sits</p><div class="rb-kring" id="rbRing"><div class="rb-donut" role="slider" tabindex="0" aria-label="Music, ambiance or event, and how much of each: keys 1 to 3 for one kind alone" aria-valuetext="not set"></div>
+  const old=$('#rbCard');
+  if(old&&old.dataset.uid===String(it.uid||it.url)){
+    // Same sound, its kind just given (or taken back): the card stays and changes in place, its colours blending.
+    const t=document.createElement('div');t.innerHTML=rbCard(it,k);const nc=t.firstElementChild;
+    if(nc.dataset.k)old.dataset.k=nc.dataset.k;else delete old.dataset.k;
+    old.querySelectorAll('.rb-verdict,.rb-wait').forEach(e=>e.remove());nc.querySelectorAll('.rb-verdict,.rb-wait').forEach(e=>old.insertBefore(e,old.querySelector('.rb-art')));
+    old.querySelector('.rb-tags').innerHTML=nc.querySelector('.rb-tags').innerHTML;old.classList.remove('in');
+  }else{$('#rbStage').innerHTML=ghosts+rbCard(it,k);rbJumps();if(it.env)rbEnvDraw(it.env);else if(it.envFail)rbEnvDraw(Array(120).fill(.06));else rbEnvLoad(it);if(!fresh)$('#rbCard').classList.remove('in')}
+  if(!k)rbPanel(`<p class="rb-q">What is it? Press where it sits</p><div class="rb-kring" id="rbRing"><div class="rb-donut" role="slider" tabindex="0" aria-label="Music, ambiance or event, and how much of each: keys 1 to 3 for one kind alone" aria-valuetext="not set"></div>
       <svg class="rb-labs" viewBox="0 0 100 100" aria-hidden="true"><path id="rbTop" d="M17.7 50A32.3 32.3 0 0 1 82.3 50" fill="none"/><path id="rbBot" d="M17.35 31.15A37.7 37.7 0 1 0 82.65 31.15" fill="none"/>
         <text><textPath href="#rbTop" startOffset="50%" text-anchor="middle">Music</textPath></text>
         <text><textPath href="#rbBot" startOffset="25%" text-anchor="middle">Ambiance</textPath></text>
         <text><textPath href="#rbBot" startOffset="75%" text-anchor="middle">Event</textPath></text></svg>
-      <button class="rb-trash" type="button" data-k="none" aria-label="Unusable, none of the three (key 4)">${ICON.trash}<span>Unusable</span></button><i class="rb-mark" hidden></i></div><output class="rb-mixout" id="rbMixOut"></output>`;
-  else $('#rbPanel').innerHTML=`<button class="rb-back" type="button" id="rbBack">‹ Not ${kindName(k,calSt.mix)}? Change the kind</button><p class="rb-q">How good is it as ${kindName(k,calSt.mix)}?</p>
+      <button class="rb-trash" type="button" data-k="none" aria-label="Unusable, none of the three (key 4)">${ICON.trash}<span>Unusable</span></button><i class="rb-mark" hidden></i></div><output class="rb-mixout" id="rbMixOut"></output>`);
+  else rbPanel(`<button class="rb-back" type="button" id="rbBack">‹ Not ${kindName(k,calSt.mix)}? Change the kind</button><p class="rb-q">How good is it as ${kindName(k,calSt.mix)}?</p>
     <div class="rb-acts"><button class="rb-act bad" type="button" data-m="1" aria-label="Bad"${wait?' disabled':''}>${RB_SVG.x}</button><button class="rb-act ok" type="button" data-m="2" aria-label="OK"${wait?' disabled':''}>${RB_SVG.up}</button><button class="rb-act best" type="button" data-m="3" aria-label="Excellent"${wait?' disabled':''}>${RB_SVG.star}</button></div>
-    <div class="rb-actl"><span>Bad ←</span><span>OK ↑</span><span>→ Excellent</span></div>`;
+    <div class="rb-actl"><span>Bad ←</span><span>OK ↑</span><span>→ Excellent</span></div>`);
   if(calSt.played!==it){calSt.played=it;play(it)}rbTick();calKinds();
 }
 /* Active learning (doc §9, 2): two cards in three are the one, among the next eight already heard, that the page is
@@ -3329,7 +3362,7 @@ function rbPoll(it,k){const a=it.an&&it.an.state==='ok'?it.an:null;
   return `<p class="rb-q" style="font-size:16px">${rowsOf(k).includes(top)?'The page heard the same':'The page heard something else'}</p><div class="rb-poll">${TILE.map(([id,t])=>`<div class="${id===top?'lead':''}${rowsOf(k).includes(id)?' you':''}" style="--tc:${TC[id]}"><i data-w="${Math.round((p[id]||0)*100)}"></i><span>${t}</span><em>${Math.round((p[id]||0)*100)} %</em></div>`).join('')}</div>`}
 function calKind(k,mix){const x=calSt.pool[calSt.i];if(!x||calSt.step!=='kind'||calSt.busy)return;calSt.busy=true;calSt.kind=k;calSt.mix=mix||(k==='none'?null:{music:0,ambience:0,events:0,[k]:1});
   if(k==='none')$('#rbPanel .rb-trash')?.classList.add('pick');
-  setTimeout(()=>{$('#rbPanel').innerHTML=rbPoll(x.it,k);requestAnimationFrame(()=>$$('#rbPanel .rb-poll i').forEach(i=>i.style.width=i.dataset.w+'%'))},350);
+  setTimeout(()=>rbPanel(rbPoll(x.it,k),()=>requestAnimationFrame(()=>$$('#rbPanel .rb-poll i').forEach(i=>i.style.width=i.dataset.w+'%'))),350);
   setTimeout(()=>{calSt.busy=false;if(calSt.pool[calSt.i]!==x)return;if(k==='none')return calWhy();calSt.step='mark';calShow()},1900);
 }
 function calMark(m){
