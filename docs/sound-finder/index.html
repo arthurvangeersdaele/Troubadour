@@ -241,6 +241,7 @@ input[type=range]{accent-color:var(--accent)}
 #seek{flex:1;min-width:0}#vol{width:100px}
 #toast{position:fixed;left:50%;bottom:calc(200px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100vw - 40px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
 #toast.show{opacity:1}
+#toast.diag{pointer-events:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}#toast.diag .btn{padding:6px 12px;min-height:0}
 dialog{width:min(720px,100vw - 24px);max-height:calc(100dvh - 24px);border-radius:16px;background:var(--bar);color:var(--text);border:1px solid var(--line);padding:0 20px 18px;box-shadow:0 30px 80px var(--shadow)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 dialog .dh{position:sticky;top:0;background:var(--bar);display:flex;justify-content:space-between;align-items:center;padding:16px 0 10px;z-index:1}
@@ -1076,7 +1077,14 @@ function cantPlay(it,why,err,el,ctx){if(it&&!it.played&&!(err&&err.name==='NotAl
   :`<b>${ICON.warn||''}This sound cannot play here</b>${it&&it.title?`<span class="nm">“${esc(it.title)}”</span>`:''}<span class="why">${esc(whyNoPlay(it,why,err,el))}</span><span class="links">${it&&it.page?`<a class="btn small" href="${esc(it.page)}" target="_blank" rel="noopener">${ICON.ext}Open its page</a>`:''}${it&&it.url&&/^https?:/.test(it.url)?`<a class="btn small" href="${esc(it.url)}" target="_blank" rel="noopener">${ICON.play}Sound file</a>`:''}</span>`;
   p.classList.add('show','warn');clearTimeout(popT);popT=setTimeout(()=>p.classList.remove('show','warn'),9000);
 }
-function toast(m,ms=2800){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),ms)}
+/* ---------- After a crash: what the page was doing ----------
+   Every few seconds the page writes, in this browser only, a short record of what it is doing (sounds heard and
+   played, kit, memory held). If the phone kills the page, the next opening finds a record that was never closed and
+   offers to copy it, so the cause can be found. Nothing leaves the phone. */
+const DIAG={t0:Date.now(),ev:[],n:{play:0,hear:0,heard:0,known:0,search:0,kit:0},busy:0};
+const hostExt=u=>{try{const x=new URL(u);return x.host.replace(/^www\./,'')+' '+((x.pathname.match(/\.(\w{2,4})$/)||[])[1]||'')}catch(_){return ''}};
+function crumb(k,d){DIAG.n[k]=(DIAG.n[k]||0)+1;DIAG.ev.push([Math.round((Date.now()-DIAG.t0)/1000),k,d||'']);if(DIAG.ev.length>40)DIAG.ev.shift()}
+function toast(m,ms=2800){const t=$('#toast');t.classList.remove('diag');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),ms)}
 function saveBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 async function copy(text){try{await navigator.clipboard.writeText(text);return true}catch(e){const t=document.createElement('textarea');t.value=text;document.body.append(t);t.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}t.remove();return ok}}
 /* The id of a sound: the first 16 hex digits of the SHA-256 of its bytes. Pure script when the browser
@@ -1819,7 +1827,7 @@ async function analyse(it){
   it.an={state:'run'};refresh(it);
   // Heard already on GitHub (the index of known sounds): nothing to fetch, nothing to decode.
   const kn=it.url&&!it.blobKey&&!it.full?await known(it.url):null;
-  if(kn&&(kn.x||kn.a&&kn.a.v===AN_V)){if(kn.x){it.bad=true;it.an={state:'err',msg:kn.x};scheduleRender()}else it.an={state:'ok',...kn.a};
+  if(kn&&(kn.x||kn.a&&kn.a.v===AN_V)){DIAG.n.known++;if(kn.x){it.bad=true;it.an={state:'err',msg:kn.x};scheduleRender()}else it.an={state:'ok',...kn.a};
     savePackItem(it);refresh(it);if(st.kit)kitHeard(it);calHeard(it);if(QF.k.size||$('#nv').checked||listening())scheduleRender();return}
   try{
     let buf;if(it.blobKey){const b=await getBlob(it);buf=fixWav(new Uint8Array(await b.slice(0,2500000).arrayBuffer()),Math.min(b.size,2500000))}else{await timeout(ensure(it),8000,'the library answers too slowly');buf=await fetchHead(it.url,listening()||it.kitT?600000:1500000);
@@ -1852,7 +1860,7 @@ addEventListener('pagehide',()=>{if(anSaveT){clearTimeout(anSaveT);anSaveT=0;sto
 const anQueue=[];let anBusy=0;
 function queueAnalyse(list,first){for(const it of first?[...list].reverse():list){if(it.an)continue;const i=anQueue.indexOf(it);if(i>=0){if(!first)continue;anQueue.splice(i,1)}first?anQueue.unshift(it):anQueue.push(it)}pump()}
 const phoneNet=matchMedia('(pointer:coarse)').matches;
-function pump(){const kitting=st.kit&&!st.kit.shown,hearing=phoneNet&&audio&&!audio.paused;while(anBusy<(hearing?1:kitting?(phoneNet?3:6):listening()?(phoneNet?2:6):2)&&anQueue.length){const it=anQueue.shift();anBusy++;analyse(it).finally(()=>{anBusy--;pump();anStatus()})}anStatus()}
+function pump(){const kitting=st.kit&&!st.kit.shown,hearing=phoneNet&&audio&&!audio.paused;while(anBusy<(hearing?1:kitting?(phoneNet?3:6):listening()?(phoneNet?2:6):2)&&anQueue.length){const it=anQueue.shift();anBusy++;const k0=DIAG.n.known;crumb('hear',hostExt(it.url));analyse(it).finally(()=>{anBusy--;if(DIAG.n.known===k0)crumb('heard',it.an&&it.an.state);pump();anStatus()})}anStatus()}
 function anStatus(){if(listening())$('#anaAll').hidden=true;
   if(!anQueue.length&&!anBusy&&listening()&&st.items){const again=st.items.filter(it=>it.an&&it.an.state==='err'&&/stopped answering/.test(it.an.msg)&&!it.retried);if(again.length){again.forEach(it=>{it.retried=true;it.an=null});queueAnalyse(again);return}}const b=$('#anaAll'),n=anQueue.length+anBusy;b.textContent=n?`Listening, ${n} to go`:'Listen to sort the shown sounds';b.disabled=!!n}
 function wmLen(md){
@@ -2305,6 +2313,7 @@ async function run(reset){
   }));
 }
 function search(raw){
+  crumb('search',String(raw||'').slice(0,30));
   raw=raw.trim();if(!raw)return;st.showAll=false;$('#q').value=raw;
   const en=$('#tr').checked?toEn(raw):'',sy=$('#syn').checked?synOf(en||raw):{q:[],w:[]};st.q={raw,en,syn:sy.q};
   $('#note').innerHTML=[en?`Also searching in English: <b>${esc(en)}</b>`:'',sy.w.length?`${en?'and':'Also searching'} its synonyms: ${sy.w.map(w=>`<button type="button" class="synb" data-syn="${esc(w)}">${esc(w)}</button>`).join(', ')}`:''].filter(Boolean).join(' ');
@@ -2563,6 +2572,7 @@ function closeKit(){
   if(id&&neb&&matchMedia('(min-width:701px)').matches&&document.body.classList.contains('page-places'))neb.focus(id);
 }
 async function openKit(id,fromHash){
+  crumb('kit',id);
   const k=KITS.find(x=>x.id===id);if(!k)return;
   if(st.kit&&st.kit.k.id===id){showKit();return}
   stopMix(null,true);markKit(id);
@@ -3098,6 +3108,7 @@ addEventListener('resize',()=>{if(dlg.open){cut.peaks=null;drawWaveform();paintC
 
 /* ---------- Playing and downloading ---------- */
 async function play(it){
+  crumb('play',hostExt(it.url)+(it.dur?' '+Math.round(it.dur)+'s':''));
   if(mixOn()){stopMix();renderKit()}
   wakeAudio();
   if(st.cur&&st.cur.uid===it.uid&&audio.src){if(audio.paused){if(audio.error||audio.networkState===3){it.tries=0;if(resume(it))return}audio.play().catch(()=>{})}else audio.pause();return}
@@ -3806,6 +3817,25 @@ $('#hstBody').addEventListener('click',e=>{const r=e.target.closest('.hrow');if(
   st.alone=false;play(live);setTimeout(paintHist,200)});
 
 {const h=location.hash.match(/^#kit-([a-z]+)$/);if(h){setPage('places',false,true);openKit(h[1],true)}}
+{const KEY='diagLive',OLD='diagCrash';
+  const ME=Math.random().toString(36).slice(2),bc=window.BroadcastChannel?new BroadcastChannel('troubadour-diag'):null;
+  if(bc)bc.onmessage=e=>{if(e.data==='ping')bc.postMessage('pong:'+ME)};
+  const snap=()=>({id:ME,at:new Date().toISOString(),up:Math.round((Date.now()-DIAG.t0)/1000),n:DIAG.n,ev:DIAG.ev,
+    busy:anBusy,queue:anQueue.length,blobMB:Math.round(blobCache.bytes/1048576),items:(st.items||[]).length,cards:document.querySelectorAll('.card').length,
+    playing:!!(st.cur&&!audio.paused),cur:st.cur?hostExt(st.cur.url):'',kit:st.kit?st.kit.k.id:'',kitVoices:st.kit?st.kit.slots.filter(s=>s.kv).length:0,
+    heap:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null,mem:navigator.deviceMemory||null,ua:navigator.userAgent.slice(0,140)});
+  let prev=null;try{prev=JSON.parse(localStorage.getItem(KEY)||'null')}catch(_){}
+  // A record still open, written less than 90 s ago: the page before this one did not close, it was killed.
+  // (Unless that page is still open in another tab: it answers.)
+  const alive=new Promise(res=>{if(!bc||!prev)return res(false);const h=e=>{if(e.data==='pong:'+prev.id)res(true)};bc.addEventListener('message',h);bc.postMessage('ping');setTimeout(()=>res(false),600)});
+  if(prev&&!prev.closed&&Date.now()-Date.parse(prev.at)<90000)alive.then(on=>{if(on)return;try{localStorage.setItem(OLD,JSON.stringify(prev))}catch(_){}
+    setTimeout(()=>{const t=$('#toast');t.classList.add('diag');t.innerHTML='Sound finder stopped by itself a moment ago. <button type="button" id="diagCopy" class="btn">Copy the report</button>';t.classList.add('show');
+      clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show','diag'),15000);
+      $('#diagCopy').onclick=()=>{const txt=localStorage.getItem(OLD)||'';(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Report copied: paste it to Claude.'),()=>prompt('Copy this report:',txt))}},1500)})
+  const beat=()=>{try{localStorage.setItem(KEY,JSON.stringify(snap()))}catch(_){}};beat();setInterval(beat,3000);
+  addEventListener('pagehide',()=>{try{localStorage.setItem(KEY,JSON.stringify({...snap(),closed:true}))}catch(_){}});
+  addEventListener('pageshow',e=>{if(e.persisted)beat()});
+  window.troubadourReport=()=>localStorage.getItem(OLD)||localStorage.getItem(KEY)}
 // The index builder (tools/sound-index, on GitHub) drives this page through these few doors; nobody else sees them.
 if(INDEXING){$('#auto').checked=true;window.__idx={KITS,KIT_MORE,SYN,AN_V,st,openKit,closeKit,search,queueAnalyse,idle:()=>!anQueue.length&&!anBusy}}
 }
