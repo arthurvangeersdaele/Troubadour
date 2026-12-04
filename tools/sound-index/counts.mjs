@@ -42,7 +42,10 @@ const today = new Date().toISOString().slice(0, 10);
 async function fromStats() {
   const out = [], ids = [];
   for (let page = 0; page < 200; page++) {
-    const q = new URLSearchParams({ start: '2026-11-01', end: today, daily: 'true', limit: '100' });
+    // The site counts in its own time zone: the end is two days ahead, so today's counts are always in.
+    const end = new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10);
+    const q = new URLSearchParams({ start: '2026-11-01', end, daily: 'true', limit: '100' });
+    if (page) await sleep(1200);  // GoatCounter limits how fast it is asked
     if (ids.length) q.set('exclude_paths', ids.join(','));
     const r = await fetch(`${API}/stats/hits?${q}`, { headers: H });
     if (!r.ok) { console.log('statistics:', r.status, (await r.text()).slice(0, 200)); return page ? out : null; }
@@ -102,8 +105,15 @@ const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u03
 const marks = {};
 let nUse = 0, nRep = 0, nMark = 0;
 const before = JSON.stringify([read(CROWD, {}), read(STATE, {}).daily || {}]);
-for (const { p, title, n, days } of items) {
-  const url = title.split('\n')[0].trim();
+// The title's parts: " | " between them (since 5 Dec.); before, new lines, which GoatCounter turns into spaces.
+function parts(title) {
+  if (title.includes(' | ')) return title.split(' | ').map(x => x.trim());
+  if (title.includes('\n')) return title.split('\n').map(x => x.trim());
+  const url = (title.match(/^\S+/) || [''])[0], rest = title.slice(url.length).trim(), m = rest.match(/^(\d+(?:\.\d+)?)(?:\s+|$)(.*)$/);
+  return m ? [url, m[1], m[2], ''] : [url, rest];
+}
+for (const { p, title: raw, n, days } of items) {
+  const T = parts(raw), title = T.join('\n'), url = T[0];
   const tick = k => { for (const [day, v] of Object.entries(days)) { const d = (state.daily = state.daily || {})[day] = state.daily[day] || {}; d[k] = (d[k] || 0) + v; } };
   if (!/^https?:\/\//.test(url)) continue;
   let m;

@@ -1145,7 +1145,7 @@ function gcSend(path,title){if(!GC||/[?&]indexer\b/.test(location.search)||/^(lo
   try{const q=new URLSearchParams({p:path.slice(0,250),t:String(title||'').slice(0,600),e:'true',rnd:Math.random().toString(36).slice(2,9)}),u=GC+'?'+q;
     // A plain GET (the /count pixel), kept alive: it goes out even if the page closes right after.
     fetch(u,{mode:'no-cors',keepalive:true,credentials:'omit',referrerPolicy:'no-referrer'}).catch(()=>{const img=new Image();gcSend.keep=img;img.src=u})}catch(_){}}
-const tellUse=(k,it)=>{const u=it&&(it.url||it.parentUrl);if(u)gcSend(`snd-${k}-${gcHash(u)}`,[u,String(it.origTitle||it.title||'').slice(0,80),it.src||''].join('\n'))};
+const tellUse=(k,it)=>{const u=it&&(it.url||it.parentUrl);if(u)gcSend(`snd-${k}-${gcHash(u)}`,[u,String(it.origTitle||it.title||'').slice(0,80),it.src||''].join(' | '))};
 addEventListener('DOMContentLoaded',()=>{const n=document.getElementById('gcNote');if(n&&GC)n.hidden=false});
 function crumb(k,d){DIAG.n[k]=(DIAG.n[k]||0)+1;DIAG.ev.push([Math.round((Date.now()-DIAG.t0)/1000),k,d||'']);if(DIAG.ev.length>40)DIAG.ev.shift()}
 function toast(m,ms=2800){const t=$('#toast');t.classList.remove('diag');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),ms)}
@@ -3441,7 +3441,7 @@ $('#ctx').addEventListener('click',async e=>{
     const r=m.getBoundingClientRect();m.style.top=Math.max(12,Math.min(r.top,innerHeight-r.height-12))+'px';return}
   if(c.startsWith('rep-')&&it){closeCtx();const k=c.slice(4);
     // The search it came up in goes with it: "does not belong in this search" is about that search.
-    gcSend(`rep-${k}-${gcHash(it.url)}`,[it.url,st.q&&st.q.raw||'',String(it.title||'').slice(0,80)].join('\n'));
+    gcSend(`rep-${k}-${gcHash(it.url)}`,[it.url,st.q&&st.q.raw||'',String(it.title||'').slice(0,80)].join(' | '));
     toast(k==='illegal'||k==='licence'?'Thank you: reported. Reported often enough, it leaves the results.':'Thank you: reported. The search learns from it.');return}
   closeCtx();
   if(c==='cred'){await copy(credit(it));toast('Credit copied.')}
@@ -3780,7 +3780,7 @@ function calMark(m){
 // Rate by ear's answer for one sound, sent anonymously (also the answers given before the counts were on, once).
 function calSend(url,c){if(!GC||!c||c.sent)return;const bl=c.blend?['music','ambience','events'].map(r=>r[0]+Math.round((c.blend[r]||0)*100)).join(''):'none';
   // The title carries what the listener needs to learn from it again on GitHub: address, length, title, tags.
-  gcSend(`rbe-v${AN_V}-${bl}-${c.mark}-${(c.why||[]).join('.')||'0'}-${gcHash(url)}`,[url,c.dur!=null?Math.round(c.dur*10)/10:'',String(c.title||'').slice(0,80),String(c.tags||'').slice(0,120)].join('\n'));c.sent=true}
+  gcSend(`rbe-v${AN_V}-${bl}-${c.mark}-${(c.why||[]).join('.')||'0'}-${gcHash(url)}`,[url,c.dur!=null?Math.round(c.dur*10)/10:'',String(c.title||'').slice(0,80),String(c.tags||'').slice(0,120)].join(' | '));c.sent=true}
 setTimeout(()=>{if(!GC)return;const left=Object.entries(CAL).filter(([,c])=>!c.sent&&c.mark!=null);let i=0;
   const t=setInterval(()=>{if(i>=left.length){clearInterval(t);store.set('calib',CAL);return}const [u,c]=left[i++];calSend(u,c)},400)},6000);
 function calSave(m,why){
