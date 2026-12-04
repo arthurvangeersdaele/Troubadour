@@ -1098,7 +1098,7 @@ const hostExt=u=>{try{const x=new URL(u);return x.host.replace(/^www\./,'')+' '+
    Which sounds are kept (added to a pack, exported, downloaded, cut), which are reported, and what Rate by ear hears,
    so the search can rank them and the listener can learn from everyone. Only the sound's address and the answer are
    sent: no cookie, nothing about the person. tools/sound-index/counts.mjs reads them back every week. Empty: off. */
-const GC_CODE='';
+const GC_CODE='arthurvangeersdaele';
 const GC=GC_CODE?`https://${GC_CODE}.goatcounter.com/count`:'';
 const gcHash=u=>{let h=2166136261;for(let i=0;i<u.length;i++){h^=u.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
 function gcSend(path,title){if(!GC||/[?&]indexer\b/.test(location.search)||/^(localhost|127\.|\[::1\])/.test(location.hostname))return;
