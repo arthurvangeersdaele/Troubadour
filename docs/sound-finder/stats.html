@@ -102,7 +102,7 @@ function days(daily) {
 }
 function render(d) {
   const T = d.totals || {}, rb = d.rb || {}, kept = (T.add || 0) + (T.export || 0) + (T.dl || 0) + (T.cut || 0);
-  $('#upd').textContent = d.updated ? `Read back ${new Date(d.updated).toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'short' })}, ${n(d.sounds)} sounds counted.` : '';
+  $('#upd').textContent = d.updated ? `Last new counts read back ${new Date(d.updated).toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'short' })}, ${n(d.sounds)} sounds counted.` : '';
   let h = `<div class="tiles">
     <div class="tile kept"><b>${n(T.add)}</b><span>added to a pack</span></div>
     <div class="tile kept"><b>${n(T.export)}</b><span>in exported packs</span></div>

@@ -113,7 +113,7 @@ for (const r of rows) {
 // GoatCounter numbers its hits; the export's last one is where the next read starts.
 if (info.last_hit_id) state.lastHit = info.last_hit_id;
 state.seen = Object.fromEntries(Object.entries(seen).slice(-50000));
-fs.writeFileSync(STATE, JSON.stringify(state));
+if (rows.length || !fs.existsSync(STATE)) fs.writeFileSync(STATE, JSON.stringify(state));
 fs.writeFileSync(CROWD, JSON.stringify(crowd));
 
 // 3. The counts go into the index, field c, for the page.
@@ -146,8 +146,9 @@ if (flagged.length) {
   fs.writeFileSync(f, old + flagged.map(([k, u, q, t]) => `- ${new Date().toISOString().slice(0, 10)}, ${k === 'licence' ? 'licence' : 'illegal'}: ${u}${t ? ` (${t})` : ''}${q ? `, search "${q}"` : ''}`).join('\n') + '\n');
 }
 // 5. A digest for the stats page (docs/sound-finder/stats.html): totals, days, the sounds kept most, the reports,
-//    and Rate by ear from everyone (with the page's own hearing once the build has listened to them).
-{
+//    and Rate by ear from everyone (with the page's own hearing once the build has listened to them). Written only
+//    when something new came, so the hourly run commits nothing on a quiet hour.
+if (rows.length || !fs.existsSync(path.join(KNOWN, 'stats.json'))) {
   const T = { add: 0, export: 0, dl: 0, cut: 0, rep: 0, rbe: 0 };
   for (const d of Object.values(state.daily || {})) for (const k in T) T[k] += d[k] || 0;
   const uses = c => (c.add || 0) + (c.export || 0) + (c.dl || 0) + (c.cut || 0);
