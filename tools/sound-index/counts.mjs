@@ -25,6 +25,15 @@ const keyOf = u => { let h = 2166136261; for (let i = 0; i < u.length; i++) { h 
 const read = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (_) { return d; } };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+// --check: what the API answers (to find why an export is refused), then stop.
+if (process.argv.includes('--check')) {
+  for (const [m, u, body] of [['GET', '/me'], ['GET', '/sites'], ['GET', '/stats/total?start=2026-12-01&end=2026-12-31'], ['GET', '/stats/hits?start=2026-12-01&end=2026-12-31&limit=5'], ['POST', '/export', '{}']]) {
+    const r = await fetch(API + u, { method: m, headers: H, body }).catch(e => ({ status: 'fail ' + e.message, text: async () => '' }));
+    console.log(m, u, r.status, (await r.text()).slice(0, 400).replace(new RegExp(TOKEN, 'g'), '***'));
+  }
+  console.log('API base host:', new URL(API).host.replace(/^[^.]+/, s => s.length + ' chars'));
+  process.exit(0);
+}
 // 1. A CSV export of every hit since the last one read (GoatCounter allows one export an hour).
 const state = read(STATE, { lastHit: 0, seen: {} });
 const start = await fetch(`${API}/export`, { method: 'POST', headers: H, body: JSON.stringify({ start_from_hit_id: state.lastHit + 1 }) });

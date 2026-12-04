@@ -5,6 +5,11 @@ name: Read back the anonymous counts
 # (sound-index.yml) does the same, and also listens to the community marks for training.
 on:
   workflow_dispatch:
+    inputs:
+      check:
+        description: "Only check what the API answers"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -26,7 +31,7 @@ jobs:
         env:
           GOATCOUNTER_CODE: ${{ secrets.GOATCOUNTER_CODE }}
           GOATCOUNTER_TOKEN: ${{ secrets.GOATCOUNTER_TOKEN }}
-        run: node tools/sound-index/counts.mjs
+        run: node tools/sound-index/counts.mjs ${{ inputs.check && '--check' || '' }}
       - name: Commit if changed
         run: |
           git add -A docs/sound-finder/known tools/sound-index tools/listener-training/marks
