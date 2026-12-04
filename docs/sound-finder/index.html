@@ -372,7 +372,7 @@ em.ext{font-style:italic}
 .kprep [data-hide].kland{animation:khero .9s ease-out}
 .kprep [data-hide].kland::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 40%,color-mix(in srgb,var(--gold-hot) 70%,transparent) 50%,transparent 60%) no-repeat;background-size:300% 100%;background-position:100% 0;animation:kheroshine .7s ease-out forwards}
 @keyframes kheroshine{to{background-position:0 0}}
-.kleave{padding:8px 20px 14px;text-align:center}.kleave button{border:0;background:none;color:var(--muted);font:500 13px var(--font-ui);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:36px}
+.kleave{padding:8px 20px 14px;text-align:center}.kleave button{border:0;background:none;color:color-mix(in srgb,var(--danger) 85%,var(--text));font:500 13px var(--font-ui);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:36px}
 /* The open kit's button, left of the pack: a small gold orb of the nebula with the place's glyph. Closing the kit,
    the orb takes it in (absorb), then a ring fills around it as the kit loads; ready, it flashes. */
 .kitbtn{position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:calc(max(12px,env(safe-area-inset-right)) + var(--cartw,110px) + 8px);transition:right .3s ease-out;z-index:7;width:40px;height:40px;border-radius:50%;border:0;padding:0;background:none;cursor:pointer;display:grid;place-items:center}
@@ -525,10 +525,6 @@ body.views-stuck .views{padding-right:130px}body.views-stuck.has-kit .views{padd
 .kdropped{margin-top:14px;font-size:14px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .kdropped button{height:30px;padding:0 10px;border-radius:9px;border:1px dashed var(--line);background:transparent;color:var(--muted);font:inherit;font-size:13px;cursor:pointer}
 .kdropped button:hover{color:var(--text);border-color:var(--muted)}
-.knav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:22px;padding-top:14px;border-top:1px solid var(--line)}
-.knav button{height:auto;min-height:48px;padding:8px 12px;justify-content:flex-start;white-space:normal;text-align:left;font-size:14px}
-.knav button:last-child{justify-content:flex-end;text-align:right}
-.knav small{display:block;color:var(--muted);font-weight:500;font-size:12px}
 /* The pack works like an online shop's cart: a sticky button top right with its count, a pop when a sound
    goes in, a drawer with the items, their kind, a summary and one checkout action (Export). */
 .cartbtn{position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:max(12px,env(safe-area-inset-right));z-index:7;height:40px;padding:0 12px 0 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font:600 15px var(--font-ui);display:inline-flex;align-items:center;gap:8px;cursor:pointer;box-shadow:0 6px 18px var(--shadow);transition:border-color .15s,right .3s ease-out}
@@ -2591,7 +2587,7 @@ function renderKit(){
   $('#kitBody').innerHTML=sec('music','one at a time, crossfaded')+sec('ambience','loop together')+sec('events','strike at once')+
     `<p class="khelp">The cards play as at your Troubadour table, with its settings. Swipe a sound left to remove it. Hold it for another sound, its licence, its credit and its page.</p>`+
     (dropped.length?`<div class="kdropped">Removed: ${dropped.map(([s,j])=>`<button type="button" data-k="back" data-i="${j}" title="Bring it back">${esc(s.q)}</button>`).join('')}</div>`:'')+
-    `<nav class="knav" aria-label="Other places along the wire"><button class="btn" type="button" data-k="go" data-kit="${prev.id}">${ICON.prev}<span><small>Previous place</small>${esc(prev.title)}</span></button><button class="btn" type="button" data-k="go" data-kit="${next.id}"><span><small>Next place</small>${esc(next.title)}</span>${ICON.next}</button></nav>`;
+    '';
   kBind();kBtnPaint();
 }
 /* Kit audio. iPhones ignore the volume of a media element: each voice goes through a Web Audio gain, then the
