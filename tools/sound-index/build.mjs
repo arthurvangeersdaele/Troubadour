@@ -115,13 +115,30 @@ for (const w of QUICK ? words.slice(0, 2) : words) {
   const n = await collect();
   console.log(`search "${w}": ${last} results, ${n} known, ${Math.round((Date.now() - t0) / 1000)} s`);
 }
+// 3. Rate by ear's answers from everyone (counts.mjs): each sound is heard here, with the page's own code, so the
+//    marks carry what stage2.py learns from (F, pc), as Arthur's own do.
+const COMM = path.join(ROOT, 'tools/listener-training/marks/community');
+for (const f of fs.existsSync(COMM) ? fs.readdirSync(COMM).filter(f => f.endsWith('.json')) : []) {
+  if (late()) break;
+  const file = path.join(COMM, f), marks = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const todo = Object.entries(marks).filter(([, m]) => !m.F).map(([u, m]) => ({ uid: 'c:' + u, url: u, title: m.title || '', dur: m.dur, kw: m.tags || '', src: 'community' }));
+  if (!todo.length) continue;
+  await page.evaluate(items => { window.__comm = items; __idx.queueAnalyse(items); }, todo);
+  await waitIdle(Math.min(600000, 20000 + todo.length * 8000));
+  const got = await page.evaluate(() => window.__comm.map(it => [it.url, it.an && it.an.state === 'ok' ? { F: it.an.F, pc: it.an.pc || null, p: it.an.p || null, auto: it.an.type, pageBlend: it.an.blend || null } : null]));
+  let n = 0; for (const [u, a] of got) if (a && a.F) { Object.assign(marks[u], a); n++; }
+  fs.writeFileSync(file, JSON.stringify(marks, null, 1));
+  console.log(`community marks ${f}: ${n} of ${todo.length} heard`);
+}
 await browser.close(); server.close();
 
 // Write: what was heard now, then what was known before and is still current.
 const all = {};
 // A refusal that may pass (429: too many requests from GitHub) is never kept: the phone tries for itself.
 for (const [u, r] of Object.entries(old)) if ((r.x && /does not let|HTTP 40[34]|HTTP 410|no audio file/i.test(r.x)) || (r.a && r.a.v === AN_V)) all[u] = r;
-Object.assign(all, heard);
+for (const [u, r] of Object.entries(heard)) all[u] = { ...(old[u] && old[u].c ? { c: old[u].c } : {}), ...r };
+// What everyone kept and reported (counts.mjs) stays with each sound, heard or not.
+for (const [u, c] of Object.entries((() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/sound-index/crowd.json'), 'utf8')); } catch (_) { return {}; } })())) all[u] = { ...(all[u] || {}), c };
 const shards = Array.from({ length: N }, () => ({}));
 for (const u of Object.keys(all).sort()) shards[parseInt(keyOf(u), 16)][u] = all[u];
 fs.mkdirSync(OUT, { recursive: true });

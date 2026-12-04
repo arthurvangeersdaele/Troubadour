@@ -1,0 +1,108 @@
+// Reads back what the Sound finder counted with GoatCounter (open source) since the last time, and writes it where
+// the page and the listener's training read it:
+//   tools/sound-index/crowd.json                     every sound's counts, kept (add, export, dl, cut) and reported
+//   docs/sound-finder/known/<shard>.json, field c    the same, for the page (ranking, a type given by the reports)
+//   tools/listener-training/marks/community/*.json   Rate by ear's answers from everyone, as marks stage2.py reads
+// Needs GOATCOUNTER_CODE (the site's code, as in https://CODE.goatcounter.com) and GOATCOUNTER_TOKEN (an API key
+// with the "Export" permission), as repository secrets. Without them it says so and does nothing.
+//   node tools/sound-index/counts.mjs
+import fs from 'node:fs';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const CODE = process.env.GOATCOUNTER_CODE, TOKEN = process.env.GOATCOUNTER_TOKEN;
+if (!CODE || !TOKEN) { console.log('GoatCounter is not set up (secrets GOATCOUNTER_CODE and GOATCOUNTER_TOKEN): nothing to read.'); process.exit(0); }
+const API = process.env.GOATCOUNTER_API || `https://${CODE}.goatcounter.com/api/v0`;  // GOATCOUNTER_API: tests only
+const H = { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' };
+const STATE = path.join(ROOT, 'tools/sound-index/counts-state.json');
+const CROWD = path.join(ROOT, 'tools/sound-index/crowd.json');
+const KNOWN = path.join(ROOT, 'docs/sound-finder/known');
+const COMM = path.join(ROOT, 'tools/listener-training/marks/community');
+const N = 64;
+const keyOf = u => { let h = 2166136261; for (let i = 0; i < u.length; i++) { h ^= u.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % N).toString(16); };
+const read = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (_) { return d; } };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// 1. A CSV export of every hit since the last one read (GoatCounter allows one export an hour).
+const state = read(STATE, { lastHit: 0, seen: {} });
+const start = await fetch(`${API}/export`, { method: 'POST', headers: H, body: JSON.stringify({ start_from_hit_id: state.lastHit + 1 }) });
+if (!start.ok) { console.log('GoatCounter refused the export:', start.status, await start.text()); process.exit(0); }
+const ex = await start.json();
+let info = ex;
+for (let i = 0; i < 60 && !info.finished_at; i++) { await sleep(5000); info = await (await fetch(`${API}/export/${ex.id}`, { headers: H })).json(); }
+if (!info.finished_at) { console.log('The export did not finish in 5 minutes.'); process.exit(0); }
+let buf = Buffer.from(await (await fetch(`${API}/export/${ex.id}/download`, { headers: H })).arrayBuffer());
+if (buf[0] === 0x1f && buf[1] === 0x8b) buf = zlib.gunzipSync(buf);
+
+function parseCSV(t) {
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true; else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && t[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows.filter(r => r.length > 1);
+}
+const rows = parseCSV(buf.toString('utf8'));
+const head = rows.shift() || [];
+const col = re => head.findIndex(h => re.test(h));
+const cP = col(/path$/i), cT = col(/^title$/i), cB = col(/^bot$/i), cS = col(/session/i), cD = col(/^date$|created/i);
+console.log(`${rows.length} hits since hit ${state.lastHit}; columns ${head.join(', ')}`);
+
+// 2. Counted once per visit (session) and per path: a person pressing twice is one count.
+const crowd = read(CROWD, {});
+const marks = {};
+const seen = state.seen || {};
+let nUse = 0, nRep = 0, nMark = 0;
+for (const r of rows) {
+  if (cB >= 0 && r[cB] && r[cB] !== '0') continue;
+  const p = r[cP] || '', title = r[cT] || '', sess = cS >= 0 ? r[cS] : '', k = sess + '|' + p;
+  if (seen[k]) continue; seen[k] = 1;
+  const url = title.split('\n')[0].trim();
+  if (!/^https?:\/\//.test(url)) continue;
+  let m;
+  if ((m = p.match(/^snd-(add|export|dl|cut)-/))) { const c = crowd[url] = crowd[url] || {}; c[m[1]] = (c[m[1]] || 0) + 1; nUse++; }
+  else if ((m = p.match(/^rep-([a-z]+)-/))) { const c = crowd[url] = crowd[url] || {}; c.rep = c.rep || {}; c.rep[m[1]] = (c.rep[m[1]] || 0) + 1; nRep++; }
+  else if ((m = p.match(/^rbe-v(\d+)-(none|m\d+a\d+e\d+)-(\d+)-([a-z.0]+)-/))) {
+    const [, v, bl, mark, why] = m, [, dur, t, tags] = title.split('\n');
+    const blend = bl === 'none' ? null : { music: +bl.match(/m(\d+)/)[1] / 100, ambience: +bl.match(/a(\d+)/)[1] / 100, events: +bl.match(/e(\d+)/)[1] / 100 };
+    const rowsOfB = blend ? Object.entries(blend).filter(([, x]) => x >= .3).sort((a, b) => b[1] - a[1]).map(([k]) => k) : ['none'];
+    (marks[url] = marks[url] || []).push({ v: +v, blend, rows: rowsOfB, row: rowsOfB.join('+'), mark: +mark, why: why === '0' ? [] : why.split('.'), dur: dur ? +dur : null, title: t || '', tags: tags || '', at: r[cD] || '' });
+    nMark++;
+  }
+}
+// GoatCounter numbers its hits; the export's last one is where the next read starts.
+if (info.last_hit_id) state.lastHit = info.last_hit_id;
+state.seen = Object.fromEntries(Object.entries(seen).slice(-50000));
+fs.writeFileSync(STATE, JSON.stringify(state));
+fs.writeFileSync(CROWD, JSON.stringify(crowd));
+
+// 3. The counts go into the index, field c, for the page.
+const shards = Array.from({ length: N }, (_, i) => read(path.join(KNOWN, i.toString(16) + '.json'), {}));
+for (const [u, c] of Object.entries(crowd)) { const s = shards[parseInt(keyOf(u), 16)]; s[u] = { ...(s[u] || {}), c }; }
+fs.mkdirSync(KNOWN, { recursive: true });
+shards.forEach((s, i) => fs.writeFileSync(path.join(KNOWN, i.toString(16) + '.json'), JSON.stringify(s)));
+
+// 4. Rate by ear from everyone: one mark per sound (the blends averaged, the middle mark), for stage2.py. The build
+//    (build.mjs) then listens to each with the page's own code and adds what training needs (F, pc).
+if (Object.keys(marks).length) {
+  fs.mkdirSync(COMM, { recursive: true });
+  const d = new Date(), name = `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}_community_marks.json`;
+  const f = path.join(COMM, name), out = read(f, {});
+  for (const [u, list] of Object.entries(marks)) {
+    const all = [...(out[u]?.answers || []), ...list], withB = all.filter(a => a.blend);
+    const blend = withB.length ? Object.fromEntries(['music', 'ambience', 'events'].map(k => [k, +(withB.reduce((s, a) => s + a.blend[k], 0) / withB.length).toFixed(2)])) : null;
+    const none = all.filter(a => !a.blend).length > all.length / 2;
+    const rows_ = none ? ['none'] : Object.entries(blend).filter(([, x]) => x >= .3).sort((a, b) => b[1] - a[1]).map(([k]) => k);
+    const ms = all.map(a => a.mark).sort((a, b) => a - b), last = all[all.length - 1];
+    out[u] = { ...(out[u] || {}), row: rows_.join('+'), rows: rows_, blend: none ? null : blend, mix: rows_.length > 1, mark: ms[ms.length >> 1], why: [...new Set(all.flatMap(a => a.why))],
+      title: last.title, tags: last.tags, dur: last.dur, n: all.length, answers: all, community: true };
+  }
+  fs.writeFileSync(f, JSON.stringify(out, null, 1));
+}
+console.log(`kept or downloaded: ${nUse}, reports: ${nRep}, Rate by ear answers: ${nMark}; ${Object.keys(crowd).length} sounds counted in all`);

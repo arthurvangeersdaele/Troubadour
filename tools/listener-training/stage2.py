@@ -26,7 +26,8 @@ def shares(m):
     if b:return b.get('ambience',0),b.get('events',0)
     rs=(m.get('row') or '').split('+');return (1. if 'ambience' in rs else 0.)/max(1,len(rs)),(1. if 'events' in rs else 0.)/max(1,len(rs))
 # Files in date order: a sound marked again keeps its latest mark.
-ALL={};[ALL.update(json.load(open(f))) for f in sorted(sys.argv[1:])]
+# Everyone's answers first (marks/community, read back from GoatCounter), then Arthur's in date order: his own win.
+ALL={};[ALL.update(json.load(open(f))) for f in sorted(sys.argv[1:],key=lambda f:('community' not in f,f))]
 M=[m for m in ALL.values() if m.get('F') and m.get('p') and m.get('row')!='none' and sum(shares(m))>=.5]
 # A sound in between counts for each kind by its share: it is given twice, weighted.
 M=[dict(m,row=r,_w=w/(sum(shares(m)))) for m in M for r,w in zip(['ambience','events'],shares(m)) if w>0]

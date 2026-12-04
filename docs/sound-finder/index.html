@@ -524,6 +524,7 @@ body.views-stuck .views{padding-right:130px}body.views-stuck.has-kit .views{padd
 .ctx .licx b{display:block;margin-bottom:2px}
 .ctx .licx a{color:var(--accent)}
 .ctx .cacts{display:grid;gap:2px;margin:0 -8px}
+.ctx .rep-h{margin:4px 8px 6px;color:var(--muted);font-size:14px}
 .ctx .cacts button,.ctx .cacts a{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 8px;border:0;border-radius:10px;background:transparent;color:var(--text);font:500 15px var(--font-ui);text-decoration:none;cursor:pointer;text-align:left;justify-content:flex-start;width:100%}
 .ctx .cacts button:hover,.ctx .cacts a:hover,.ctx .cacts :focus-visible{background:var(--card)}
 .ctx .cacts .danger{color:var(--danger)}
@@ -914,7 +915,7 @@ body.page-libs .cartpop.warn{display:grid}
     <div class="rb-stats" id="calRes"></div>
   </div></div>
 </section>
-<footer>Sounds come from Openverse, Freesound, Jamendo, Incompetech, SFXMint, Wikimedia Commons, Internet Archive, Europeana, NASA and xeno-canto, each under its own licence: check it on the original page before you share a tale. Cut parts are encoded with LAME (lamejs, LGPL, lame.sourceforge.net). <a href="#rate">Rate sounds by ear</a> to tune the quality scores.</footer>
+<footer>Sounds come from Openverse, Freesound, Jamendo, Incompetech, SFXMint, Wikimedia Commons, Internet Archive, Europeana, NASA and xeno-canto, each under its own licence: check it on the original page before you share a tale. Cut parts are encoded with LAME (lamejs, LGPL, lame.sourceforge.net). <a href="#rate">Rate sounds by ear</a> to tune the quality scores.<span id="gcNote" hidden> Which sounds are kept, reported and rated is counted anonymously with <a href="https://www.goatcounter.com" target="_blank" rel="noopener">GoatCounter</a> (open source): the sound and the answer only, no cookie, nothing about you.</span></footer>
 
 <button class="cartbtn" id="cartBtn" type="button" aria-label="Open your pack, 0 sounds"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 8.8V2.55L16 1.3v6.5"/><circle cx="9.25" cy="8.8" r="1.3"/><circle cx="14.75" cy="7.8" r="1.3"/><path d="M4 14h16v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 14l-1.5-2.5M20 14l1.5-2.5M10 17.5h4"/></svg><span class="hide-s">Pack</span><span class="cnt" id="cartCount">0</span></button>
 <button class="kitbtn" id="kitBtn" type="button" hidden aria-label="Open the kit"><span class="korb" id="kitOrb"></span></button>
@@ -1093,6 +1094,17 @@ function cantPlay(it,why,err,el,ctx){if(it&&!it.played&&!(err&&err.name==='NotAl
    offers to copy it, so the cause can be found. Nothing leaves the phone. */
 const DIAG={t0:Date.now(),ev:[],n:{play:0,hear:0,heard:0,known:0,search:0,kit:0},busy:0};
 const hostExt=u=>{try{const x=new URL(u);return x.host.replace(/^www\./,'')+' '+((x.pathname.match(/\.(\w{2,4})$/)||[])[1]||'')}catch(_){return ''}};
+/* ---------- Anonymous counts: GoatCounter (open source, EUPL) ----------
+   Which sounds are kept (added to a pack, exported, downloaded, cut), which are reported, and what Rate by ear hears,
+   so the search can rank them and the listener can learn from everyone. Only the sound's address and the answer are
+   sent: no cookie, nothing about the person. tools/sound-index/counts.mjs reads them back every week. Empty: off. */
+const GC_CODE='';
+const GC=GC_CODE?`https://${GC_CODE}.goatcounter.com/count`:'';
+const gcHash=u=>{let h=2166136261;for(let i=0;i<u.length;i++){h^=u.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
+function gcSend(path,title){if(!GC||/[?&]indexer\b/.test(location.search)||/^(localhost|127\.|\[::1\])/.test(location.hostname))return;
+  try{const q=new URLSearchParams({p:path.slice(0,250),t:String(title||'').slice(0,600),e:'true',rnd:Math.random().toString(36).slice(2,9)});const img=new Image();img.referrerPolicy='no-referrer';img.src=GC+'?'+q}catch(_){}}
+const tellUse=(k,it)=>{const u=it&&(it.url||it.parentUrl);if(u)gcSend(`snd-${k}-${gcHash(u)}`,u)};
+addEventListener('DOMContentLoaded',()=>{const n=document.getElementById('gcNote');if(n&&GC)n.hidden=false});
 function crumb(k,d){DIAG.n[k]=(DIAG.n[k]||0)+1;DIAG.ev.push([Math.round((Date.now()-DIAG.t0)/1000),k,d||'']);if(DIAG.ev.length>40)DIAG.ev.shift()}
 function toast(m,ms=2800){const t=$('#toast');t.classList.remove('diag');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),ms)}
 function saveBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
@@ -1352,14 +1364,27 @@ function classify(it){
 /* The library's own words come first: listening never replaces them. When they disagree, the sound shows both kinds,
    in a chip that blends their colours. Results from the first listener (before version 2) are dropped. */
 const AN_V=12;
+// What a sound can be reported for, from its menu (the type it really is, or what spoils it).
+const REPORT=[['music','It is music'],['ambience','It is an ambiance'],['events','It is an event'],['quality','Poor quality (noise, hiss, crackle)'],['voice','Someone speaks or sings'],['unusable','Unusable (cut, silent, broken)'],['title','Not what its title says']];
 // A file holding several sounds (quality(): q.pack), each one could be cut out as an event.
 const packOf=it=>it&&it.an&&it.an.state==='ok'&&it.an.q&&it.an.q.pack||null;
 const heard=it=>it.an&&it.an.state==='ok'&&it.an.v===AN_V?it.an.type:'';
-const typeOf=it=>it.type||heard(it)||'';
+/* What everyone told about a sound (tools/sound-index/counts.mjs writes it into the index, field c): how often it was
+   kept, and what it was reported for. Three reports or more, two thirds of them for one type, give it that type. */
+function crowdOf(c){const k=c.add||0,e=c.export||0,d=c.dl||0,t=c.cut||0,r=c.rep||{},uses=k+e+d+t;
+  const types=[['music','mus'],['ambience','amb'],['events','sfx']].map(([n,ty])=>[ty,r[n]||0]),tv=types.reduce((a,[,v])=>a+v,0),top=types.sort((a,b)=>b[1]-a[1])[0];
+  const bad=(r.quality||0)+(r.unusable||0)+(r.voice||0)+(r.title||0);
+  return {uses,bad,t:tv>=3&&top[1]>=tv*2/3?top[0]:null}}
+const crowdType=it=>it.ux&&it.ux.t||null;
+// Kept often: up to almost a title word more (3). Reported as bad more than kept: as if a title word less.
+const crowdBoost=it=>{const u=it.ux;if(!u)return 0;return Math.min(2.5,1.2*Math.log10(1+u.uses))-(u.bad>=3&&u.bad>u.uses/3?3:0)};
+function knownMeta(items){if(INDEXING)return;let n=0;
+  Promise.all(items.map(it=>it.url&&!it.ux?known(it.url).then(k=>{if(k&&k.c){it.ux=crowdOf(k.c);n++}}):null)).then(()=>{if(n)scheduleRender()})}
+const typeOf=it=>crowdType(it)||it.type||heard(it)||'';
 const BL_T={music:'mus',ambience:'amb',events:'sfx'},blendOf=it=>heard(it)&&heard(it)!=='voi'&&it.an.blend||null;
 /* A sound's kinds (2 Dec.): its library's word, what listening heard, and every kind of 30 % or more of its blend:
    an event that loops into an ambiance shows under both. */
-const kinds=it=>{const b=blendOf(it);return [...new Set([it.type,heard(it),packOf(it)?'sfx':null,...(b?Object.entries(b).filter(([,v])=>v>=.3).map(([k])=>BL_T[k]):[])].filter(Boolean))]};
+const kinds=it=>{const b=blendOf(it);if(crowdType(it))return [crowdType(it)];return [...new Set([it.type,heard(it),packOf(it)?'sfx':null,...(b?Object.entries(b).filter(([,v])=>v>=.3).map(([k])=>BL_T[k]):[])].filter(Boolean))]};
 
 /* ---------- Enhancing sounds ----------
    One spectral pass (1024 point frames, half overlap, sine windows) used both while listening (in an AudioWorklet)
@@ -2084,7 +2109,7 @@ function savePackItem(it){const i=favs.findIndex(f=>f.uid===it.uid);if(i>=0){Obj
 function addToPack(it,row){
   if(inPack(it))return false;
   const r=row||defaultRow(it);
-  const f={...clean(it),row:r,loop:defaultLoop(r)};favs.push(f);savePack();keepFile(f,it);return true;
+  const f={...clean(it),row:r,loop:defaultLoop(r)};favs.push(f);savePack();keepFile(f,it);tellUse('add',it);return true;
 }
 /* The file of each sound in the pack is fetched and kept in this browser the moment it is added, so an export never
    meets a file that has gone or a library that stopped answering. A file that cannot be fetched leaves the pack at
@@ -2203,7 +2228,7 @@ function relevance(it){
 function qualityOf(it){const q=it.an&&it.an.state==='ok'&&it.an.q;if(!q)return 40;const r=ROW_OF[typeOf(it)];return (r&&q.fit[r]!=null?q.fit[r]:q.health)??60}
 function sorted(arr){
   const s=$('#sort').value,a=arr.slice();
-  if(s==='rel'&&st.view==='res'&&st.q){const ix=new Map(arr.map((x,i)=>[x,i]));a.sort((x,y)=>(relevance(y)+qualityOf(y)*.03-relevance(x)-qualityOf(x)*.03)||(ix.get(x)-ix.get(y)))}
+  if(s==='rel'&&st.view==='res'&&st.q){const ix=new Map(arr.map((x,i)=>[x,i]));a.sort((x,y)=>(relevance(y)+qualityOf(y)*.03+crowdBoost(y)-relevance(x)-qualityOf(x)*.03-crowdBoost(x))||(ix.get(x)-ix.get(y)))}
   if(s==='durA')a.sort((x,y)=>(x.dur??1e9)-(y.dur??1e9));
   else if(s==='durD')a.sort((x,y)=>(y.dur??-1)-(x.dur??-1));
   else if(s==='title')a.sort((x,y)=>String(x.title).localeCompare(y.title,'en'));
@@ -2342,6 +2367,7 @@ function mergeInto(arr,seen,items,srcKey){
     const fv=favs.find(f=>f.uid===it.uid);if(fv&&fv.an&&fv.an.v===AN_V)it.an=fv.an;
     if(it.url&&anCache[it.url]&&anCache[it.url].v===AN_V)it.an={state:'ok',...anCache[it.url]};
     it.type=classify(it);arr.push(it);n++}
+  if(n)knownMeta(arr.slice(-n));
   return n;
 }
 async function run(reset){
@@ -3000,7 +3026,7 @@ async function exportPack(){
   if(used.some(f=>!f.blobKey&&!keeping.has(f.uid))){$('#expMsg').textContent='Checking that every file is in hand…'}
   const okAll=await Promise.all(used.map(f=>f.blobKey?true:keepFile(f)));
   if(okAll.includes(false)){$('#expMsg').textContent='A sound could not be downloaded and left your pack: check the pack, then export again.';return}
-  $('#expMsg').textContent='';
+  $('#expMsg').textContent='';used.forEach(f=>!f.blobKey&&tellUse('export',f));
   const title=(pack.title||'').trim()||`Sound pack ${new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short'})}`,bard=(pack.bard||'').trim()||'Forgotten Troubadour';
   const job={id:uuid(),title,state:'run',n:used.length,done:0,p:0,eta:null,missing:[],cancel:false},snap=used.map(f=>({...f})),packId=pack.id||uuid(),created=pack.created||now();
   job.back=()=>{for(const f of snap)if(!favs.some(x=>x.uid===f.uid)){const g={...f};delete g.raw;favs.push(g)}if(!(pack.title||'').trim()&&title){pack.title=title;$('#sTitle').value=title}if(!pack.id){pack.id=packId;pack.created=created}savePack();renderPack();render()};
@@ -3157,7 +3183,7 @@ $('#cKeep').addEventListener('click',async()=>{
   const item={...clean(src),uid:key,title:$('#cutName').value.trim()||src.title,origTitle:src.origTitle||src.title,blobKey:key,ext,dur:cut.b-cut.a,url:null,lazy:null,attached:false,needsFile:false,edited:true,parentId:cut.parent,an:undefined,
     row:base?base.row:defaultRow(src)};
   item.loop=base?base.loop:defaultLoop(item.row);
-  if(i>=0)favs.splice(i+1,0,item);else favs.push(item);
+  if(i>=0)favs.splice(i+1,0,item);else favs.push(item);tellUse('cut',src);
   if(cut.attached&&i>=0&&!favs[i].blobKey){const k2='file:'+uuid();await idb.put(k2,cut.attached);favs[i].blobKey=k2;favs[i].attached=true;favs[i].needsFile=false}
   cut.attached=null;savePack();dlg.close();
   toast(`Cut part kept in your pack${ext==='wav'?' as a WAV file':''}.`);render();
@@ -3202,7 +3228,7 @@ async function download(it){
   toast('Downloading…');
   try{let b=await getBlob(it),x=it;
     if(enOn()&&mayChange(it.lic)){toast('Enhancing the sound…',60000);try{const e=await enhanceFile(it,b);if(e){b=e.blob;x={...it,ext:e.ext}}}catch(_){toast('This file could not be enhanced: saved as it is.',4000)}}
-    saveBlob(b,fname(x));toast('Saved: '+fname(x))}
+    saveBlob(b,fname(x));toast('Saved: '+fname(x));tellUse('dl',it)}
   catch(e){
     if(!e.blocked){toast(e.message,5000);return}
     const a=document.createElement('a');a.href=it.url;a.target='_blank';a.rel='noopener';a.download=fname(it);document.body.append(a);a.click();a.remove();
@@ -3277,6 +3303,7 @@ function openCtx(t,x,y){
         ${it.page?`<a href="${esc(it.page)}" target="_blank" rel="noopener">${ICON.ext}Open its original page</a>`:''}
         ${t.kitEl&&t.sl?(kept?`<button type="button" data-c="pack">${ICON.trash}Take it out of the pack</button>`:`<button type="button" data-c="add" data-row="${t.sl.row}">${ICON.add}Add this sound to the pack</button>`):''}
         ${similarQ(it)?`<button type="button" data-c="similar">${ICON.find}Similar sounds</button>`:''}
+        ${GC&&it.url?`<button type="button" data-c="report">${ICON.info||''}Report a problem</button>`:''}
         ${t.kitEl&&t.sl&&pickList(t.sl).length>1?`<button type="button" data-c="next">${ICON.dice}Another sound</button>`:''}
         ${t.kitEl?`<button type="button" class="danger" data-c="kit">${ICON.trash}Remove from the kit</button>`:t.inCart?`<button type="button" class="danger" data-c="pack">${ICON.trash}Remove from the pack</button>`:`<button type="button" data-c="pack">${kept?ICON.trash+'Take out of the pack':ICON.add+'Add to the pack'}</button>`}
       </div>`}
@@ -3291,7 +3318,11 @@ function closeCtx(){const m=$('#ctx');if(m.hidden)return;m.hidden=true;$('#ctxSc
 $('#ctxScrim').addEventListener('click',closeCtx);
 $('#ctx').addEventListener('click',async e=>{
   if(e.target.closest('a')){setTimeout(closeCtx,50);return}
-  const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c,it=ctxSt.it;closeCtx();
+  const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c,it=ctxSt.it;
+  // Report: the menu turns into the reasons; one tap sends it (anonymous) and closes.
+  if(c==='report'){const box=b.closest('.cacts');if(box)box.innerHTML=`<p class="rep-h">What is wrong with this sound?</p>`+REPORT.map(([k,t])=>`<button type="button" data-c="rep-${k}">${t}</button>`).join('');return}
+  if(c.startsWith('rep-')&&it){closeCtx();gcSend(`rep-${c.slice(4)}-${gcHash(it.url)}`,it.url);toast('Thank you: reported. The search learns from it.');return}
+  closeCtx();
   if(c==='cred'){await copy(credit(it));toast('Credit copied.')}
   else if(c==='pack'){togglePack(it);if(cartOpen())renderPack()}
   else if(c==='kit'&&ctxSt.kitEl)window.kitRemove(ctxSt.kitEl);
@@ -3633,6 +3664,9 @@ function calSave(m,why){
     asked:x.row,title:it.title,src:it.src,q:x.q,dur:it.dur,type:it.type||'',heard:a?a.type:'',
     fit:q&&k1&&k1!=='none'?q.fit[k1]:null,fits:q&&k!=='none'?Object.fromEntries(rs.map(r=>[r,q.fit[r]])):null,health:q&&k1&&k1!=='none'?(k1==='ambience'?q.healthAmb:q.health):null,
     kpi:q&&k1&&k1!=='none'?{...q.H,...(k1==='music'?q.M:k1==='ambience'?q.A:q.E)}:null,facts:q?q.facts:null,capped:!!(q&&q.gateFail),F:a?a.F:null,at:Date.now()};
+  {const c=CAL[it.url],bl=c.blend?['music','ambience','events'].map(r=>r[0]+Math.round((c.blend[r]||0)*100)).join(''):'none';
+    // The title carries what the listener needs to learn from it again on GitHub: address, length, title, tags.
+    gcSend(`rbe-v${AN_V}-${bl}-${c.mark}-${(why||[]).join('.')||'0'}-${gcHash(it.url)}`,[it.url,it.dur!=null?Math.round(it.dur*10)/10:'',String(it.title||'').slice(0,80),String(it.kw||'').slice(0,120)].join('\n'))}
   store.set('calib',CAL);audio.pause();calSt.i++;calSt.step='kind';calSt.kind=null;calShow(true);
 }
 // The card leaves the way it was sent, then the next one comes up from the stack.

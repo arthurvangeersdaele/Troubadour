@@ -34,3 +34,11 @@ The listener now answers with a blend: how much music, ambiance and event a soun
 retrains the kind model with the ESC-50 classes that sit between an ambiance and an event (footsteps, clapping,
 pouring water, typing, snoring, saw, siren…) as half one, half the other, and exports `model3.json` for `LM_KIND`.
 Rate by ear's ring gives the troubadour's own blends; `stage2.py` weighs ambiance and event by them.
+
+## Everyone's answers (4 Dec.)
+
+Rate by ear sends each answer anonymously to GoatCounter (open source), with the sound's address, length, title and
+tags. Every week the workflow `sound-index.yml` reads them back (`tools/sound-index/counts.mjs`) into
+`marks/community/`, one mark per sound (blends averaged, the middle mark), then hears each sound with the page's own
+code so the marks carry `F` and `pc`. `python3 stage2.py marks/*.json marks/community/*.json` learns from all of them;
+where Arthur marked the same sound, his answer wins.

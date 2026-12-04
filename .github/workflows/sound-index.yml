@@ -31,12 +31,18 @@ jobs:
           npm install --no-save --no-package-lock playwright@1
           npx playwright install --with-deps chromium
 
+      - name: Read back the anonymous counts (GoatCounter)
+        env:
+          GOATCOUNTER_CODE: ${{ secrets.GOATCOUNTER_CODE }}
+          GOATCOUNTER_TOKEN: ${{ secrets.GOATCOUNTER_TOKEN }}
+        run: node tools/sound-index/counts.mjs
+
       - name: Build the index
         run: node tools/sound-index/build.mjs
 
       - name: Commit if changed
         run: |
-          git add -A docs/sound-finder/known
+          git add -A docs/sound-finder/known tools/sound-index tools/listener-training/marks
           if git diff --cached --quiet; then
             echo "The index is already up to date"
             exit 0
