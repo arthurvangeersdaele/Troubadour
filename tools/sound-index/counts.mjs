@@ -27,22 +27,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // --check: what the API answers (to find why an export is refused), then stop.
 if (process.argv.includes('--check')) {
-  for (const [m, u, body] of [['GET', '/me'], ['GET', '/sites'], ['GET', '/stats/total?start=2026-12-01&end=2026-12-31'], ['GET', '/stats/hits?start=2026-12-01&end=2026-12-31&limit=5'], ['POST', '/export', '{}']]) {
+  for (const [m, u, body] of [['GET', '/me'], ['GET', '/sites'], ['GET', '/paths?limit=5'], ['GET', '/stats/total'], ['GET', '/stats/hits?limit=3'], ['GET', '/stats/hits?start=2026-11-01T00:00:00Z&end=2026-12-31T23:59:59Z&limit=3'], ['GET', '/stats/hits?start=2026-11-01&end=2026-12-06&daily=true&limit=3']]) {
     const r = await fetch(API + u, { method: m, headers: H, body }).catch(e => ({ status: 'fail ' + e.message, text: async () => '' }));
     console.log(m, u, r.status, (await r.text()).slice(0, 400).replace(new RegExp(TOKEN, 'g'), '***'));
   }
-  // One test count, as an iPhone would send it: GoatCounter says in X-Goatcounter-Filter when it drops one.
-  const host = new URL(API).origin;
-  for (const ua of ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1', 'node']) {
-    const r = await fetch(`${host}/count?p=gc-check&t=check&e=true&rnd=${Date.now()}`, { headers: { 'User-Agent': ua, Referer: 'https://arthurvangeersdaele.github.io/Troubadour/sound-finder/' } });
-    console.log('count as', ua.slice(0, 20), r.status, 'filter:', r.headers.get('x-goatcounter-filter') || 'none', 'type:', r.headers.get('content-type'));
-  }
-  await sleep(15000);
-  const e2 = await (await fetch(`${API}/export`, { method: 'POST', headers: H, body: JSON.stringify({ format: 'csv' }) })).json();
-  let i2 = e2; for (let i = 0; i < 24 && !i2.finished_at; i++) { await sleep(5000); i2 = await (await fetch(`${API}/export/${e2.id}`, { headers: H })).json(); }
-  const t2 = await (await fetch(`${API}/export/${e2.id}/download`, { headers: H })).arrayBuffer();
-  let b2 = Buffer.from(t2); if (b2[0] === 0x1f && b2[1] === 0x8b) b2 = zlib.gunzipSync(b2);
-  console.log('export after the test:', i2.num_rows, 'rows'); console.log(b2.toString('utf8').split('\n').slice(0, 6).map(l => l.slice(0, 160)).join('\n'));
   console.log('API base host:', new URL(API).host.replace(/^[^.]+/, s => s.length + ' chars'));
   process.exit(0);
 }
