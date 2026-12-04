@@ -38,4 +38,15 @@ await page.waitForTimeout(40000); await log(`search "${Q}", 63 s`);
 await page.addStyleTag({ content: noFx }); await page.waitForTimeout(4000); await log('  same, effects off');
 await page.evaluate(() => { document.querySelector('#list').style.display = 'none'; }); await page.waitForTimeout(4000); await log('  same, result list hidden');
 await page.evaluate(() => { document.body.style.display = 'none'; }); await page.waitForTimeout(4000); await log('  same, whole page hidden');
+// The search again in a fresh page, the sound files refused: what the libraries' answers alone weigh.
+const page2 = await (await browser.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true })).newPage();
+const sizes = {};
+page2.on('response', async r => { try { const u = new URL(r.url()); if (u.host.startsWith('localhost')) return; const b = await r.body().catch(() => null); const k = u.host + u.pathname.slice(0, 40); sizes[k] = (sizes[k] || 0) + (b ? b.length : 0); } catch (_) {} });
+await page2.route(/\.(mp3|wav|ogg|oga|flac|m4a|aac|opus|webm|aiff?)(\?|$)/i, r => r.abort());
+await page.close();
+await page2.goto(base + '/blank'); await page2.waitForTimeout(2000); console.log(BROWSER, 'fresh blank page'.padEnd(44), String(rss()).padStart(5), 'MB');
+await page2.goto(base + '/sound-finder/index.html'); await page2.waitForTimeout(4000); console.log(BROWSER, 'Sound finder again'.padEnd(44), String(rss()).padStart(5), 'MB');
+await page2.fill('#q', Q); await page2.press('#q', 'Enter'); await page2.waitForTimeout(20000);
+console.log(BROWSER, `search "${Q}", no sound file, 20 s`.padEnd(44), String(rss()).padStart(5), 'MB');
+console.log('Biggest answers (KB):'); Object.entries(sizes).sort((a, b) => b[1] - a[1]).slice(0, 15).forEach(([k, v]) => console.log('  ', String(Math.round(v / 1024)).padStart(7), k));
 await browser.close(); server.close();
