@@ -142,6 +142,7 @@ main{padding:16px max(4vw,16px);max-width:1272px}
 #status{display:none}
 #status b{color:var(--text);font-weight:600}
 .note{color:var(--muted);font-size:14px;margin:0 0 10px}
+.synb{border:0;background:none;padding:0;font:inherit;color:var(--gold);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .note b{color:var(--accent);font-weight:600}
 .tright{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .list{display:grid;gap:8px}
@@ -830,6 +831,7 @@ body.page-libs .cartpop.warn{display:grid}
     <label><input type="checkbox" id="unk" checked> keep sounds of unknown kind or length</label>
     <label><input type="checkbox" id="auto"> listen to every sound to sort and score it (slower: sounds show once heard)</label>
     <label><input type="checkbox" id="tr" checked> translate French words</label>
+    <label><input type="checkbox" id="syn" checked> also search synonyms</label>
   </div>
   <div class="label">Enhance sounds</div>
   <div class="filters enh">
@@ -1162,8 +1164,8 @@ const SRC={
         dur:du,ext:'mp3',cat:'sound_effect',kw:[].concat(r.tags||[]).join(' ')+' '+(r.category||'')}}).filter(Boolean);
     return {items,more:false}
   }},
-  wm:{name:'Wikimedia Commons',desc:'Free recordings of the encyclopedia',on:true,async search(q,p){
-    const term=q.en?`${q.en} OR ${q.raw}`:q.raw;
+  wm:{name:'Wikimedia Commons',desc:'Free recordings of the encyclopedia',on:true,or:true,async search(q,p){
+    const term=[q.en,q.raw,...(q.syn||[])].filter(Boolean).join(' OR ');
     const u=`https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=${PAGE}&gsroffset=${(p-1)*PAGE}&gsrsearch=${encodeURIComponent('filetype:audio '+term)}&prop=imageinfo|categories&cllimit=max&clshow=!hidden&iiprop=url|mime|extmetadata|metadata`;
     const d=await getJSON(u);
     const pages=Object.values(d.query?.pages||{}).sort((a,b)=>(a.index||0)-(b.index||0));
@@ -1173,9 +1175,9 @@ const SRC={
         cat:'',kw:(pg.categories||[]).map(c=>c.title.replace(/^Category:/,'')).join(' ')+' '+strip(md.ImageDescription?.value).slice(0,300)}}).filter(Boolean);
     return {items,more:!!d.continue||items.length===PAGE}
   }},
-  ia:{name:'Internet Archive',desc:'Audio archives under Creative Commons only',on:true,async search(q,p){
-    const term=q.en?`(${q.en}) OR (${q.raw})`:`(${q.raw})`;
-    const qq=`${term} AND mediatype:(audio) AND licenseurl:*creativecommons*`;
+  ia:{name:'Internet Archive',desc:'Audio archives under Creative Commons only',on:true,or:true,async search(q,p){
+    const term=[q.en,q.raw,...(q.syn||[])].filter(Boolean).map(t=>`(${t})`).join(' OR ');
+    const qq=`(${term}) AND mediatype:(audio) AND licenseurl:*creativecommons*`;
     const u=`https://archive.org/advancedsearch.php?q=${encodeURIComponent(qq)}&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=licenseurl&fl[]=collection&fl[]=subject&sort[]=downloads+desc&rows=${PAGE}&page=${p}&output=json`;
     const d=await getJSON(u);const docs=d.response?.docs||[];
     const items=docs.map(x=>({title:first(x.title)||x.identifier,creator:first(x.creator)||'',
@@ -1184,7 +1186,7 @@ const SRC={
     return {items,more:p*PAGE<(d.response?.numFound||0)}
   }},
   eu:{name:'Europeana',key:'eu',keyDefault:'api2demo',desc:'Sound archives of European museums and libraries',on:true,keyUrl:'https://pro.europeana.eu/pages/get-api',keyHelp:'A public demo key is used already; your own key avoids its limits.',async search(q,p,k){
-    const term=q.en?`${q.en} OR ${q.raw}`:q.raw;
+    const term=[q.en,q.raw,...(q.syn||[])].filter(Boolean).join(' OR ');
     const d=await getJSON(`https://api.europeana.eu/record/v2/search.json?wskey=${encodeURIComponent(k)}&query=${encodeURIComponent(term)}&qf=TYPE:SOUND&reusability=open&reusability=restricted&media=true&rows=${PAGE}&start=${(p-1)*PAGE+1}&profile=rich`);
     if(d.success===false)throw new Error(d.error||'refused');
     const items=(d.items||[]).map(r=>{const url=https(first(r.edmIsShownBy));const rights=first(r.rights);
@@ -1987,6 +1989,30 @@ function passQuick(it){
    adds more. The French words and their English translation are two ways to ask: the better of the two counts. */
 const STOP_EN=new Set(['the','of','and','in','on','an','with','for','to','at','by','from']);
 const escRe=w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+/* Synonyms (4 Dec.): words a table's sounds are filed under, by group. A search also looks for the first others of
+   the group of each of its words: "tavern ambience" also asks "inn ambience" and "pub ambience". */
+const SYN=[['tavern','inn','pub','alehouse','taproom'],['sword','blade','sabre','saber','katana'],['footsteps','steps','footstep','walking','walk'],
+  ['wind','breeze','gust','gale'],['rain','drizzle','downpour','rainfall'],['thunder','thunderstorm','storm','lightning'],['fire','campfire','fireplace','bonfire','crackling'],
+  ['door','doorway','gate'],['creak','creaking','squeak','squeaky'],['crowd','chatter','murmur','walla','people'],['market','bazaar','marketplace','fair'],
+  ['forest','woods','woodland','jungle'],['ocean','sea','waves','surf'],['river','stream','brook','creek'],['waterfall','cascade','falls'],['cave','cavern','grotto'],
+  ['dungeon','crypt','catacomb','prison','cell'],['castle','fortress','citadel','keep'],['church','cathedral','chapel','abbey'],['temple','shrine','sanctuary'],
+  ['bell','bells','chime','toll'],['horse','hooves','gallop','neigh'],['monster','beast','creature'],['dragon','wyvern','drake'],['growl','snarl','roar'],
+  ['scream','shriek','yell','cry'],['explosion','blast','boom','detonation'],['magic','spell','arcane','sorcery','enchantment'],['ghost','spirit','haunted','spooky','eerie'],
+  ['battle','fight','combat','war','skirmish'],['arrow','bow','archery'],['coins','coin','money','gold'],['treasure','chest','loot'],['dice','die'],
+  ['book','pages','page','paper'],['birds','birdsong','chirping','songbird'],['wolf','wolves','howl','howling'],['dog','bark','barking'],['cat','meow','purr'],
+  ['ship','boat','sailing','vessel'],['harbor','harbour','port','docks','pier'],['swamp','marsh','bog','wetland'],['desert','dunes','sand'],['snow','blizzard','winter','frost'],
+  ['city','town','street','urban'],['village','hamlet','countryside'],['farm','barn','farmyard'],['night','nocturnal','crickets'],['insects','crickets','cicadas','bugs'],
+  ['blacksmith','forge','anvil','smithy'],['hammer','hammering','pounding'],['knock','knocking','rap'],['footsteps','stomp','tread'],['heartbeat','heart','pulse'],
+  ['clock','ticking','tick'],['water','splash','drip','dripping'],['chains','chain','shackles'],['whoosh','swoosh','swish'],['laugh','laughter','giggle'],
+  ['whisper','whispers','murmur'],['choir','chant','chanting','choral'],['drum','drums','percussion'],['flute','pipe','whistle'],['harp','lyre','lute'],
+  ['medieval','renaissance','folk','celtic'],['epic','heroic','orchestral','cinematic'],['tension','suspense','tense','ominous'],['sad','melancholy','sorrow','mournful'],
+  ['calm','peaceful','relaxing','gentle'],['dark','sinister','creepy','gloomy'],['happy','cheerful','joyful','merry'],['fanfare','herald','trumpet'],['victory','triumph','triumphant']];
+const SYN_OF=(()=>{const m=new Map();for(const g of SYN)for(const w of g){const o=g.filter(x=>x!==w);m.set(w,[...(m.get(w)||[]),...o.filter(x=>!(m.get(w)||[]).includes(x))])}return m})();
+const synWord=w=>SYN_OF.get(w)||(w.endsWith('s')&&SYN_OF.get(w.slice(0,-1)))||(SYN_OF.get(w+'s'))||null;
+/* The synonym searches of a query: each word with a group is swapped for its first two others (at most three searches). */
+function synOf(q){const ws=norm(q||'').split(' ').filter(Boolean),out=[],words=[];
+  ws.forEach((w,i)=>{const alt=synWord(w);if(!alt)return;for(const a of alt.filter(a=>!ws.includes(a)).slice(0,2)){if(out.length>=3)break;const c=ws.slice();c[i]=a;out.push(c.join(' '));words.push(a)}});
+  return {q:out,w:[...new Set(words)]}}
 const termsOf=t=>[...new Set(norm(t||'').split(' ').filter(w=>w.length>1&&!STOP.has(w)&&!STOP_EN.has(w)))];
 function matchScore(it,words,phrase){
   if(!words.length)return 0;
@@ -2003,7 +2029,7 @@ function matchScore(it,words,phrase){
 function relevance(it){
   if(!st.q)return 0;if(it._relQ===st.q)return it._rel;
   const r=termsOf(st.q.raw),e=termsOf(st.q.en);
-  it._rel=Math.max(matchScore(it,r,norm(st.q.raw)),matchScore(it,e,norm(st.q.en||'')));it._relQ=st.q;return it._rel;
+  it._rel=Math.max(matchScore(it,r,norm(st.q.raw)),matchScore(it,e,norm(st.q.en||'')),...(st.q.syn||[]).map(q=>.85*matchScore(it,termsOf(q),norm(q))));it._relQ=st.q;return it._rel;
 }
 /* Quality used to order results: the Fit for the sound's own kind (Health when its kind is unknown); a sound the
    page has not heard counts as 40 (Arthur, 3 Dec.: below the middle, since it may not even play). A title word
@@ -2123,7 +2149,7 @@ function renderStatus(){
 }
 function setView(v){
   st.view='res';if(v==='sto'){openCart();return}
-  $('#note').hidden=v!=='res'||!st.q||!st.q.en;render();
+  $('#note').hidden=v!=='res'||!st.q||!(st.q.en||(st.q.syn&&st.q.syn.length));render();
 }
 
 /* ---------- Search ---------- */
@@ -2145,6 +2171,8 @@ async function run(reset){
     try{
       const r=await SRC[k].search(st.q,st.page,keyOf(k));if(id!==st.run)return;
       st.more[k]=r.more&&r.items.length>0;mergeInto(st.items,st.seen,r.items,k);
+      // A library that cannot take OR, finding little on the words themselves, is also asked the first synonym.
+      if(st.page===1&&!SRC[k].or&&st.q.syn&&st.q.syn.length&&r.items.length<12){try{const r2=await SRC[k].search({raw:st.q.syn[0],en:''},1,keyOf(k));if(id!==st.run)return;mergeInto(st.items,st.seen,r2.items,k)}catch(_){}}
       st.stat[k]=st.items.filter(i=>i.src===SRC[k].name).length+' sounds';
     }catch(e){if(id!==st.run)return;st.more[k]=false;st.stat[k]='unavailable';st.err[k]=e.message}
     render();renderStatus();
@@ -2152,8 +2180,8 @@ async function run(reset){
 }
 function search(raw){
   raw=raw.trim();if(!raw)return;st.showAll=false;$('#q').value=raw;
-  const en=$('#tr').checked?toEn(raw):'';st.q={raw,en};
-  $('#note').innerHTML=en?`Also searching in English: <b>${esc(en)}</b>`:'';
+  const en=$('#tr').checked?toEn(raw):'',sy=$('#syn').checked?synOf(en||raw):{q:[],w:[]};st.q={raw,en,syn:sy.q};
+  $('#note').innerHTML=[en?`Also searching in English: <b>${esc(en)}</b>`:'',sy.w.length?`${en?'and':'Also searching'} its synonyms: ${sy.w.map(w=>`<button type="button" class="synb" data-syn="${esc(w)}">${esc(w)}</button>`).join(', ')}`:''].filter(Boolean).join(' ');
   const h=store.get('hist',[]).filter(x=>x!==raw);h.unshift(raw);store.set('hist',h.slice(0,8));renderHist();
   run(true);
 }
@@ -3092,7 +3120,7 @@ $('#hist').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(
 $('#showAll').addEventListener('click',()=>{st.showAll=true;render();paintListen()});
 $('#f').addEventListener('submit',e=>{e.preventDefault();st.focusFirst=true;$('#q').blur();requestAnimationFrame(()=>$('.band.search').scrollIntoView({behavior:'smooth',block:'start'}));if(!$('#fPanel').hidden){$('#fPanel').hidden=true;$('#fTog').setAttribute('aria-expanded',false)}search($('#q').value)});
 /* Filters fold away under one button (with the number of filters changed from their default). */
-const FDEF={lic:'all',sort:'rel'},FCHK={nv:true,unk:true,auto:true,tr:true};
+const FDEF={lic:'all',sort:'rel'},FCHK={nv:true,unk:true,auto:true,tr:true,syn:true};
 function paintFilters(){
   let n=Object.entries(FDEF).filter(([k,v])=>$('#'+k).value!==v).length+Object.entries(FCHK).filter(([k,v])=>$('#'+k).checked!==v).length;
   const c=$('#fCnt');c.hidden=!n;c.textContent=n;$('#fTog').setAttribute('aria-label',n?`Filters, ${n} changed`:'Filters');
@@ -3110,6 +3138,8 @@ $('#qf').addEventListener('click',e=>{const b=e.target.closest('[data-ty],[data-
 ['en','enHf','enNr'].forEach(id=>$('#'+id).addEventListener('change',e=>{EN[id==='en'?'on':id==='enHf'?'hf':'nr']=e.target.checked;enApply()}));
 $('#auto').addEventListener('change',()=>{store.set('listen',$('#auto').checked);render();paintFilters()});
 $('#tr').addEventListener('change',()=>store.set('tr',$('#tr').checked));
+$('#syn').checked=store.get('syn',true);$('#syn').addEventListener('change',()=>{store.set('syn',$('#syn').checked);if(st.q)search(st.q.raw)});
+$('#note').addEventListener('click',e=>{const b=e.target.closest('[data-syn]');if(b)search(b.dataset.syn)});
 $('#anaAll').addEventListener('click',()=>{const todo=st.list.filter(i=>!i.an||i.an.state==='err').slice(0,40);if(!todo.length){toast('Every shown sound is sorted already.');return}todo.forEach(i=>{if(i.an&&i.an.state==='err')i.an=null});queueAnalyse(todo)});
 
 const kitPick=e=>{const p=e.target.closest('[data-kit]');if(p)openKit(p.dataset.kit)};
