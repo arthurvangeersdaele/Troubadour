@@ -2100,7 +2100,7 @@ function refresh(it){
   document.querySelectorAll(`[data-u="${CSS.escape(it.uid)}"]`).forEach(el=>{
     const ctx=el.closest('#stoList')?'sto':el.dataset.slot!=null?{kit:true,slot:+el.dataset.slot,row:st.kit?.slots[+el.dataset.slot]?.row}:null;
     if(ctx==='sto'){const f=favs.find(x=>x.uid===it.uid);if(f)el.outerHTML=cartItem(f);return}
-    el.outerHTML=card(it,ctx)});
+    const h=card(it,ctx);el.outerHTML=h;if(!ctx&&render.cache)render.cache.delete(it.uid)});
 }
 let rT=0;function scheduleRender(){clearTimeout(rT);rT=setTimeout(render,120)}
 /* Listening first: the best matches are heard first (6 at a time, the first 800 kB, 12 s at most each) and show as
@@ -2137,7 +2137,17 @@ function render(){
   if(!vis.length){list.innerHTML=`<div class="empty">${st.q?'No free sound found with these filters. Try another word, or widen the filters.':'Search a word, or pick a place on the map. Shortcuts: <kbd>/</kbd> to search, <kbd>space</kbd> to play or pause.'}</div>`;return}
   // Results redraw as libraries answer: the focus stays on the same button of the same sound.
   const fa=document.activeElement,fc=fa&&fa.closest&&fa.closest('#list .card'),fk=fc&&[fc.dataset.u,fa.dataset.a];
-  list.innerHTML=vis.map(i=>card(i)).join('');
+  /* Only the cards that changed are rebuilt; the others are kept and put back in order (a long list redrawn whole
+     at each sound heard was heavy enough to close the page on phones). */
+  const cache=render.cache||(render.cache=new Map()),frag=document.createDocumentFragment(),live=new Set();
+  for(const i of vis){const h=card(i);let e=cache.get(i.uid);
+    if(!e||e.html!==h||!e.el.isConnected||e.el.parentNode!==list){const t=document.createElement('template');t.innerHTML=h;e={html:h,el:t.content.firstElementChild};cache.set(i.uid,e)}
+    live.add(i.uid);frag.appendChild(e.el)}
+  for(const k of cache.keys())if(!live.has(k))cache.delete(k);
+  // Sounds found by Load more and still being heard: a placeholder each (up to three) at the foot of the list.
+  const pend=waitHeard()&&st.q?listenCand().filter(it=>!heardYet(it)&&!it.bad).length:0;
+  for(let n=0;n<Math.min(3,pend);n++){const d=document.createElement('div');d.className='skel listen';frag.appendChild(d)}
+  list.replaceChildren(frag);paintMore(pend);
   if(fk){const c=list.querySelector(`.card[data-u="${CSS.escape(fk[0])}"]`),b=c&&(c.querySelector(`[data-a="${fk[1]}"]`)||c.querySelector('.pb.play'));b&&b.focus({preventScroll:true})}
   // After a search, the first result takes the focus (keyboard and screen readers land on it, the phone keyboard closes).
   if(st.focusFirst){const pb=list.querySelector('.card .pb.play');if(pb){st.focusFirst=false;pb.focus({preventScroll:true});pb.closest('.card').scrollIntoView({block:'center',behavior:'smooth'})}}
@@ -2145,7 +2155,7 @@ function render(){
 }
 function renderStatus(){
   $('#status').innerHTML=Object.keys(st.stat).map(k=>`<span title="${esc(st.err[k]||'')}">${esc(SRC[k].name)}: <b>${esc(st.stat[k])}</b></span>`).join('');
-  $('#more').style.display=Object.values(st.more).some(Boolean)?'inline-flex':'none';
+  $('#more').style.display=st.moreBusy||Object.values(st.more).some(Boolean)?'inline-flex':'none';paintMore();
 }
 function setView(v){
   st.view='res';if(v==='sto'){openCart();return}
@@ -2162,7 +2172,7 @@ function mergeInto(arr,seen,items,srcKey){
 }
 async function run(reset){
   const id=++st.run;
-  if(reset){st.page=1;st.items=[];st.seen.clear();st.more={};st.stat={};st.err={};st.shownOnce=false;st.order=[];st.release=false;clearTimeout(st.relT);st.relT=setTimeout(()=>{if(id===st.run){st.release=true;render()}},15000)}else st.page++;
+  if(reset){render.cache&&render.cache.clear();st.page=1;st.items=[];st.seen.clear();st.more={};st.stat={};st.err={};st.shownOnce=false;st.order=[];st.release=false;clearTimeout(st.relT);st.relT=setTimeout(()=>{if(id===st.run){st.release=true;render()}},15000)}else st.page++;
   const active=Object.keys(SRC).filter(k=>$('#src-'+k)?.checked&&usable(k)&&(reset||st.more[k]));
   if(!active.length){toast('Tick at least one library.');return}
   active.forEach(k=>st.stat[k]='searching…');setView('res');renderStatus();
@@ -3130,7 +3140,14 @@ function setFilters(open){$('#fPanel').hidden=!open;$('#fTog').setAttribute('ari
 $('#fTog').addEventListener('click',()=>setFilters($('#fPanel').hidden));
 $('#fPanel').addEventListener('change',paintFilters);
 setFilters(false);paintFilters();
-$('#more').addEventListener('click',()=>run(false));
+$('#more').addEventListener('click',async()=>{if(st.moreBusy)return;st.moreBusy=true;const n0=st.items.length;paintMore();
+  try{await run(false)}finally{st.moreBusy=false}
+  const got=st.items.length-n0;if(!got){toast('No more sounds in these libraries.');Object.keys(st.more).forEach(k=>st.more[k]=false);renderStatus()}
+  else{const show=!waitHeard();toast(show?`${got} more sounds.`:`${got} more sounds found: they appear below once heard.`,3000)}paintMore()});
+/* The Load more button says what is going on: loading, then listening to the new sounds, then ready again. */
+function paintMore(pend){const b=$('#more');if(!b)return;if(pend==null)pend=waitHeard()&&st.q&&st.shownOnce?listenCand().filter(it=>!heardYet(it)&&!it.bad).length:0;
+  const busy=st.moreBusy||pend>0;b.disabled=busy;b.setAttribute('aria-busy',busy);
+  b.innerHTML=st.moreBusy?'<span class="ldr" style="width:16px;height:16px;border-width:2px"></span>Loading more…':pend>0?`<span class="ldr" style="width:16px;height:16px;border-width:2px"></span>Listening to ${pend} new sound${pend>1?'s':''}…`:'Load more'}
 ['lic','sort','unk','nv'].forEach(id=>$('#'+id).addEventListener('change',()=>{render();if(st.kit&&id==='nv'){stopMix();st.kit.slots.forEach(x=>x.pick=0);renderKit()}store.set('flt',{lic:$('#lic').value,sort:$('#sort').value,unk:$('#unk').checked,nv:$('#nv').checked})}));
 function paintQuick(){$$('#qf [data-ty]').forEach(b=>b.setAttribute('aria-pressed',QF.k.has(b.dataset.ty)));$$('#qf [data-len]').forEach(b=>b.setAttribute('aria-pressed',QF.l.has(b.dataset.len)));store.set('qf',{k:[...QF.k],l:[...QF.l]})}
 $('#qf').addEventListener('click',e=>{const b=e.target.closest('[data-ty],[data-len]');if(!b)return;const set=b.dataset.ty?QF.k:QF.l,v=b.dataset.ty||b.dataset.len;set.has(v)?set.delete(v):set.add(v);paintQuick();render()});
