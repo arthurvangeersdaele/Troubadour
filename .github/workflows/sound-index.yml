@@ -1,0 +1,48 @@
+name: Build the index of known sounds
+
+# The Sound finder, run headless, gathers every kit and searches the common words, listens to what it finds, and
+# writes docs/sound-finder/known/ (64 files of what it heard, by a hash of each sound's address, and kit-<id>.json, each
+# kit's best sounds). Phones then skip fetching and decoding those sounds, and kits open without asking any library.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 2 * * 0"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sound-index
+  cancel-in-progress: false
+
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright@1
+          npx playwright install --with-deps chromium
+
+      - name: Build the index
+        run: node tools/sound-index/build.mjs
+
+      - name: Commit if changed
+        run: |
+          git add -A docs/sound-finder/known
+          if git diff --cached --quiet; then
+            echo "The index is already up to date"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update the index of known sounds"
+          git pull --rebase origin main
+          git push origin HEAD:main

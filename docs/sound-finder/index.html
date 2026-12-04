@@ -1288,7 +1288,7 @@ class BlobLRU extends Map{constructor(cap){super();this.cap=cap;this.bytes=0}
   clear(){this.bytes=0;super.clear()}}
 const blobCache=new BlobLRU(matchMedia('(pointer:coarse)').matches?40e6:160e6);
 /* The bytes of a sound: kept in this browser (cut, attached), or fetched from its library. */
-async function getBlob(it,onp){
+async function getBlob(it,onp,max){
   if(it.uid&&!it.blobKey){const k=await idb.get('keep:'+it.uid);if(k){onp&&onp(1,k.size,k.size);return k}}
   if(it.blobKey){const b=await idb.get(it.blobKey);if(b)return b;throw new Error('The file of this sound is no longer in this browser: attach it again.')}
   await ensure(it);
@@ -1296,8 +1296,11 @@ async function getBlob(it,onp){
   let r;try{r=await fetch(it.url)}catch(e){const x=new Error('blocked');x.blocked=true;throw x}
   if(!r.ok)throw new Error('HTTP '+r.status);
   let b;const hd=k=>r.headers&&r.headers.get?r.headers.get(k):null,len=+hd('content-length')||0;
-  if(onp&&r.body&&r.body.getReader){const rd=r.body.getReader(),parts=[];let got=0;
-    for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onp(len?Math.min(1,got/len):0,got,len)}
+  // Too big to hold whole (a kit on a phone): the caller streams it from its address instead.
+  const big=()=>{const x=new Error('too big to hold');x.big=true;return x};
+  if(max&&len>max){try{r.body&&r.body.cancel()}catch(_){}throw big()}
+  if((onp||max)&&r.body&&r.body.getReader){const rd=r.body.getReader(),parts=[];let got=0;
+    for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onp&&onp(len?Math.min(1,got/len):0,got,len);if(max&&got>max){rd.cancel().catch(()=>{});throw big()}}
     b=new Blob(parts,{type:hd('content-type')||''});
   }else b=await r.blob();
   blobCache.set(it.url,b);return b;
@@ -1456,7 +1459,9 @@ async function fetchHeadIn(url,max,ac,kick,range){
   if(range&&r.status!==206){try{r.body.cancel()}catch(_){}throw new Error('no range')}
   const total=+(r.headers.get&&r.headers.get('content-length'))||0;
   const rd=r.body.getReader(),parts=[];let n=0;
-  let whole=false;while(n<max){const {done,value}=await rd.read();if(done){whole=true;break}parts.push(value);n+=value.length;kick&&kick()}
+  let whole=false,planned=false;while(n<max){const {done,value}=await rd.read();if(done){whole=true;break}parts.push(value);n+=value.length;kick&&kick()
+    // Once the first bytes tell the file's rate, no more is fetched than listening decodes (a 64 kbit/s MP3: 300 KB, not 1.5 MB).
+    if(!planned&&n>=24576&&!range){planned=true;const h=new Uint8Array(n);let o=0;for(const p of parts){h.set(p,o);o+=p.length}const pl=headPlan(h);if(pl&&(pl.start<n||pl.wav))max=Math.min(max,Math.max(headNeed(pl),200000))}}
   if(!whole)rd.cancel().catch(()=>{});
   const b=new Uint8Array(n);let o=0;for(const p of parts){b.set(p,o);o+=p.length}
   const out=fixWav(b,n);out.total=total;out.whole=whole&&!range;out.type=r.headers.get&&r.headers.get('content-type')||'';return out;
@@ -1466,7 +1471,25 @@ let decV=null;
 /* One decoder for every listening, at 44.1 kHz: the quality measures need the file's full band (its cutoff, its hiss). */
 const decCtx=()=>decV||(decV=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,44100));
 const decodeAny=buf=>new Promise((ok,no)=>{const c=decCtx();try{const p=c.decodeAudioData(buf,ok,e=>no(e||new Error('cannot decode')));if(p&&p.then)p.then(ok,no)}catch(e){no(e)}});
+/* Only what is heard is decoded (2 s skipped, 30 s heard, a margin): a decoded second weighs 350 KB (44.1 kHz,
+   stereo, 32 bits), so 1.5 MB of a 64 kbit/s MP3 was 190 s, 65 MB at once, three times over on a phone. */
+const MP3_KB=[[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320],[0,8,16,24,32,40,48,56,64,80,96,112,128,144,160]];
+// Where the sound starts in a file's first bytes, and how many bytes a second of it takes (WAV, MP3; 192 kbit/s otherwise).
+function headPlan(b){const n=b.length;let start=0,bps=0;
+  if(b[0]===82&&b[1]===73&&b[2]===70&&b[3]===70){const dv=new DataView(b.buffer,b.byteOffset,n);let p=12;bps=n>32?dv.getUint32(28,true):0;
+    while(p+8<=n){const id=String.fromCharCode(b[p],b[p+1],b[p+2],b[p+3]),sz=dv.getUint32(p+4,true);if(id==='data'){start=p+8;break}p+=8+sz+(sz&1)}
+    return bps&&start?{start,bps,wav:1}:null}
+  if(b[0]===73&&b[1]===68&&b[2]===51)start=10+((b[6]&127)<<21|(b[7]&127)<<14|(b[8]&127)<<7|(b[9]&127));
+  if(start>n-4)return null;
+  for(let i=start;i<Math.min(n-4,start+65536);i++)if(b[i]===255&&(b[i+1]&0xE6)===0xE2){const v1=(b[i+1]&8)?0:1,k=MP3_KB[v1][b[i+2]>>4];if(k){bps=k*125;start=i}break}
+  return {start,bps:bps||24000,wav:0}}
+const headNeed=(pl,secs=34)=>pl.start+Math.ceil(pl.bps*secs*(pl.wav?1:1.15));
+function trimForDecode(buf,secs=34){
+  const b=new Uint8Array(buf),n=b.length;if(n<200000)return buf;
+  const pl=headPlan(b);if(!pl)return buf;const cut=headNeed(pl,secs);if(cut>=n*.85)return buf;
+  return pl.wav?fixWav(b.slice(0,cut),cut):b.slice(0,cut).buffer}
 async function decodeHead(buf,keep){
+  buf=trimForDecode(buf);
   const ab=await timeout(decodeAny(buf),8000,'cannot decode this file');if(keep)keep.ab=ab;
   const start=ab.duration<6?0:Math.min(2,ab.duration*.1),len=Math.min(30,ab.duration-start);
   if(len<.3)throw new Error('too short');
@@ -1780,11 +1803,24 @@ function qBadges(it,row){
   const hw=weakest(q.H),fw=sub?weakest(sub):'';
   return `<span class="badge q${hv<50||q.gateFail?' low':''}" title="Health ${hv}/100${q.gateFail?', a defect fails the check':''}${hw?': weakest '+hw:''}${q.facts.cutoff?`. Bandwidth ${Math.round(q.facts.cutoff/100)/10} kHz`:''}${q.facts.part?'. Measured on the start of the file.':''}">Health ${hv}</span>${fit!=null?`<span class="badge q${fit<50?' low':''}" title="Fit for ${ROWS[row].toLowerCase()} ${fit}/100${fw?': weakest '+fw:''}">Fit ${fit}</span>`:''}`;
 }
+/* ---------- The index of known sounds (docs/sound-finder/known/) ----------
+   Built on GitHub every week by tools/sound-index: the page itself, run there, searches every kit and the common
+   words, listens to what it finds and writes down what it heard. 64 files, by a hash of each sound's address, read
+   only when a sound of theirs is met; kit-<id>.json holds that kit's best sounds, ready to play. */
+const INDEXING=/[?&]indexer\b/.test(location.search),KNOWN_N=64,knownShards=new Map();
+const knownKey=u=>{let h=2166136261;for(let i=0;i<u.length;i++){h^=u.charCodeAt(i);h=Math.imul(h,16777619)}return ((h>>>0)%KNOWN_N).toString(16)};
+const knownShard=k=>{if(!knownShards.has(k))knownShards.set(k,fetch(`known/${k}.json`).then(r=>r.ok?r.json():{}).catch(()=>({})));return knownShards.get(k)};
+async function known(url){if(!url||INDEXING)return null;const s=await knownShard(knownKey(url));return s[url]||null}
+const kitIdx=new Map(),kitIndex=id=>{if(!kitIdx.has(id))kitIdx.set(id,fetch(`known/kit-${id}.json`).then(r=>r.ok?r.json():{}).catch(()=>({})));return kitIdx.get(id)};
 const anCache=store.get('anCache',{});
 async function analyse(it){
   if(it.an&&((it.an.state==='ok'&&it.an.v===AN_V)||it.an.state==='run'))return;
   if(it.url&&anCache[it.url]&&anCache[it.url].v===AN_V){it.an={state:'ok',...anCache[it.url]};refresh(it);return}
   it.an={state:'run'};refresh(it);
+  // Heard already on GitHub (the index of known sounds): nothing to fetch, nothing to decode.
+  const kn=it.url&&!it.blobKey&&!it.full?await known(it.url):null;
+  if(kn&&(kn.x||kn.a&&kn.a.v===AN_V)){if(kn.x){it.bad=true;it.an={state:'err',msg:kn.x};scheduleRender()}else it.an={state:'ok',...kn.a};
+    savePackItem(it);refresh(it);if(st.kit)kitHeard(it);calHeard(it);if(QF.k.size||$('#nv').checked||listening())scheduleRender();return}
   try{
     let buf;if(it.blobKey){const b=await getBlob(it);buf=fixWav(new Uint8Array(await b.slice(0,2500000).arrayBuffer()),Math.min(b.size,2500000))}else{await timeout(ensure(it),8000,'the library answers too slowly');buf=await fetchHead(it.url,listening()||it.kitT?600000:1500000);
       // A short file heard whole (most events) is kept: the kit plays it without fetching it again.
@@ -2540,6 +2576,11 @@ async function openKit(id,fromHash){
 async function fillSlot(kit,sl){
   const inSt=new Set(favs.map(f=>f.uid));
     const seen=new Set(),all=[];
+    // A kit already gathered on GitHub (the index of known sounds) opens from it: no library is asked, nothing is
+    // fetched but the sounds kept. A slot it does not know is gathered live, as before.
+    const pre=INDEXING?null:(await kitIndex(kit.k.id))[sl.q];
+    if(st.kit!==kit)return;
+    if(pre&&pre.length>=3)pre.forEach(x=>{if(!seen.has(x.uid)){seen.add(x.uid);all.push({...x})}});else
     // The libraries answer at their own pace: once one has found sounds, the others get 3.5 s more, not up to 15 s.
     await new Promise(res=>{const libs=kitLibs(sl.row);let left=libs.length,grace=0;if(!left)return res();
       libs.forEach(s=>SRC[s].search({raw:sl.q,en:''},1,keyOf(s)).then(r=>{if(grace===-1)return;mergeInto(all,seen,r.items,s);if(r.items.length&&!grace)grace=setTimeout(()=>{grace=-1;res()},3500)},()=>{}).finally(()=>{if(--left===0){if(grace>0)clearTimeout(grace);grace=-1;res()}}))});
@@ -2699,7 +2740,9 @@ function kPump(){for(let i=kQueue.length-1;i>=0;i--)if(kQueue[i].dead)kQueue.spl
 async function kFetch(v){const sl=v.sl,it=v.it;
   v.f0=Date.now();const slow=setTimeout(()=>{if(v.dead||v.state!=='loading'||!st.kit||st.kit.shown||sl.userPick||sl.kv!==v)return;
     if((sl.slow=(sl.slow||0)+1)<4&&pickList(sl).length>1){nextPick(sl);renderKit()}},25000);
-  try{await ensure(it);const est=it.dur?Math.max(2e5,it.dur*2e4):1.5e6;const b=await getBlob(it,(q,got,len)=>{v.loadP=len?q:1-Math.exp(-got/est)});clearTimeout(slow);if(v.dead)return;v.attach(b);if(v.autoplay)kToggle(v);if(st.kit&&!st.kit.shown)renderKit()}
+  try{await ensure(it);const est=it.dur?Math.max(2e5,it.dur*2e4):1.5e6;// A file bigger than 12 MB on a phone (60 MB elsewhere) is not held whole: it plays streamed from its library.
+    let b;try{b=await getBlob(it,(q,got,len)=>{v.loadP=len?q:1-Math.exp(-got/est)},phoneNet?12e6:60e6)}catch(e){if(!e.big||!it.url)throw e;b=it.url}
+    clearTimeout(slow);if(v.dead)return;v.attach(b);if(v.autoplay)kToggle(v);if(st.kit&&!st.kit.shown)renderKit()}
   catch(e){if(v.dead)return;v.set('error');v.why=e&&e.message;
     // A sound this page cannot fetch is never kept: it leaves the choices, and the next one takes its place.
     it.bad=true;
@@ -3372,6 +3415,8 @@ async function calStart(){
     all.push(...pick.map(it=>({it,q,row})))}));
   if(calSt.tok!==tok)return;
   calSt.pool=all.filter(x=>x.it.url&&!CAL[x.it.url]).sort(()=>Math.random()-.5);
+  // Rate by ear keeps every measure of a sound for the listener's training: it listens itself, never from the index.
+  calSt.pool.forEach(x=>{x.it.full=true;if(x.it.an&&x.it.an.ix)x.it.an=null});
   calSt.pool.slice(0,4).forEach(x=>queueAnalyse([x.it]));calShow(true);
 }
 const rbBars=uid=>{let h=0;for(const c of uid)h=(h*31+c.charCodeAt(0))>>>0;return Array.from({length:26},(_,i)=>{h=(h*1103515245+12345)>>>0;const v=.25+(h%1000)/1000*.75;return `<b style="--h:${(v*(.6+.4*Math.sin(i/26*Math.PI))).toFixed(2)};--d:${((h>>10)%100/100).toFixed(2)}"></b>`}).join('')};
@@ -3753,6 +3798,8 @@ $('#hstBody').addEventListener('click',e=>{const r=e.target.closest('.hrow');if(
   st.alone=false;play(live);setTimeout(paintHist,200)});
 
 {const h=location.hash.match(/^#kit-([a-z]+)$/);if(h){setPage('places',false,true);openKit(h[1],true)}}
+// The index builder (tools/sound-index, on GitHub) drives this page through these few doors; nobody else sees them.
+if(INDEXING){$('#auto').checked=true;window.__idx={KITS,KIT_MORE,SYN,AN_V,st,openKit,closeKit,search,queueAnalyse,idle:()=>!anQueue.length&&!anBusy}}
 }
 </script>
 </body>

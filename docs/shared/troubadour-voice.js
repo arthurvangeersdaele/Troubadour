@@ -48,14 +48,18 @@
         // Random events, as in the Android app: rnd while the sound keeps coming back, next = when it plays again (0 while it plays).
         this.rnd = false; this.next = 0; this.startedAt = 0;
       }
+      /** The sound's file: its bytes (a Blob), or its address (a string) for a file too big to hold whole, streamed. */
       attach(blob) {
-        this.url = URL.createObjectURL(blob);
+        this.remote = typeof blob === 'string';
+        this.url = this.remote ? blob : URL.createObjectURL(blob);
         this.makeElement();
         this.set('ready');
       }
       /** A fresh audio element on this voice's sound (also used when the sound engine is rebuilt). */
       makeElement() {
         const el = (this.el = new Audio());
+        // A streamed file goes through the sound engine only with the library's leave (CORS); without it, silence.
+        if (this.remote) el.crossOrigin = 'anonymous';
         el.preload = 'auto';
         el.loop = this.loop === 2;
         el.addEventListener('loadedmetadata', () => this.paint());
@@ -205,7 +209,9 @@
         const left = this.el.duration - this.el.currentTime;
         if (!(left <= b)) return;
         const old = this.el, oldXf = this.xf;
-        const nu = new Audio(this.url);
+        const nu = new Audio();
+        if (this.remote) nu.crossOrigin = 'anonymous';
+        nu.src = this.url;
         nu.preload = 'auto';
         nu.addEventListener('ended', () => { if (nu === this.el) this.ended(); });
         const xf = ctxOf().createGain();
@@ -317,7 +323,7 @@
         this.dropTwin(true);
         if (this.src) { try { this.src.disconnect(); } catch (e) { /* already */ } }
         if (this.el) freeElement(this.el);
-        if (this.url) URL.revokeObjectURL(this.url);
+        if (this.url && !this.remote) URL.revokeObjectURL(this.url);
         this.el = null; this.url = null; this.src = null; this.env = null;
       }
       destroy() { this.silence(); this.release(); }
