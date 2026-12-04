@@ -605,19 +605,51 @@ body.page-libs .cartpop.warn{display:grid}
 .rb-card.in{animation:rbin .35s cubic-bezier(.2,.8,.2,1)}
 @keyframes rbin{from{transform:translateY(14px) scale(.95);opacity:.55}}
 .rb-card[data-k=music]{--ck:var(--music)}.rb-card[data-k=ambience]{--ck:var(--amb)}.rb-card[data-k=events]{--ck:var(--evt)}.rb-card[data-k=none]{--ck:var(--muted)}
-.rb-art{flex:1;min-height:90px;display:flex;align-items:center;justify-content:center;gap:4px;padding:28px 22px 0}
-.rb-art b{flex:1;max-width:9px;border-radius:5px;background:linear-gradient(to top,color-mix(in srgb,var(--ck,var(--gold)) 85%,#fff 0%),color-mix(in srgb,var(--ck,var(--gold)) 40%,transparent));height:calc(var(--h) * 100%);max-height:150px;transform-origin:50% 50%;transform:scaleY(.35);transition:transform .4s}
-.rb-card.playing .rb-art b{animation:rbeq calc(.55s + var(--d) * .6s) ease-in-out infinite alternate;animation-delay:calc(var(--d) * -1s)}
+.rb-art{position:relative;flex:1;min-height:70px;margin:40px 18px 0;cursor:ew-resize;touch-action:none}
+.rb-eq{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:4px;opacity:.28;filter:blur(.3px)}
+.rb-eq b{flex:1;max-width:9px;border-radius:5px;background:linear-gradient(to top,var(--ck,var(--gold)),color-mix(in srgb,var(--ck,var(--gold)) 30%,transparent));height:calc(var(--h) * 100%);max-height:150px;transform-origin:50% 50%;transform:scaleY(.35);transition:transform .4s}
+.rb-card.playing .rb-eq b{animation:rbeq calc(.55s + var(--d) * .6s) ease-in-out infinite alternate;animation-delay:calc(var(--d) * -1s)}
 @keyframes rbeq{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
-@media(prefers-reduced-motion:reduce){.rb-card.playing .rb-art b{animation:none;transform:scaleY(.8)}}
-.rb-play{position:absolute;top:50%;left:50%;width:76px;height:76px;margin:-62px 0 0 -38px;border-radius:50%;border:0;background:var(--ck,var(--gold));color:var(--gold-ink);display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 24px color-mix(in srgb,var(--ck,var(--gold)) 45%,transparent)}
-.rb-play svg{width:32px;height:32px}
-.rb-info{padding:16px 20px 18px;display:grid;gap:6px;background:linear-gradient(to top,color-mix(in srgb,var(--bg) 80%,transparent),transparent)}
+@media(prefers-reduced-motion:reduce){.rb-card.playing .rb-eq b{animation:none;transform:scaleY(.8)}}
+/* the whole sound, in front: dim where not yet heard, lit where heard, a bright head where it plays */
+.rb-env{position:absolute;inset:6% 0;opacity:0;transition:opacity .4s}.rb-env.on{opacity:1}
+.rb-env .lay{position:absolute;inset:0}.rb-env svg{width:100%;height:100%;display:block}
+.rb-env .base path{fill:color-mix(in srgb,var(--text) 34%,transparent)}
+.rb-env .done{clip-path:inset(0 calc(100% - var(--pp,0%)) 0 0)}.rb-env .done path{fill:var(--ck,var(--gold));filter:drop-shadow(0 0 4px color-mix(in srgb,var(--ck,var(--gold)) 60%,transparent))}
+.rb-env .head{position:absolute;top:-6%;bottom:-6%;left:var(--pp,0%);width:2px;margin-left:-1px;border-radius:1px;background:var(--text);box-shadow:0 0 8px var(--text);opacity:.85}
+.rb-card.scrub .rb-env .done{clip-path:inset(0 calc(100% - var(--pp,0%)) 0 0)}
+/* the controls: the play button in the middle, jumps either side, the jump's length under them */
+.rb-ctl{display:flex;align-items:center;justify-content:center;gap:26px;margin:10px 0 2px}
+.rb-play{position:relative;width:66px;height:66px;border-radius:50%;border:0;background:var(--ck,var(--gold));color:var(--gold-ink);display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 24px color-mix(in srgb,var(--ck,var(--gold)) 45%,transparent);transition:transform .12s}
+.rb-play:active{transform:scale(.94)}.rb-play svg{width:30px;height:30px}
+.rb-jump{width:50px;height:50px;border-radius:50%;border:1px solid color-mix(in srgb,var(--text) 16%,transparent);background:color-mix(in srgb,var(--bg) 40%,transparent);color:var(--text);display:grid;place-items:center;cursor:pointer;transition:transform .12s,background .15s}
+.rb-jump:active{transform:scale(.92);background:color-mix(in srgb,var(--text) 12%,transparent)}.rb-jump{position:relative}.rb-jump svg{width:34px;height:34px}.rb-jump b{position:absolute;inset:0;display:grid;place-items:center;font:800 11px var(--font-ui);font-variant-numeric:tabular-nums;padding-top:1px}
+.rb-steps{display:flex;justify-content:center;gap:4px;margin:4px auto 0;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--bg) 45%,transparent);width:max-content}
+.rb-steps button{border:0;background:transparent;color:var(--muted);font:700 12px var(--font-ui);padding:4px 10px;border-radius:999px;cursor:pointer;font-variant-numeric:tabular-nums}
+.rb-steps button[aria-checked=true]{background:var(--text);color:var(--bg)}
+.rb-info{padding:10px 20px 10px;display:grid;gap:6px;background:linear-gradient(to top,color-mix(in srgb,var(--bg) 80%,transparent),transparent)}
 .rb-info h2{margin:0;font:800 24px/1.15 var(--font-ui);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .rb-info p{margin:0;color:var(--muted);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rb-tags{display:flex;gap:6px;flex-wrap:wrap}.rb-tags span{padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--text) 10%,transparent);font:600 12px var(--font-ui)}
 .rb-tags .rk{background:var(--ck);color:var(--gold-ink)}
-.rb-time{height:4px;background:color-mix(in srgb,var(--text) 12%,transparent)}.rb-time i{display:block;height:100%;width:0;background:var(--ck,var(--gold))}
+.rb-time{display:flex;align-items:center;gap:10px;padding:2px 18px 14px;cursor:ew-resize;touch-action:none}
+.rb-time .tt{font:600 12px var(--font-ui);color:var(--muted);font-variant-numeric:tabular-nums;min-width:32px}.rb-time .tt:last-child{text-align:right}
+.rb-time .bar{position:relative;flex:1;height:6px;border-radius:3px;background:color-mix(in srgb,var(--text) 14%,transparent)}
+.rb-time .bar::before{content:"";position:absolute;inset:-12px 0}
+.rb-time i{display:block;height:100%;width:0;border-radius:3px;background:var(--ck,var(--gold));position:relative}
+.rb-time i::after{content:"";position:absolute;right:-7px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.5)}
+/* Not yet placed: a grey card, with the sheen of the three kinds' colours turning on it, as on brushed metal. */
+@property --sh{syntax:'<angle>';inherits:false;initial-value:0deg}
+.rb-card:not([data-k]):not(.ghost){--ck:#c9cdd6;background:linear-gradient(165deg,#3a3d45,#24262c 55%,#1b1c21);border-color:color-mix(in srgb,#fff 18%,var(--line))}
+.rb-card:not([data-k]):not(.ghost)::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;opacity:.32;mix-blend-mode:soft-light;
+  background:conic-gradient(from var(--sh) at 30% 20%,var(--music),var(--evt),var(--amb),var(--music));animation:rbsheen 9s linear infinite}
+.rb-card:not([data-k]):not(.ghost)::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(120% 60% at 20% 0%,rgba(255,255,255,.22),transparent 55%),linear-gradient(115deg,transparent 35%,rgba(255,255,255,.08) 45%,transparent 55%)}
+.rb-card:not([data-k]) > *{position:relative;z-index:1}.rb-card:not([data-k]) .rb-stamp{position:absolute}
+.rb-card:not([data-k]) .rb-play{background:linear-gradient(160deg,#fff,#c9cdd6 60%,#9ea3ad);color:#1b1c21;box-shadow:0 8px 24px rgba(0,0,0,.45),inset 0 1px 0 #fff}
+.rb-card:not([data-k]) .rb-env .done path{fill:url(#rbIri);fill:#e8eaf0}
+@keyframes rbsheen{to{--sh:360deg}}
+@media(prefers-reduced-motion:reduce){.rb-card:not([data-k])::before{animation:none}}
 .rb-verdict{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:center;pointer-events:none}
 .rb-verdict span{padding:6px 12px;border-radius:999px;background:color-mix(in srgb,var(--bg) 85%,transparent);font:700 13px var(--font-ui);border:1px solid var(--line)}
 .rb-verdict .ok{color:var(--amb);border-color:var(--amb)}.rb-verdict .miss{color:var(--danger);border-color:var(--danger)}
@@ -628,15 +660,25 @@ body.page-libs .cartpop.warn{display:grid}
 .rb-back{justify-self:center;border:0;background:none;color:var(--muted);font:600 14px var(--font-ui);padding:6px 10px;min-height:36px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .rb-sheet .rb-back{justify-self:start;padding-left:0}
 .rb-q{margin:0;text-align:center;font:800 20px/1.2 var(--font-ui)}
-.rb-kring{position:relative;width:min(270px,70vw,34vh);aspect-ratio:1;margin:0 auto 4px;touch-action:none;user-select:none;-webkit-user-select:none}
-.rb-donut{position:absolute;inset:0;border-radius:50%;cursor:crosshair;background:conic-gradient(var(--music) 0deg 12deg,var(--evt) 108deg 132deg,var(--amb) 228deg 252deg,var(--music) 348deg 360deg);
+.rb-kring{position:relative;width:min(270px,70vw,34vh);aspect-ratio:1;margin:0 auto 14px;touch-action:none;user-select:none;-webkit-user-select:none}
+/* Pad of a retro console (Wooclap's flat colours, given depth): the coloured disc stands on its own darker edge,
+   lit from above; touched, it sinks onto it. */
+.rb-kring::before{content:"";position:absolute;inset:0;border-radius:50%;transform:translateY(9px);
+  background:conic-gradient(color-mix(in srgb,var(--music) 55%,#000) 0deg 12deg,color-mix(in srgb,var(--evt) 55%,#000) 108deg 132deg,color-mix(in srgb,var(--amb) 55%,#000) 228deg 252deg,color-mix(in srgb,var(--music) 55%,#000) 348deg 360deg);
+  -webkit-mask:radial-gradient(circle closest-side,transparent 0 40%,#000 calc(40% + 1px));mask:radial-gradient(circle closest-side,transparent 0 40%,#000 calc(40% + 1px));
+  filter:drop-shadow(0 10px 14px rgba(0,0,0,.55))}
+.rb-donut,.rb-labs,.rb-mark{transition:translate .08s ease-out}
+.rb-donut::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.06) 38%,transparent 55%,rgba(0,0,0,.18)),radial-gradient(circle closest-side,transparent 0 41%,rgba(0,0,0,.28) 42%,transparent 47%,transparent 94%,rgba(255,255,255,.25) 97%,transparent 100%)}
+.rb-kring.down .rb-donut,.rb-kring.down .rb-labs,.rb-kring.down .rb-mark{translate:0 6px}
+.rb-donut{position:absolute;inset:0;border-radius:50%;cursor:crosshair;overflow:hidden;background:conic-gradient(var(--music) 0deg 12deg,var(--evt) 108deg 132deg,var(--amb) 228deg 252deg,var(--music) 348deg 360deg);
   -webkit-mask:radial-gradient(circle closest-side,transparent 0 40%,#000 calc(40% + 1px));mask:radial-gradient(circle closest-side,transparent 0 40%,#000 calc(40% + 1px));box-shadow:0 10px 30px var(--shadow)}
 /* The kinds' names follow the ring, in its band, upright all round (the top one above its arc, the bottom ones below). */
 .rb-labs{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .rb-labs text{font:900 7.5px var(--font-ui);letter-spacing:.9px;text-transform:uppercase;fill:var(--gold-ink);fill-opacity:.82}
-.rb-trash{position:absolute;left:50%;top:50%;width:34%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:2px dashed var(--muted);background:var(--card);color:var(--muted);display:grid;place-content:center;justify-items:center;gap:2px;cursor:pointer;font:700 12px var(--font-ui)}
+.rb-trash{position:absolute;left:50%;top:50%;width:34%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:2px dashed color-mix(in srgb,var(--muted) 70%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--card) 80%,#fff 8%),var(--card));box-shadow:0 6px 0 color-mix(in srgb,var(--card) 55%,#000),0 10px 18px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12);transition:transform .08s,box-shadow .08s;color:var(--muted);display:grid;place-content:center;justify-items:center;gap:2px;cursor:pointer;font:700 12px var(--font-ui)}
 .rb-trash svg{width:26px;height:26px}
-.rb-trash:active,.rb-trash.pick{border-color:var(--text);color:var(--text)}
+.rb-trash:active,.rb-trash.pick{border-color:var(--text);color:var(--text);transform:translate(-50%,calc(-50% + 5px));box-shadow:0 1px 0 color-mix(in srgb,var(--card) 55%,#000),0 4px 8px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.12)}
 /* The mark fills the band's width and takes the ring's own colour where it stands; it moves on the compositor. */
 .rb-mark{position:absolute;left:0;top:0;width:var(--mw,60px);height:var(--mw,60px);border-radius:50%;border:3px solid var(--text);box-shadow:0 2px 12px rgba(0,0,0,.6);pointer-events:none;will-change:transform}
 .rb-mark[hidden]{display:none}
@@ -3178,11 +3220,40 @@ function rbCard(it,k){const heard=it.an&&it.an.state==='ok'?it.an:null,auto=hear
   return `<article class="rb-card in" id="rbCard"${k?` data-k="${rowsOf(k)[0]}"`:''}>
     <span class="rb-stamp r">EXCELLENT</span><span class="rb-stamp l">BAD</span><span class="rb-stamp u">OK</span>
     ${k&&heard?`<div class="rb-verdict"><span class="${k&&rowsOf(k).includes(auto)?'ok':'miss'}">${k&&rowsOf(k).includes(auto)?'✓ The page heard it too':'✗ The page heard '+AUTO_NAME[heard.type]}</span></div>`:k&&wait?'<div class="rb-wait"><span class="ldr" style="width:14px;height:14px;border-width:2px"></span> The page is measuring it</div>':''}
-    <div class="rb-art">${rbBars(it.uid||it.url)}</div>
-    <button class="rb-play" type="button" id="rbPlay" aria-label="Play">${ICON.play}</button>
+    <div class="rb-art rb-scrub" id="rbArt" aria-hidden="true"><div class="rb-eq">${rbBars(it.uid||it.url)}</div>
+      <div class="rb-env" id="rbEnv"><div class="lay base"></div><div class="lay done"></div><i class="head"></i></div></div>
+    <div class="rb-ctl"><button class="rb-jump" type="button" data-j="-1" id="rbJb"></button><button class="rb-play" type="button" id="rbPlay" aria-label="Play">${ICON.play}</button><button class="rb-jump" type="button" data-j="1" id="rbJf"></button></div>
+    <div class="rb-steps" role="radiogroup" aria-label="Jump by">${[1,10,30].map(n=>`<button type="button" role="radio" data-step="${n}" aria-checked="${rbStep()===n}">${n} s</button>`).join('')}</div>
     <div class="rb-info"><h2>${esc(it.title||'Untitled')}</h2><p>${esc(it.creator||'Unknown author')}, ${esc(it.src||'')}</p>
       <div class="rb-tags">${k?rowsOf(k).map(r=>`<span class="rk" style="--ck:${TC[r]}">${r==='none'?'Unusable':ROWS[r]}${calSt.mix&&calSt.mix[r]>0&&calSt.mix[r]<1?' '+Math.round(calSt.mix[r]*100)+' %':''}</span>`).join(''):''}<span>${esc(licName(it))}</span>${it.dur?`<span>${fmt(it.dur)}</span>`:''}</div></div>
-    <div class="rb-time"><i id="rbTime"></i></div></article>`}
+    <div class="rb-time rb-scrub" id="rbSeek" role="slider" tabindex="0" aria-label="Position in the sound"><span class="tt" id="rbCur">0:00</span><span class="bar"><i id="rbTime"></i></span><span class="tt" id="rbDur">${it.dur?fmt(it.dur):''}</span></div></article>`}
+/* ---------- The card's sound, drawn and moved by hand ----------
+   The whole sound's loudness, zoomed so its quiet parts show, drawn in front (the part already heard lit); the
+   dancing bars stay behind it, translucent. Jumps of 1, 10 or 30 s either way; the line and the drawing both seek. */
+const rbStep=()=>{const v=+store.get('rb-step',10);return [1,10,30].includes(v)?v:10};
+const jumpIcon=(n,back)=>`<svg viewBox="0 0 24 24" class="i" aria-hidden="true" style="${back?'':'transform:scaleX(-1)'}"><path d="M7.5 6.2A8 8 0 1 1 4.3 14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M7.9 2.6 7.3 6.6 11.2 7.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><b>${n}</b>`;
+function rbJumps(){const n=rbStep(),b=$('#rbJb'),f=$('#rbJf');if(!b)return;b.innerHTML=jumpIcon(n,true);f.innerHTML=jumpIcon(n,false);
+  b.setAttribute('aria-label',`Back ${n} seconds`);f.setAttribute('aria-label',`Forward ${n} seconds`);$$('#rbCard .rb-steps button').forEach(x=>x.setAttribute('aria-checked',+x.dataset.step===n))}
+async function rbEnvOf(it){if(it.env)return it.env;const blob=await getBlob(it),ab=await blob.arrayBuffer();let buf;
+  for(const sr of [8000,22050,44100]){try{buf=await new OfflineAudioContext(1,1,sr).decodeAudioData(ab.slice(0));break}catch(_){}}
+  if(!buf)throw new Error('cannot decode');const N=120,L=buf.length,ch=[...Array(buf.numberOfChannels)].map((_,c)=>buf.getChannelData(c)),pk=new Float32Array(N);
+  for(let i=0;i<N;i++){const a=Math.floor(i*L/N),b=Math.floor((i+1)*L/N);let m=0;for(const d of ch)for(let j=a;j<b;j+=4){const v=Math.abs(d[j]);if(v>m)m=v}pk[i]=m}
+  const srt=[...pk].sort((x,y)=>x-y),ref=srt[Math.floor(N*.97)]||1;it.env=[...pk].map(v=>Math.max(.04,Math.min(1,Math.pow(v/ref,.7))));return it.env}
+function rbEnvDraw(env){const w=200/env.length,svg=`<svg viewBox="0 0 200 100" preserveAspectRatio="none"><path d="${env.map((v,i)=>{const h=Math.max(2,v*92),x=(i*w+w*.18).toFixed(2);return `M${x} ${(50-h/2).toFixed(1)}h${(w*.64).toFixed(2)}v${h.toFixed(1)}h-${(w*.64).toFixed(2)}z`}).join('')}"/></svg>`;
+  $$('#rbEnv .lay').forEach(l=>l.innerHTML=svg);$('#rbEnv').classList.add('on')}
+async function rbEnvLoad(it){try{const env=await rbEnvOf(it);const x=calSt.pool[calSt.i];if(x&&x.it===it&&$('#rbEnv'))rbEnvDraw(env)}catch(_){}}
+function rbSeekTo(frac){const x=calSt.pool[calSt.i];if(!x)return;const go=()=>{if(isFinite(audio.duration)){try{audio.currentTime=Math.max(0,Math.min(audio.duration-.05,frac*audio.duration))}catch(_){}rbTick()}};
+  if(st.cur&&st.cur.uid===x.it.uid&&audio.src)go();else{play(x.it);audio.addEventListener('loadedmetadata',go,{once:true})}}
+function rbJump(dir){const x=calSt.pool[calSt.i];if(!x)return;if(!(st.cur&&st.cur.uid===x.it.uid&&audio.src)){play(x.it);return}
+  if(isFinite(audio.duration)){try{audio.currentTime=Math.max(0,Math.min(audio.duration-.05,audio.currentTime+dir*rbStep()))}catch(_){}rbTick()}}
+(()=>{let sc=null;const fr=(e,el)=>{const r=el.getBoundingClientRect(),b=el.querySelector('.bar')||el;const q=b.getBoundingClientRect();return Math.max(0,Math.min(1,(e.clientX-q.left)/q.width))};
+  $('#cal').addEventListener('pointerdown',e=>{const el=e.target.closest('#rbCard .rb-scrub');if(!el)return;e.preventDefault();sc={id:e.pointerId,el};try{el.setPointerCapture(e.pointerId)}catch(_){}rbSeekTo(fr(e,el));$('#rbCard').classList.add('scrub')});
+  addEventListener('pointermove',e=>{if(sc&&e.pointerId===sc.id)rbSeekTo(fr(e,sc.el))});
+  const up=e=>{if(sc&&e.pointerId===sc.id){sc=null;$('#rbCard')?.classList.remove('scrub')}};addEventListener('pointerup',up);addEventListener('pointercancel',up);
+  $('#cal').addEventListener('click',e=>{const j=e.target.closest('#rbCard .rb-jump');if(j){rbJump(+j.dataset.j);return}
+    const st0=e.target.closest('#rbCard .rb-steps button');if(st0){store.set('rb-step',+st0.dataset.step);rbJumps()}});
+  $('#cal').addEventListener('keydown',e=>{if(e.target.id!=='rbSeek')return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();e.stopPropagation();rbJump(e.key==='ArrowLeft'?-1:1)}});
+})();
 const licName=it=>normLic(it.lic)||'Licence on its page';
 function calShow(fresh){
   const x=calSt.pool[calSt.i];$('#cal').className='rb'+(calSt.step==='mark'&&calSt.kind?' k-'+rowsOf(calSt.kind)[0]:'');
@@ -3194,7 +3265,7 @@ function calShow(fresh){
   if(!it.an)queueAnalyse([it]);
   const k=calSt.step==='mark'?calSt.kind:null,wait=k&&fitOf(it,rowsOf(k)[0])==null;
   const ghosts=calSt.pool.slice(calSt.i+1,calSt.i+3).map((_,j)=>`<div class="rb-card ghost g${j+1}"></div>`).reverse().join('');
-  $('#rbStage').innerHTML=ghosts+rbCard(it,k);
+  $('#rbStage').innerHTML=ghosts+rbCard(it,k);rbJumps();if(it.env)rbEnvDraw(it.env);else rbEnvLoad(it);
   if(!fresh)$('#rbCard').classList.remove('in');
   if(!k)$('#rbPanel').innerHTML=`<p class="rb-q">What is it? Press where it sits</p><div class="rb-kring" id="rbRing"><div class="rb-donut" role="slider" tabindex="0" aria-label="Music, ambiance or event, and how much of each: keys 1 to 3 for one kind alone" aria-valuetext="not set"></div>
       <svg class="rb-labs" viewBox="0 0 100 100" aria-hidden="true"><path id="rbTop" d="M17.7 50A32.3 32.3 0 0 1 82.3 50" fill="none"/><path id="rbBot" d="M17.35 31.15A37.7 37.7 0 1 0 82.65 31.15" fill="none"/>
@@ -3228,10 +3299,10 @@ function rbPick(){if(calSt.step!=='kind'||calSt.picked===calSt.i)return;calSt.pi
       const o=$('#rbMixOut');if(o)o.innerHTML=`<b>${mixText(m)}</b>`;ring.querySelector('.rb-donut').setAttribute('aria-valuetext',mixText(m))});
     return m};
   $('#cal').addEventListener('pointerdown',e=>{const ring=e.target.closest('#rbRing');if(!ring||e.target.closest('.rb-trash')||calSt.step!=='kind'||calSt.busy)return;
-    const p=at(e,ring);if(p.d<.4||p.d>1.08)return;e.preventDefault();on={id:e.pointerId,ring,m:show(ring,p)};try{ring.setPointerCapture(e.pointerId)}catch(_){}});
+    const p=at(e,ring);if(p.d<.4||p.d>1.08)return;e.preventDefault();ring.classList.add('down');on={id:e.pointerId,ring,m:show(ring,p)};try{ring.setPointerCapture(e.pointerId)}catch(_){}});
   addEventListener('pointermove',e=>{if(!on||e.pointerId!==on.id)return;on.m=show(on.ring,at(e,on.ring))});
-  addEventListener('pointerup',e=>{if(!on||e.pointerId!==on.id)return;const m=on.m;on=null;navigator.vibrate&&navigator.vibrate(10);setTimeout(()=>calKind(mixKind(m),m),250)});
-  addEventListener('pointercancel',e=>{if(on&&e.pointerId===on.id){on.ring.querySelector('.rb-mark').hidden=true;on=null}});
+  addEventListener('pointerup',e=>{if(!on||e.pointerId!==on.id)return;const m=on.m;on.ring.classList.remove('down');on=null;navigator.vibrate&&navigator.vibrate(10);setTimeout(()=>calKind(mixKind(m),m),250)});
+  addEventListener('pointercancel',e=>{if(on&&e.pointerId===on.id){on.ring.classList.remove('down');on.ring.querySelector('.rb-mark').hidden=true;on=null}});
 })();
 // The page's listening, shown as the answers of a poll, after the troubadour's own answer.
 function rbPoll(it,k){const a=it.an&&it.an.state==='ok'?it.an:null;
@@ -3282,7 +3353,7 @@ $('#calWhyOk').addEventListener('click',()=>{const why=$$('#calWhyL [aria-presse
 (()=>{let sx=0,sy=0,el=null,on=false,id=null;
   const stamp=(dx,dy)=>{if(!el)return;const h=Math.abs(dx)>Math.abs(dy),o=(v)=>Math.min(1,Math.max(0,v)/100);
     el.querySelector('.rb-stamp.r').style.opacity=h?o(dx):0;el.querySelector('.rb-stamp.l').style.opacity=h?o(-dx):0;el.querySelector('.rb-stamp.u').style.opacity=h?0:o(-dy)};
-  $('#rbStage').addEventListener('pointerdown',e=>{if(calSt.step!=='mark'||e.button>0)return;const c=e.target.closest('#rbCard');if(!c||$('#rbPanel .rb-act[disabled]'))return;el=c;sx=e.clientX;sy=e.clientY;on=false;id=e.pointerId});
+  $('#rbStage').addEventListener('pointerdown',e=>{if(calSt.step!=='mark'||e.button>0||e.target.closest('.rb-scrub,.rb-ctl,.rb-steps'))return;const c=e.target.closest('#rbCard');if(!c||$('#rbPanel .rb-act[disabled]'))return;el=c;sx=e.clientX;sy=e.clientY;on=false;id=e.pointerId});
   addEventListener('pointermove',e=>{if(!el||e.pointerId!==id)return;const dx=e.clientX-sx,dy=e.clientY-sy;
     if(!on&&Math.hypot(dx,dy)>12){on=true;el.classList.add('drag');try{el.setPointerCapture(id)}catch(_){}}
     if(on){el.style.transform=`translate(${dx}px,${dy}px) rotate(${dx/18}deg)`;stamp(dx,dy)}});
@@ -3296,8 +3367,9 @@ $('#calWhyOk').addEventListener('click',()=>{const why=$$('#calWhyL [aria-presse
 // The card follows the player: its bars dance while it plays, and its bottom line shows the time.
 function rbTick(){const x=calSt.pool[calSt.i],c=$('#rbCard');if(!x||!c)return;const on=st.cur&&st.cur.uid===x.it.uid&&!audio.paused;
   c.classList.toggle('playing',on);const b=$('#rbPlay');if(b&&b.dataset.on!==String(on)){b.dataset.on=on;b.innerHTML=on?ICON.pause:ICON.play;b.setAttribute('aria-label',on?'Pause':'Play')}
-  const t=$('#rbTime');if(t&&st.cur&&st.cur.uid===x.it.uid&&isFinite(audio.duration))t.style.width=(audio.currentTime/audio.duration*100).toFixed(1)+'%'}
-setInterval(()=>{if(!$('#cal').hidden)rbTick()},150);
+  if(st.cur&&st.cur.uid===x.it.uid&&isFinite(audio.duration)){const p=(audio.currentTime/audio.duration*100).toFixed(2)+'%';const t=$('#rbTime');if(t)t.style.width=p;
+    c.style.setProperty('--pp',p);const a=$('#rbCur'),d=$('#rbDur');if(a)a.textContent=fmt(audio.currentTime);if(d)d.textContent=fmt(audio.duration)}}
+setInterval(()=>{if(!$('#cal').hidden)rbTick()},100);
 function calResults(){
   const all=Object.values(CAL).filter(c=>c.mark!=null&&c.row);
   if(!all.length){$('#calRes').innerHTML='<p class="note">No answers yet.</p>';return}
