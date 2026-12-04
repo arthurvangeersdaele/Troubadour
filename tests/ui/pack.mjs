@@ -23,6 +23,15 @@ async function run(name,url,input,vp,iphone,check,count){
   const toast=await p.evaluate(()=>[...document.querySelectorAll('.toast,#toast,[role=status]')].map(e=>e.innerText).join(' | '));
   console.log(ok?'OK  ':'FAIL',name, ok?'':toast.slice(0,200), errs.slice(0,2).join(' ; '));
   if(!ok){bad++; await p.screenshot({path:path.join(HERE,`pack_${name}.png`)});}
+  // Troubadour for iPhone: the picker of the music library and of the shared soundbox holds still (no part of its
+  // list may spill out of the sheet, or Safari scrolls the sheet itself when a sound is ticked: 4 December 2026).
+  if(name==='ios') for(const [scr,act] of [['music','add-music'],['soundbox','add-shared']]){
+    await p.goto(base+'/ios/index.html#/'+scr); await p.waitForTimeout(1200);
+    await p.click(`[data-action="${act}"]:visible`); await p.waitForTimeout(1000);
+    const spill=await p.evaluate(()=>{const d=document.querySelector('dialog[open]');const rows=[...d.querySelectorAll('.pick-row')];return (rows.length?0:1)+rows.filter(r=>getComputedStyle(r).position==='static').length+(d.scrollHeight>d.clientHeight+2?1:0)});
+    console.log(spill?'FAIL':'OK  ',`ios ${scr} picker holds still`, spill||''); if(spill)bad++;
+    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  }
   await c.close();
 }
 const N=+(process.argv[3]||4);

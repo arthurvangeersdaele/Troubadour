@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '261204.2';
+  const VERSION = '261204.3';
   const root = document.documentElement;
   if (!root.classList.contains('mode-app')) {
     // In a browser tab or on another device the page only shows its notice: register nothing, store nothing.
@@ -1353,7 +1353,9 @@
     stopPick();
     const body = openSheet(`Add to ${zone.label}`);
     body.className = 'picker';
-    $('#sheet').addEventListener('close', stopPick, { once: true });
+    // The picker wears the colour of its row: the ticks and Add of a music picker are the music's.
+    if (zone.color !== 'var(--accent)') body.style.setProperty('--accent', zone.color); else body.style.removeProperty('--accent');
+    $('#sheet').addEventListener('close', () => { stopPick(); body.style.removeProperty('--accent'); }, { once: true });
     const fromFiles = btn('btn big-pick', `${ICON.files}<span>Import from Files</span>`, null, () => $('#pick-audio').click());
     body.append(fromFiles);
 
@@ -1539,6 +1541,7 @@
     const dz = el('div', 'dz');
     dz.style.setProperty('--z', zone.color);
     SHARED.forEach((s, i) => dz.append(editCard(s, i, SHARED, zone, renderShared)));
+    fillDurations(SHARED, saveShared, renderShared);
     const hint = el('button', 'hint');
     hint.type = 'button';
     hint.innerHTML = `${ICON.plus}<span>${SHARED.length ? 'Add more' : zone.hint}</span>`;
@@ -1549,6 +1552,16 @@
   /* ================= Music library screen: musics kept apart from any story, ready on every table ================= */
   const saveMusic = debounce(() => DB.setKV('music', MUSIC).catch((e) => toast(quotaMessage(e).message)), 400);
   const MUSIC_ZONE = ZONES[0];
+  // A sound kept without its length (an old import, a story without durations) gets it once, quietly.
+  const probing = new Set();
+  function fillDurations(list, save, rerender) {
+    list.filter((s) => !s.duration && !probing.has(s.blob)).forEach(async (s) => {
+      probing.add(s.blob);
+      const blob = await DB.getBlob(s.blob).catch(() => null);
+      const d = blob ? await probeDuration(blob) : null;
+      if (d) { list.filter((o) => o.blob === s.blob && !o.duration).forEach((o) => { o.duration = d; }); save(); rerender(); }
+    });
+  }
   function renderMusicLib() {
     const box = $('#music-list');
     box.textContent = '';
@@ -1556,6 +1569,7 @@
     const dz = el('div', 'dz');
     dz.style.setProperty('--z', zone.color);
     MUSIC.forEach((s, i) => dz.append(editCard(s, i, MUSIC, zone, renderMusicLib)));
+    fillDurations(MUSIC, saveMusic, renderMusicLib);
     const hint = el('button', 'hint');
     hint.type = 'button';
     hint.innerHTML = `${ICON.plus}<span>${MUSIC.length ? 'Add more' : zone.hint}</span>`;
