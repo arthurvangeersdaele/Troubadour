@@ -1795,13 +1795,13 @@ const AMB_W={len:2,steady:2,stick:1,words:2,music:.5,seam:1,act:3,gentle:1};
 function ambFit(A){return wavg(Object.entries(AMB_W).map(([k,w])=>[A[k],w]))}
 const ROW_OF={mus:'music',amb:'ambience',sfx:'events'};
 const QL={clip:'clipping',head:'headroom',band:'bandwidth',noise:'noise',hum:'hum',clicks:'clicks',dc:'DC offset',phase:'phase',len:'length',lyrics:'voices',steady:'steady level',plr:'dynamics',seam:'loop seam',act:'never silent',gentle:'not loud',stick:'sounds that stick out',words:'words',music:'music in it',fires:'starts at once',one:'one event',clean:'clean ground',ending:'clean ending',punch:'punch',tail:'dead tail'};
-function weakest(o){return Object.entries(o).filter(([,v])=>v!=null&&v<60).sort((a,b)=>a[1]-b[1]).slice(0,3).map(([k,v])=>`${QL[k]} ${v}`).join(', ')}
+function weakest(o){return Object.entries(o||{}).filter(([,v])=>v!=null&&v<60).sort((a,b)=>a[1]-b[1]).slice(0,3).map(([k,v])=>`${QL[k]} ${v}`).join(', ')}
 function qBadges(it,row){
   const q=it.an&&it.an.state==='ok'&&it.an.q;if(!q)return '';
-  row=row&&q.fit[row]!=null?row:ROW_OF[typeOf(it)];
-  const hv=row==='ambience'?q.healthAmb:q.health,fit=row?q.fit[row]:null,sub=row==='music'?q.M:row==='ambience'?q.A:q.E;
+  row=row&&q.fit&&q.fit[row]!=null?row:ROW_OF[typeOf(it)];
+  const hv=row==='ambience'?q.healthAmb:q.health,fit=row&&q.fit?q.fit[row]:null,sub=row==='music'?q.M:row==='ambience'?q.A:q.E;
   const hw=weakest(q.H),fw=sub?weakest(sub):'';
-  return `<span class="badge q${hv<50||q.gateFail?' low':''}" title="Health ${hv}/100${q.gateFail?', a defect fails the check':''}${hw?': weakest '+hw:''}${q.facts.cutoff?`. Bandwidth ${Math.round(q.facts.cutoff/100)/10} kHz`:''}${q.facts.part?'. Measured on the start of the file.':''}">Health ${hv}</span>${fit!=null?`<span class="badge q${fit<50?' low':''}" title="Fit for ${ROWS[row].toLowerCase()} ${fit}/100${fw?': weakest '+fw:''}">Fit ${fit}</span>`:''}`;
+  return `<span class="badge q${hv<50||q.gateFail?' low':''}" title="Health ${hv}/100${q.gateFail?', a defect fails the check':''}${hw?': weakest '+hw:''}${q.facts&&q.facts.cutoff?`. Bandwidth ${Math.round(q.facts.cutoff/100)/10} kHz`:''}${q.facts&&q.facts.part?'. Measured on the start of the file.':''}">Health ${hv}</span>${fit!=null?`<span class="badge q${fit<50?' low':''}" title="Fit for ${ROWS[row].toLowerCase()} ${fit}/100${fw?': weakest '+fw:''}">Fit ${fit}</span>`:''}`;
 }
 /* ---------- The index of known sounds (docs/sound-finder/known/) ----------
    Built on GitHub every week by tools/sound-index: the page itself, run there, searches every kit and the common

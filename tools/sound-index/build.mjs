@@ -64,7 +64,7 @@ async function collect(extra) {
         // Slim: what the list, the kits and the player read. Rate by ear listens again for its full measures.
         const { state, F, q, ...a } = it.an;
         if (F) { const f = {}; for (const k of ['lvl', 'harm', 'low', 'mod4', 'pulse', 'tonAct', 'tonRun', 'sing', 'held', 'act']) if (F[k] != null) f[k] = F[k]; a.F = a.pv == null ? F : f; }
-        if (q) a.q = { health: q.health, healthAmb: q.healthAmb, gateFail: q.gateFail, fit: q.fit };
+        if (q) a.q = { health: q.health, healthAmb: q.healthAmb, gateFail: q.gateFail, fit: q.fit, H: q.H, M: q.M, A: q.A, E: q.E, facts: q.facts && { cutoff: q.facts.cutoff, part: q.facts.part } };
         a.ix = 1; out[it.url] = { a };
       }
       else if (it.an.state === 'err' && it.bad && /does not let|HTTP 40[34]|HTTP 410|no audio file/i.test(it.an.msg || '')) out[it.url] = { x: it.an.msg };
