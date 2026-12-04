@@ -1,0 +1,25 @@
+name: Sound finder decoding memory
+
+# 40 decodes of 34 s of MP3 in WebKit (Safari's engine) and Chromium, three ways: is the memory given back?
+on:
+  workflow_dispatch:
+
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [webkit, chromium]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          ffmpeg -loglevel error -f lavfi -i "anoisesrc=d=34:c=pink:a=0.2" -ac 2 -b:a 64k /tmp/head.mp3
+          npm install --no-save --no-package-lock playwright@1
+          npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node tools/perf/decode.mjs --browser=${{ matrix.browser }} --file=/tmp/head.mp3
