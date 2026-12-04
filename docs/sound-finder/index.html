@@ -1433,6 +1433,7 @@ async function fetchHeadIn(url,max,ac,kick,range){
 }
 let actxV=null;const actx=()=>actxV||(actxV=new (window.AudioContext||window.webkitAudioContext)());
 let decV=null;
+/* One decoder for every listening, at 44.1 kHz: the quality measures need the file's full band (its cutoff, its hiss). */
 const decCtx=()=>decV||(decV=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,44100));
 const decodeAny=buf=>new Promise((ok,no)=>{const c=decCtx();try{const p=c.decodeAudioData(buf,ok,e=>no(e||new Error('cannot decode')));if(p&&p.then)p.then(ok,no)}catch(e){no(e)}});
 async function decodeHead(buf,keep){
@@ -1761,7 +1762,7 @@ async function analyse(it){
     const total=buf.total||0,got=buf.byteLength,keep={},x16=await decodeHead(buf,keep),P=pitchTrack(x16);
     // One person saying one word (dictionary recordings): never shown.
     if(wordHeard(x16,P)){it.an={state:'ok',type:'voi',sure:true,F:null,word:true,v:AN_V};
-      if(it.url){anCache[it.url]={type:'voi',sure:true,F:null,word:true,v:AN_V};store.set('anCache',anCache)}
+      if(it.url){anCache[it.url]={type:'voi',sure:true,F:null,word:true,v:AN_V};saveAnCache()}
       savePackItem(it);refresh(it);if(st.kit)kitHeard(it);scheduleRender();return}
     const F=features(x16);Object.assign(F,singShare(P));let r=decide(F,it.dur);
     try{const x=lmVec(F,descr(x16,P));r={...r,...kindOf(lmRun(LM_KIND,x),it.dur,F),kw:kwOf(it.title)};try{r.W=wholeOf(x16,keep.ab,it.dur)}catch(_){}r.pv=Math.round(lmRun(LM_VOICE,x)[0]*1000)/1000}catch(e){}
@@ -1773,15 +1774,19 @@ async function analyse(it){
         if(r.pv!=null){const F2={...features(y),...s2};r.pv=Math.max(r.pv,Math.round(lmRun(LM_VOICE,lmVec(F2,descr(y,P2)))[0]*1000)/1000)}}catch(_){}}
     try{r.q=quality(keep.ab,x16,F,it.dur,r)}catch(e){r.q=null}
     it.an={state:'ok',...r};
-    if(it.url){anCache[it.url]=r;const ks=Object.keys(anCache);if(ks.length>800)delete anCache[ks[0]];store.set('anCache',anCache)}}
+    if(it.url){anCache[it.url]=r;const ks=Object.keys(anCache);if(ks.length>400)delete anCache[ks[0]];saveAnCache()}}
   catch(e){if(/fetch|network|cors|failed|load|HTTP [45]|no audio file|no longer/i.test(e.message)){it.bad=true;scheduleRender()}it.an={state:'err',msg:/fetch|network|cors|failed|load/i.test(e.message)?'the library does not let this page listen':e.message}}
   savePackItem(it);refresh(it);if(st.kit)kitHeard(it);calHeard(it);
   if(QF.k.size||$('#nv').checked||listening())scheduleRender();
 }
+// The cache of what was heard is written at most every 4 s, not after each sound (a large write each time, while a
+// sound plays, was a needless weight on phones).
+let anSaveT=0;const saveAnCache=()=>{if(anSaveT)return;anSaveT=setTimeout(()=>{anSaveT=0;store.set('anCache',anCache)},4000)};
+addEventListener('pagehide',()=>{if(anSaveT){clearTimeout(anSaveT);anSaveT=0;store.set('anCache',anCache)}});
 const anQueue=[];let anBusy=0;
 function queueAnalyse(list,first){for(const it of first?[...list].reverse():list){if(it.an)continue;const i=anQueue.indexOf(it);if(i>=0){if(!first)continue;anQueue.splice(i,1)}first?anQueue.unshift(it):anQueue.push(it)}pump()}
 const phoneNet=matchMedia('(pointer:coarse)').matches;
-function pump(){const kitting=st.kit&&!st.kit.shown;while(anBusy<(kitting?(phoneNet?3:6):listening()?(phoneNet?2:6):2)&&anQueue.length){const it=anQueue.shift();anBusy++;analyse(it).finally(()=>{anBusy--;pump();anStatus()})}anStatus()}
+function pump(){const kitting=st.kit&&!st.kit.shown,hearing=phoneNet&&audio&&!audio.paused;while(anBusy<(hearing?1:kitting?(phoneNet?3:6):listening()?(phoneNet?2:6):2)&&anQueue.length){const it=anQueue.shift();anBusy++;analyse(it).finally(()=>{anBusy--;pump();anStatus()})}anStatus()}
 function anStatus(){if(listening())$('#anaAll').hidden=true;
   if(!anQueue.length&&!anBusy&&listening()&&st.items){const again=st.items.filter(it=>it.an&&it.an.state==='err'&&/stopped answering/.test(it.an.msg)&&!it.retried);if(again.length){again.forEach(it=>{it.retried=true;it.an=null});queueAnalyse(again);return}}const b=$('#anaAll'),n=anQueue.length+anBusy;b.textContent=n?`Listening, ${n} to go`:'Listen to sort the shown sounds';b.disabled=!!n}
 function wmLen(md){
