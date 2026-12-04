@@ -70,7 +70,7 @@ h2{font-size:26px;margin:36px 0 4px}
 <header class="top"><span class="logo">Troubadour</span><span class="sub">Sound finder, what everyone told</span><a class="back" href="./"><span class="long">Back to the </span>Sound finder</a></header>
 <main>
   <h1>What everyone told</h1>
-  <p class="lead">The sounds people kept, the ones they reported and their answers in Rate by ear, counted anonymously with GoatCounter (open source): the sound and the answer only, nothing about the person. Read back by GitHub on demand and every Sunday.</p>
+  <p class="lead">The sounds people kept, the ones they reported and their answers in Rate by ear, counted anonymously with GoatCounter (open source): the sound and the answer only, nothing about the person. Read back by GitHub every hour.</p>
   <p class="note" id="upd"></p>
   <div id="app"><div class="empty">Loading…</div></div>
 </main>
@@ -140,10 +140,16 @@ function render(d) {
   } else h += `<div class="empty">No answer read back yet.</div>`;
   $('#app').innerHTML = h;
 }
-fetch('known/stats.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => {
-  if (!d) { $('#app').innerHTML = `<div class="empty">Nothing read back yet. The counts are read back from GoatCounter on demand and every Sunday.</div>`; return; }
-  render(d);
-}).catch(() => { $('#app').innerHTML = `<div class="empty">The counts could not be loaded.</div>`; });
+// Read back every hour by GitHub; the page looks again every 5 minutes while it stays open.
+let last = '';
+function load() {
+  fetch('known/stats.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => {
+    if (!d) { if (!last) $('#app').innerHTML = `<div class="empty">Nothing read back yet. The counts are read back from GoatCounter every hour.</div>`; return; }
+    if (d.updated !== last) { last = d.updated; render(d); }
+  }).catch(() => { if (!last) $('#app').innerHTML = `<div class="empty">The counts could not be loaded.</div>`; });
+}
+load(); setInterval(load, 300000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 </script>
 </body>
 </html>

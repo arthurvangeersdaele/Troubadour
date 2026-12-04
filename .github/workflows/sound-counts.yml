@@ -1,9 +1,11 @@
 name: Read back the anonymous counts
 
-# On demand: what the Sound finder counted with GoatCounter (sounds kept, reports, Rate by ear from everyone) goes
+# Every hour (GoatCounter gives one export an hour), and on demand: what the Sound finder counted with GoatCounter (sounds kept, reports, Rate by ear from everyone) goes
 # into the index the page reads and into the community marks (tools/sound-index/counts.mjs). The weekly index build
 # (sound-index.yml) does the same, and also listens to the community marks for training.
 on:
+  schedule:
+    - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
       check:
