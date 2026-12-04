@@ -502,6 +502,16 @@ body.views-stuck .views{padding-right:130px}body.views-stuck.has-kit .views{padd
 #kitBody .c.vm-simple .ctrl [data-k=vdn]{margin-left:auto}
 #kitBody .c .lvl{flex:none;width:34px;min-width:26px;text-align:center;font-size:12px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
 #kitBody .c .lvl.moving{color:var(--z)}
+/* A narrow card (two columns in a narrow panel): the buttons give way rather than spilling out of the card, and the
+   loop's words leave the title room (the loop button still says it). */
+#kitBody .c{container-type:inline-size}
+@container (max-width:250px){
+  #kitBody .c .ctrl{gap:3px}
+  #kitBody .c .ctrl .pb{flex:0 1 40px;min-width:28px;width:auto}
+  #kitBody .c .vb{width:26px}
+  #kitBody .c .lvl{width:26px}
+  #kitBody .c .ch small{display:none}
+}
 #kitBody .c input[type=range]{flex:1;min-width:0;accent-color:var(--z)}
 .khelp{margin:12px 0 0;color:var(--muted);font-size:13px}
 .ctx{position:fixed;z-index:30;background:var(--bar);border:1px solid var(--line);border-radius:16px;box-shadow:0 30px 80px var(--shadow);width:min(360px,calc(100vw - 24px));padding:14px 16px 10px;display:grid;gap:10px}
@@ -1863,7 +1873,16 @@ addEventListener('pagehide',()=>{if(anSaveT){clearTimeout(anSaveT);anSaveT=0;sto
 const anQueue=[];let anBusy=0;
 function queueAnalyse(list,first){for(const it of first?[...list].reverse():list){if(it.an)continue;const i=anQueue.indexOf(it);if(i>=0){if(!first)continue;anQueue.splice(i,1)}first?anQueue.unshift(it):anQueue.push(it)}pump()}
 const phoneNet=matchMedia('(pointer:coarse)').matches;
-function pump(){const kitting=st.kit&&!st.kit.shown,hearing=phoneNet&&audio&&!audio.paused;while(anBusy<(hearing?1:kitting?(phoneNet?3:6):listening()?(phoneNet?2:6):2)&&anQueue.length){const it=anQueue.shift();anBusy++;const k0=DIAG.n.known;crumb('hear',hostExt(it.url));analyse(it).finally(()=>{anBusy--;if(DIAG.n.known===k0)crumb('heard',(it.an&&it.an.state)+' '+hostExt(it.url));pump();anStatus()})}anStatus()}
+/* How many sounds are heard at once. On a phone, one: each listening holds 30 to 60 MB until Safari frees it, and
+   three at once took the page past 850 MB in WebKit (Safari's engine), where an iPhone kills it. While a sound plays
+   on a phone, none (unless Listen to sort was asked): a person going through the results plays them one after the
+   other, and each new sound must have the room. The listening goes on as soon as the sound stops. */
+function anCap(){const kitting=st.kit&&!st.kit.shown,hearing=audio&&!audio.paused&&!!audio.getAttribute('src');
+  if(!phoneNet)return kitting||listening()?6:2;
+  return hearing?(listening()?1:0):kitting?2:1}
+function pump(){while(anBusy<anCap()&&anQueue.length&&!pump.wait){const it=anQueue.shift();anBusy++;const k0=DIAG.n.known;crumb('hear',hostExt(it.url));analyse(it).finally(()=>{anBusy--;const fetched=DIAG.n.known===k0;if(fetched)crumb('heard',(it.an&&it.an.state)+' '+hostExt(it.url));
+    // On a phone, a short breath after each sound really fetched and decoded: Safari frees its memory meanwhile.
+    if(phoneNet&&fetched){pump.wait=true;setTimeout(()=>{pump.wait=false;pump()},300)}else pump();anStatus()})}anStatus()}
 function anStatus(){if(listening())$('#anaAll').hidden=true;
   if(!anQueue.length&&!anBusy&&listening()&&st.items){const again=st.items.filter(it=>it.an&&it.an.state==='err'&&/stopped answering/.test(it.an.msg)&&!it.retried);if(again.length){again.forEach(it=>{it.retried=true;it.an=null});queueAnalyse(again);return}}const b=$('#anaAll'),n=anQueue.length+anBusy;b.textContent=n?`Listening, ${n} to go`:'Listen to sort the shown sounds';b.disabled=!!n}
 function wmLen(md){
@@ -2685,7 +2704,7 @@ function stopVoice(v,sec=FADE){if(!v||v.dead)return;v.playing=false;setLevel(v,0
    Each card's file is fetched whole before it plays, as the app prepares a story. */
 const TB=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('troubadour.settings')||'{}')||{}}catch(_){}
   return Object.assign({fade:4000,fadeIn:2000,crossfade:true,randomMax:17,even:true},o,{vol:Object.assign({music:'simple',ambience:'simple',events:'simple'},o.vol||{})})})();
-const KZ={music:{id:'music',label:'Music',color:'var(--music)',loop:2},ambience:{id:'ambience',label:'Ambiances',color:'var(--amb)',loop:2},events:{id:'events',label:'Events',color:'var(--evt)',loop:0}};
+const KZ={music:{id:'music',label:'Music',color:'var(--music)',loop:2},ambience:{id:'ambience',label:'Ambiances',color:'var(--amb)',loop:2},events:{id:'events',label:'Events',color:'var(--evt)',loop:3}};
 const KLOOP=['1×','2×','∞'],KSVG={random:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>',
   after:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h12M4 11h9M4 16h6M15 13v7l6-3.5z"/></svg>',
   dn:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M16 12h5"/></svg>',
@@ -2693,8 +2712,8 @@ const KLOOP=['1×','2×','∞'],KSVG={random:'<svg width="13" height="13" viewBo
 const KVoice=window.TroubadourVoice?TroubadourVoice.define({audio:()=>actx(),ctx:()=>actx(),master:()=>kitMaster(),settings:TB,curve:v=>v*v,paintCard:v=>kPaint(v),playAfter:v=>kAfter(v)}):null;
 const kAll=()=>st.kit?st.kit.slots.map(s=>s.kv).filter(Boolean):[];
 const kStartFade=()=>Math.max(.03,(+TB.fadeIn||0)/1000);
-// In a kit, an event on random comes back 5 to 25 s after it ends.
-const kRandom=()=>5000+Math.floor(Math.random()*20001);
+// In a kit, an event is on random from the start: it comes back 5 to 30 s after it ends.
+const kRandom=()=>5000+Math.floor(Math.random()*25001);
 const kNextLoop=(l,z)=>z==='music'?(l===2?4:l===4?0:(l+1)%3):(l+1)%4;
 function kCard(sl,i,cur){const mode=TB.vol[sl.row]||'simple',v=sl.kv;
   return `<div class="c sw vm-${mode}" data-i="${i}" style="--z:${KZ[sl.row].color}">
@@ -2824,7 +2843,9 @@ $('#kit').addEventListener('input',e=>{const r=e.target.closest('[data-k=tvol]')
 // Play the kit: its first music and every ambiance, as a troubadour opening a scene would.
 $('#kitPlay').addEventListener('click',()=>{if(!st.kit)return;if(mixOn()){stopMix();return}
   const live=st.kit.slots.filter(s=>!s.drop&&s.kv&&s.kv.usable);const m=live.find(s=>s.row==='music');if(m)kToggle(m.kv);
-  live.filter(s=>s.row==='ambience'&&!s.kv.active).forEach(s=>kToggle(s.kv))});
+  live.filter(s=>s.row==='ambience'&&!s.kv.active).forEach(s=>kToggle(s.kv));
+  // The events start with the rest: each on random strikes a first time 5 to 30 s later, then comes back on its own.
+  const t=Date.now();live.filter(s=>s.row==='events'&&s.kv.loop===3&&!s.kv.active&&!s.kv.waiting).forEach(s=>{const v=s.kv;v.rnd=true;v.startedAt=0;v.next=t+kRandom();v.paint()})});
 $('#recInfo').addEventListener('click',()=>{const w=$('#recWhy'),o=w.hidden;w.hidden=!o;$('#recInfo').setAttribute('aria-expanded',o)});
 $('#kitStrict').addEventListener('change',()=>{stopMix();if(st.kit)st.kit.slots.forEach(s=>s.pick=0);renderKit()});
 $('#kitClose').addEventListener('click',hideKit);$('#kitScrim').addEventListener('click',hideKit);$('#kitLeave').addEventListener('click',closeKit);
@@ -3747,6 +3768,8 @@ addEventListener('pageshow',wakeAudio);document.addEventListener('pointerdown',w
 function wireAudio(el){const on=(ev,f)=>el.addEventListener(ev,(...a)=>{if(el===audio)f(...a)});
 ['playing','pause','error','ended','emptied'].forEach(ev=>on(ev,endLoad));
 on('play',syncP);on('pause',syncP);
+// Listening to the results waits while a sound plays on a phone (anCap): it goes on when the sound stops.
+['pause','ended','emptied','error'].forEach(ev=>el.addEventListener(ev,()=>setTimeout(pump,50)));
 on('playing',()=>{const it=st.cur;if(it){it.played=true;it.tries=0;logHeard(it)}});
 on('timeupdate',()=>{if(st.cur&&audio.currentTime>0)st.cur.at=audio.currentTime});
 on('ended',()=>{syncP();if(!st.loop&&!st.alone&&st.list.length>1)step(1)});
