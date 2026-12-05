@@ -2027,12 +2027,18 @@ const phoneNet=matchMedia('(pointer:coarse)').matches;
    three at once took the page past 850 MB in WebKit (Safari's engine), where an iPhone kills it. While a sound plays
    on a phone, none (unless Listen to sort was asked): a person going through the results plays them one after the
    other, and each new sound must have the room. The listening goes on as soon as the sound stops. */
+/* (5 Dec., report of a crash after 106 s of browsing long tracks on an iPhone: 16 sounds heard in 100 s while one
+   played.) Safari frees a sound's memory late, so on an iPhone the page breathes longer between two sounds heard.
+   After a crash it goes light on that phone for a week: nothing heard while a sound plays, a longer breath, no
+   waveform in Rate by ear. */
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const LIGHT=()=>store.get('lightUntil',0)>Date.now();
 function anCap(){const kitting=st.kit&&!st.kit.shown,hearing=audio&&!audio.paused&&!!audio.getAttribute('src');
   if(!phoneNet)return kitting||listening()?6:2;
-  return hearing?(listening()?1:0):kitting?2:1}
+  return hearing?(listening()&&!LIGHT()?1:0):kitting?2:1}
 function pump(){while(anBusy<anCap()&&anQueue.length&&!pump.wait){const it=anQueue.shift();anBusy++;const k0=DIAG.n.known;crumb('hear',hostExt(it.url));analyse(it).finally(()=>{anBusy--;const fetched=DIAG.n.known===k0;if(fetched)crumb('heard',(it.an&&it.an.state)+' '+hostExt(it.url));
     // On a phone, a short breath after each sound really fetched and decoded: Safari frees its memory meanwhile.
-    if(phoneNet&&fetched){pump.wait=true;setTimeout(()=>{pump.wait=false;pump()},300)}else pump();anStatus()})}anStatus()}
+    if(phoneNet&&fetched){pump.wait=true;setTimeout(()=>{pump.wait=false;pump()},LIGHT()?2000:IOS?900:300)}else pump();anStatus()})}anStatus()}
 function anStatus(){if(listening())$('#anaAll').hidden=true;
   if(!anQueue.length&&!anBusy)setTimeout(hearMore,400);
   if(!anQueue.length&&!anBusy&&listening()&&st.items){const again=st.items.filter(it=>it.an&&it.an.state==='err'&&/stopped answering/.test(it.an.msg)&&!it.retried);if(again.length){again.forEach(it=>{it.retried=true;it.an=null});queueAnalyse(again);return}}const b=$('#anaAll'),n=anQueue.length+anBusy;b.textContent=n?`Listening, ${n} to go`:'Listen to sort the shown sounds';b.disabled=!!n}
@@ -3913,7 +3919,7 @@ function calShow(fresh){
     if(nc.dataset.k)old.dataset.k=nc.dataset.k;else delete old.dataset.k;
     old.querySelectorAll('.rb-verdict,.rb-wait').forEach(e=>e.remove());nc.querySelectorAll('.rb-verdict,.rb-wait').forEach(e=>old.insertBefore(e,old.querySelector('.rb-art')));
     old.querySelector('.rb-tags').innerHTML=nc.querySelector('.rb-tags').innerHTML;old.classList.remove('in');
-  }else{$('#rbStage').innerHTML=ghosts+rbCard(it,k);rbJumps();if(it.env)rbEnvDraw(it.env);else if(it.envFail)rbEnvDraw(Array(120).fill(.06));else if(!(GATE.on&&phoneNet))rbEnvLoad(it);if(!fresh)$('#rbCard').classList.remove('in')}
+  }else{$('#rbStage').innerHTML=ghosts+rbCard(it,k);rbJumps();if(it.env)rbEnvDraw(it.env);else if(it.envFail)rbEnvDraw(Array(120).fill(.06));else if(!(GATE.on&&phoneNet)&&!LIGHT())rbEnvLoad(it);if(!fresh)$('#rbCard').classList.remove('in')}
   if(!k)rbPanel(`<p class="rb-q">What is it? Press where it sits</p><div class="rb-kring" id="rbRing"><div class="rb-donut" role="slider" tabindex="0" aria-label="Music, ambiance or event, and how much of each: keys 1 to 3 for one kind alone" aria-valuetext="not set"></div>
       <svg class="rb-labs" viewBox="0 0 100 100" aria-hidden="true"><path id="rbTop" d="M17.7 50A32.3 32.3 0 0 1 82.3 50" fill="none"/><path id="rbBot" d="M17.35 31.15A37.7 37.7 0 1 0 82.65 31.15" fill="none"/>
         <text><textPath href="#rbTop" startOffset="50%" text-anchor="middle">Music</textPath></text>
@@ -4253,13 +4259,16 @@ $('#hstBody').addEventListener('click',e=>{const r=e.target.closest('.hrow');if(
   const snap=()=>({id:ME,at:new Date().toISOString(),up:Math.round((Date.now()-DIAG.t0)/1000),n:DIAG.n,ev:DIAG.ev,
     busy:anBusy,queue:anQueue.length,blobMB:Math.round(blobCache.bytes/1048576),items:(st.items||[]).length,cards:document.querySelectorAll('.card').length,
     playing:!!(st.cur&&!audio.paused),cur:st.cur?hostExt(st.cur.url):'',kit:st.kit?st.kit.k.id:'',kitVoices:st.kit?st.kit.slots.filter(s=>s.kv).length:0,
-    heap:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null,mem:navigator.deviceMemory||null,ua:navigator.userAgent.slice(0,140)});
+    light:LIGHT(),gate:GATE.on?GATE.done:null,heap:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null,mem:navigator.deviceMemory||null,ua:navigator.userAgent.slice(0,140)});
   let prev=null;try{prev=JSON.parse(localStorage.getItem(KEY)||'null')}catch(_){}
+  // A crash reported before this light mode existed counts too (a day back).
+  try{const old=JSON.parse(localStorage.getItem(OLD)||'null');if(phoneNet&&old&&Date.now()-Date.parse(old.at)<864e5&&!store.get('lightUntil',0))store.set('lightUntil',Date.parse(old.at)+7*864e5)}catch(_){}
   // A record still open, written less than 90 s ago: the page before this one did not close, it was killed.
   // (Unless that page is still open in another tab: it answers.)
   const alive=new Promise(res=>{if(!bc||!prev)return res(false);const h=e=>{if(e.data==='pong:'+prev.id)res(true)};bc.addEventListener('message',h);bc.postMessage('ping');setTimeout(()=>res(false),600)});
   if(prev&&!prev.closed&&Date.now()-Date.parse(prev.at)<90000)alive.then(on=>{if(on)return;try{localStorage.setItem(OLD,JSON.stringify(prev))}catch(_){}
-    setTimeout(()=>{const t=$('#toast');t.classList.add('diag');t.innerHTML='Sound finder stopped by itself a moment ago. <button type="button" id="diagCopy" class="btn">Copy the report</button>';t.classList.add('show');
+    if(phoneNet)store.set('lightUntil',Date.now()+7*864e5);
+    setTimeout(()=>{const t=$('#toast');t.classList.add('diag');t.innerHTML=`Sound finder stopped by itself a moment ago${phoneNet?': it now listens more gently on this phone':''}. <button type="button" id="diagCopy" class="btn">Copy the report</button>`;t.classList.add('show');
       clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show','diag'),15000);
       $('#diagCopy').onclick=()=>{const txt=localStorage.getItem(OLD)||'';(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Report copied: paste it to Claude.'),()=>prompt('Copy this report:',txt))}},1500)})
   const beat=()=>{try{localStorage.setItem(KEY,JSON.stringify(snap()))}catch(_){}};beat();setInterval(beat,3000);
