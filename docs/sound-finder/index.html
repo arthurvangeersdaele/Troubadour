@@ -659,6 +659,7 @@ body.page-libs .cartpop.warn{display:grid}
    Troubadour's colours are kept. */
 @property --ck{syntax:'<color>';inherits:true;initial-value:#e0a63a}
 @property --rk{syntax:'<color>';inherits:true;initial-value:#e0a63a}
+.rb-noplay{text-align:center}.rb-noplay .rb-q{color:var(--danger)}.rb-noplay p{color:var(--muted);margin:6px auto 12px;max-width:42ch}.rb-noplay .row-btns{justify-content:center}
 .rb{transition:--rk .7s ease;position:fixed;inset:0;z-index:20;background:radial-gradient(120% 70% at 50% -10%,color-mix(in srgb,var(--rk,var(--gold)) 16%,transparent),transparent 60%),var(--bg);display:flex;flex-direction:column;padding:max(8px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom));overflow:hidden;--rk:var(--gold);transition:background .4s}
 .rb[hidden]{display:none}
 .rb{--rk:#9aa0ab}.rb.k-music{--rk:var(--music)}.rb.k-ambience{--rk:var(--amb)}.rb.k-events{--rk:var(--evt)}.rb.k-none{--rk:var(--muted)}
@@ -1123,6 +1124,8 @@ function whyNoPlay(it,why,err,el){
   return 'The library does not let other sites play this file. It still plays on its own page.';
 }
 function cantPlay(it,why,err,el,ctx){if(it&&!it.played&&!(err&&err.name==='NotAllowedError')){it.bad=true;scheduleRender()}
+  // In Rate by ear (which covers the page) the warning shows on its card, and the sound is passed over.
+  if(ctx!=='pack'&&!$('#cal').hidden&&!(err&&err.name==='NotAllowedError')){rbUnplayable(it,whyNoPlay(it,why,err,el));return}
   const p=$('#cartPop');
   p.innerHTML=ctx==='pack'?`<b>${ICON.warn||''}This sound cannot be downloaded</b><span class="nm">“${esc(it.title)}”</span><span class="why">Its library refuses to send the file, or the file is gone. It was taken out of your pack; it still plays on its own page.</span><span class="links">${it.page?`<a class="btn small" href="${esc(it.page)}" target="_blank" rel="noopener">${ICON.ext}Open its page</a>`:''}${it&&it.url&&/^https?:/.test(it.url)?`<a class="btn small" href="${esc(it.url)}" target="_blank" rel="noopener">${ICON.play}Sound file</a>`:''}</span>`
   :`<b>${ICON.warn||''}This sound cannot play here</b>${it&&it.title?`<span class="nm">“${esc(it.title)}”</span>`:''}<span class="why">${esc(whyNoPlay(it,why,err,el))}</span><span class="links">${it&&it.page?`<a class="btn small" href="${esc(it.page)}" target="_blank" rel="noopener">${ICON.ext}Open its page</a>`:''}${it&&it.url&&/^https?:/.test(it.url)?`<a class="btn small" href="${esc(it.url)}" target="_blank" rel="noopener">${ICON.play}Sound file</a>`:''}</span>`;
@@ -3634,7 +3637,7 @@ async function calStart(){
     const pick=[0,Math.floor(got.length/2),got.length-1].filter((v,i,a)=>v>=0&&a.indexOf(v)===i).map(i=>got[i]).filter(Boolean);
     all.push(...pick.map(it=>({it,q,row})))}));
   if(calSt.tok!==tok)return;
-  calSt.pool=all.filter(x=>x.it.url&&!CAL[x.it.url]).sort(()=>Math.random()-.5);
+  calSt.pool=all.filter(x=>x.it.url&&!CAL[x.it.url]&&playableHere(x.it)).sort(()=>Math.random()-.5);
   // Rate by ear keeps every measure of a sound for the listener's training: it listens itself, never from the index.
   calSt.pool.forEach(x=>{x.it.full=true;if(x.it.an&&x.it.an.ix)x.it.an=null});
   calSt.pool.slice(0,4).forEach(x=>queueAnalyse([x.it]));calShow(true);
@@ -3704,13 +3707,25 @@ function rbPanel(html,after){const p=$('#rbPanel');if(!p)return;if(p.dataset.htm
   // Where the browser can, the card and the panel morph into their new sizes and places (view transition).
   if(document.startViewTransition){try{document.startViewTransition(()=>{p.innerHTML=html;after&&after()});return}catch(_){}}
   p.classList.add('swap');rbPanel.t=setTimeout(()=>{p.innerHTML=html;void p.offsetWidth;p.classList.remove('swap');after&&after()},200)}
+/* A sound this phone cannot play (its library refuses it, or Safari does not read its format): Rate by ear says so
+   on the card, offers its page, and moves on to the next sound by itself. Nothing is rated. */
+function rbUnplayable(it,why){const x=calSt.pool[calSt.i];if(!x||(it&&x.it!==it&&x.it.url!==(it&&it.url)))return;
+  x.it.noPlay=true;audio.pause();clearTimeout(rbUnplayable.t);
+  rbPanel(`<div class="rb-noplay"><p class="rb-q">This sound cannot play here</p><p>${esc(why||'')} Passed over: the next sound comes by itself.</p>
+    <div class="row-btns"><button class="btn small primary" type="button" data-rbskip>Next sound</button>${x.it.page?`<a class="btn small" href="${esc(x.it.page)}" target="_blank" rel="noopener">${ICON.ext}Open its page</a>`:''}</div></div>`);
+  rbUnplayable.t=setTimeout(rbSkipDead,6000)}
+function rbSkipDead(){clearTimeout(rbUnplayable.t);const x=calSt.pool[calSt.i];if(!x||!x.it.noPlay)return;calSt.i++;calSt.step='kind';calSt.kind=null;calShow(true)}
+// Whether this browser plays the file's format at all (Safari on iPhone reads no Ogg, for instance).
+const FMT={mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',oga:'audio/ogg',opus:'audio/ogg; codecs=opus',flac:'audio/flac',m4a:'audio/mp4',aac:'audio/aac',mp4:'audio/mp4',webm:'audio/webm',aif:'audio/aiff',aiff:'audio/aiff'};
+function playableHere(it){const e=String(it.ext||((String(it.url||'').split('?')[0].match(/\.(\w{2,4})$/)||[])[1]||'')).toLowerCase(),t=FMT[e];
+  if(!t)return true;try{return audio.canPlayType(t)!==''}catch(_){return true}}
 function calShow(fresh){
   const x=calSt.pool[calSt.i];$('#cal').className='rb'+(calSt.step==='mark'&&calSt.kind?' k-'+rowsOf(calSt.kind)[0]:'');
   if(!x){$('#rbStage').innerHTML=`<div class="rb-start"><h2>Rate by ear</h2><p>${calSt.pool.length?'This pool is done. Start a new one for more sounds.':'Hear sounds from the kits’ searches. Say what each one is, then swipe it: right excellent, up OK, left bad. Your answers teach the page to listen.'}</p><button class="rb-go" type="button" id="calGo">${calSt.pool.length?'New pool':'Start'}</button></div>`;$('#rbPanel').innerHTML='';calResults();return}
   rbPick();calSt.pool.slice(calSt.i+1,calSt.i+9).forEach(y=>queueAnalyse([y.it]));
   const it=calSt.pool[calSt.i].it;
   // A sound the page cannot hear cannot be compared: it is passed over (this is not a skip of yours).
-  if(it.an&&it.an.state==='err'){calSt.i++;calSt.step='kind';return calShow(true)}
+  if((it.an&&it.an.state==='err')||it.noPlay){calSt.i++;calSt.step='kind';return calShow(true)}
   if(!it.an)queueAnalyse([it]);
   const k=calSt.step==='mark'?calSt.kind:null,wait=k&&fitOf(it,rowsOf(k)[0])==null;
   const ghosts=calSt.pool.slice(calSt.i+1,calSt.i+3).map((_,j)=>`<div class="rb-card ghost g${j+1}"></div>`).reverse().join('');
@@ -3873,6 +3888,7 @@ $('#calClose').innerHTML=ICON.close;$('#rbStatsX').innerHTML=ICON.close;$('#calC
 $('#rbStatsBtn').addEventListener('click',()=>{calResults();$('#rbStats').hidden=false});$('#rbStatsX').addEventListener('click',()=>{$('#rbStats').hidden=true});
 $('#rbStats').addEventListener('click',e=>{if(e.target===$('#rbStats'))$('#rbStats').hidden=true});
 $('#cal').addEventListener('click',e=>{
+  if(e.target.closest('[data-rbskip]')){rbSkipDead();return}
   if(e.target.closest('#calGo'))return calStart();
   if(e.target.closest('#rbBack,#rbWhyBack'))return calBack();
   if(e.target.closest('#rbPlay')){const x=calSt.pool[calSt.i];if(x)play(x.it);setTimeout(rbTick,60);return}
