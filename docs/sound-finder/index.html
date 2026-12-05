@@ -791,6 +791,30 @@ body.page-libs .cartpop.warn{display:grid}
 .rb-actl{display:flex;justify-content:center;gap:22px;font:600 12px var(--font-ui);color:var(--muted)}.rb-actl span{width:68px;text-align:center}.rb-actl span:nth-child(2){width:54px}
 .rb-start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:20px}
 .rb-start h2{margin:0;font:900 34px/1.05 var(--font-ui)}.rb-start p{margin:0;color:var(--muted);max-width:380px;line-height:1.45}
+/* The export's gate (5 Dec.): ten sounds rated by ear before a pack downloads. First, the cards that explain it
+   (thanks, how, the kinds, how many, the responsibility), once; then the sounds, a dash each at the top. */
+.rb-dash{display:flex;gap:5px;align-items:center}.rb-dash i{width:22px;height:4px;border-radius:2px;background:color-mix(in srgb,var(--text) 18%,transparent);transition:background .4s}
+.rb-dash i.on{background:var(--gold)}.rb-dash i.cur{background:color-mix(in srgb,var(--gold) 45%,transparent);animation:rbcur 1.4s ease-in-out infinite alternate}
+@keyframes rbcur{to{background:color-mix(in srgb,var(--gold) 75%,transparent)}}
+@media(max-width:420px){.rb-dash{gap:4px}.rb-dash i{width:16px}}
+.rb.gate #rbStatsBtn{display:none}
+.rb-ico[hidden]{display:none}.rb.gate .rb-ico[hidden]{display:grid;visibility:hidden}
+.rb-intro{position:absolute;inset:0;bottom:40px;border-radius:24px;padding:26px 22px;display:flex;flex-direction:column;justify-content:safe center;gap:14px;overflow-y:auto;background:linear-gradient(165deg,color-mix(in srgb,var(--gold) 18%,var(--card)),var(--card) 55%,color-mix(in srgb,var(--bg) 70%,var(--card)));border:1px solid color-mix(in srgb,var(--gold) 30%,var(--line));box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -3px 0 rgba(0,0,0,.28),0 9px 0 #2a2c33,0 10px 0 rgba(0,0,0,.35),0 22px 34px rgba(0,0,0,.55);animation:rbin .35s cubic-bezier(.2,.8,.2,1)}
+.rb-intro .over{margin:0;color:var(--gold);font:600 13px var(--font-ui);letter-spacing:2px;text-transform:uppercase}
+.rb-intro h2{margin:0;font:800 28px/1.12 var(--font-ui)}
+.rb-intro p{margin:0;color:var(--muted);line-height:1.5;font-size:16px}.rb-intro p b{color:var(--text)}
+.rb-intro .big{font:900 72px/1 var(--font-ui);color:var(--gold);font-variant-numeric:tabular-nums}
+.rb-steps,.rb-kinds{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.rb-steps li{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start}
+.rb-steps li>span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--gold) 20%,transparent);color:var(--gold);font:800 16px var(--font-ui)}
+.rb-steps li p,.rb-kinds li p{font-size:15px}
+.rb-kinds li{display:grid;grid-template-columns:14px 1fr;gap:12px;align-items:start}
+.rb-kinds li>i{width:14px;height:14px;border-radius:50%;margin-top:4px;background:var(--z)}
+.rb-kinds b{display:block;color:var(--text);font:700 16px var(--font-ui);margin-bottom:2px}
+.rb-intro .rb-dash{margin-top:2px}
+.rb-ipanel{display:flex;flex-direction:column;align-items:center;gap:6px}
+.rb-ipanel .rb-go{width:min(100%,360px)}
+.rb-idots{display:flex;gap:6px;min-height:7px}.rb-idots i{width:7px;height:7px;border-radius:50%;background:color-mix(in srgb,var(--text) 22%,transparent)}.rb-idots i.on{background:var(--text)}
 .rb-go{height:56px;padding:0 34px;border:0;border-radius:999px;background:linear-gradient(135deg,var(--gold),var(--gold-hot));color:var(--gold-ink);font:800 18px var(--font-ui);cursor:pointer;box-shadow:0 8px 24px var(--gold-glow)}
 .rb-sheet{position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
 .rb-sheet[hidden]{display:none}
@@ -928,7 +952,7 @@ body.page-libs .cartpop.warn{display:grid}
 </main>
 
 <section class="rb" id="cal" hidden aria-label="Rate by ear">
-  <header class="rb-top"><button class="rb-ico" type="button" id="calClose" aria-label="Close"></button><div class="rb-count" id="rbCount"></div><button class="rb-ico" type="button" id="rbStatsBtn" aria-label="Your results"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></button></header>
+  <header class="rb-top"><button class="rb-ico" type="button" id="calClose" aria-label="Close"></button><div class="rb-count" id="rbCount"></div><button class="rb-ico" type="button" id="rbHelp" aria-label="How it works" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9.2 9a3 3 0 1 1 4.3 2.7c-.9.4-1.5 1.2-1.5 2.2v.6"/><path d="M12 18.2v.1"/></svg></button><button class="rb-ico" type="button" id="rbStatsBtn" aria-label="Your results"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></button></header>
   <div class="rb-stage" id="rbStage"></div>
   <div class="rb-panel" id="rbPanel"></div>
   <div class="rb-sheet" id="calWhy" hidden role="dialog" aria-modal="true" aria-labelledby="calWhyT"><div>
@@ -3095,6 +3119,7 @@ async function exportPack(){
 async function exportPackIn(){
   const used=favs.filter(f=>f.row!=='off');
   if(!used.length){$('#expMsg').textContent='Add at least one sound that is not left out.';return}
+  if(!GATE.pass){gateOpen();return}
   // Every file must be in hand first (most are, kept when added): a sound whose file cannot be fetched leaves the pack
   // now, named, and the export waits for a new press; nothing is ever found missing at the end of a download.
   const nLong=longIn(used);let got=0;
@@ -3106,7 +3131,7 @@ async function exportPackIn(){
   const title=(pack.title||'').trim()||`Sound pack ${new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short'})}`,bard=(pack.bard||'').trim()||'Forgotten Troubadour';
   const job={id:uuid(),title,state:'run',long:nLong,n:used.length,done:0,p:0,eta:null,missing:[],cancel:false},snap=used.map(f=>({...f})),packId=pack.id||uuid(),created=pack.created||now();
   job.back=()=>{for(const f of snap)if(!favs.some(x=>x.uid===f.uid)){const g={...f};delete g.raw;favs.push(g)}if(!(pack.title||'').trim()&&title){pack.title=title;$('#sTitle').value=title}if(!pack.id){pack.id=packId;pack.created=created}savePack();renderPack();render()};
-  JOBS.push(job);
+  JOBS.push(job);GATE.pass=false;GATE.done=0;
   // The cart empties at once; the files of attached or cut sounds stay stored until this export has read them.
   favs.length=0;Object.assign(pack,{id:null,created:null,title:''});$('#sTitle').value='';savePack();renderPack();render();
   $('#expMsg').textContent='';
@@ -3603,6 +3628,49 @@ renderXl();
    Nothing can be skipped. Each answer keeps every KPI measured; the results show how often the page heard the kind
    right, how far the Fit score agrees with the ear (Spearman), KPI by KPI, and the reasons given. */
 const CAL=store.get('calib',{}),calSt={pool:[],i:0,step:'kind',kind:null};
+/* ---------- The export's gate (Arthur, 5 Dec.) ----------
+   Before every pack downloads, ten sounds are rated by ear. The first time, cards explain it: thanks, how it works,
+   the kinds, how many, and that the answers count at once for everyone. Then the sounds, a dash each at the top. A
+   sound that cannot play is passed over and does not count. Closed halfway, the answers given stay counted for the
+   next press; the pass is spent only once a download has started. */
+const GATE={need:10,on:false,done:0,intro:-1,pass:false};
+const GATE_CARDS=[
+  ()=>`<p class="over">Before your pack</p><h2>Thank you for using Troubadour</h2>
+    <p>Troubadour is free, and so are its sounds: they come from people who record and share them.</p>
+    <p>To keep finding good ones, the page needs ears. <b>Yours, for three minutes</b>, before your pack downloads.</p>`,
+  ()=>`<p class="over">How it works</p><h2>Listen, place, swipe</h2><ol class="rb-steps">
+    <li><span>1</span><p><b>Listen.</b> The sound plays by itself. Drag across it to hear any part.</p></li>
+    <li><span>2</span><p><b>Say what it is.</b> Press the ring where it sits, between two kinds if it is both. The bin in the middle: unusable.</p></li>
+    <li><span>3</span><p><b>Say how good it is.</b> Swipe right for excellent, up for OK, left for bad, or use the buttons.</p></li></ol>`,
+  ()=>`<p class="over">The kinds of sound</p><h2>What goes where</h2><ul class="rb-kinds">
+    <li style="--z:var(--music)"><i></i><p><b>Music</b>Composed, with a melody or a beat. It plays under a scene.</p></li>
+    <li style="--z:var(--amb)"><i></i><p><b>Ambiance</b>A place that goes on: rain, a tavern, a forest at night. It loops for minutes.</p></li>
+    <li style="--z:var(--evt)"><i></i><p><b>Event</b>One thing that happens: a door, a sword, a roar. A few seconds.</p></li>
+    <li style="--z:var(--muted)"><i></i><p><b>Unusable</b>Someone speaking, silence, a broken file, a jingle.</p></li></ul>`,
+  ()=>`<p class="over">How many</p><div class="big">${GATE.need}</div><h2>sounds, about three minutes</h2>
+    <p>A dash at the top for each one, filled as you go.</p>${gateDash()}
+    <p>A sound that cannot play here is passed over: it does not count.</p>`,
+  ()=>`<p class="over">Your answers count</p><h2>They change Troubadour for everyone</h2>
+    <p>Each answer is sent at once, anonymously, and <b>taken into account automatically</b>: it moves sounds up or down and teaches the page to sort them, for every game master who uses it. Nobody checks it first.</p>
+    <p>So listen to each sound before you answer, and judge it as you would for your own table. Not sure? Pick what it sounds most like.</p>`];
+const gateDash=()=>`<div class="rb-dash" role="progressbar" aria-label="Sounds rated" aria-valuemin="0" aria-valuemax="${GATE.need}" aria-valuenow="${GATE.done}">${Array.from({length:GATE.need},(_,i)=>`<i class="${i<GATE.done?'on':i===GATE.done&&GATE.intro<0?'cur':''}"></i>`).join('')}</div>`;
+function gateIntro(){const i=GATE.intro,last=i===GATE_CARDS.length-1,st_=$('#rbStage');
+  if(st_.dataset.gi!==String(i)){st_.dataset.gi=i;st_.innerHTML=`<article class="rb-intro" aria-live="polite">${GATE_CARDS[i]()}</article>`}
+  rbPanel(`<div class="rb-ipanel"><div class="rb-idots" aria-hidden="true">${GATE_CARDS.map((_,j)=>`<i class="${j===i?'on':''}"></i>`).join('')}</div>
+    <button class="rb-go" type="button" data-gi="next">${last?'I will listen carefully':'Next'}</button>
+    <button class="rb-back" type="button" data-gi="back"${i?'':' style="visibility:hidden" tabindex="-1" aria-hidden="true"'}>‹ Back</button></div>`)}
+function gateOpen(){GATE.on=true;GATE.intro=store.get('gateSeen',false)?-1:0;$('#cal').classList.add('gate');$('#rbHelp').hidden=GATE.done>=GATE.need;
+  // The sounds are gathered while the cards are read.
+  if(!calSt.pool[calSt.i]&&!calSt.gathering)calStart();openCal()}
+function gateNext(d){if(d<0){GATE.intro=Math.max(0,GATE.intro-1);return calShow()}
+  if(GATE.intro>=GATE_CARDS.length-1){GATE.intro=-1;store.set('gateSeen',true);delete $('#rbStage').dataset.gi;$('#rbStage').innerHTML='';calKinds();return calShow(true)}
+  GATE.intro++;calShow()}
+function gateDone(){audio.pause();$('#rbStage').dataset.gi='end';
+  $('#rbStage').innerHTML=`<article class="rb-intro"><p class="over">Done</p><div class="big">${GATE.need}</div><h2>sounds rated. Thank you!</h2>
+    <p>Your answers are already counted for everyone. Your pack is ready to download.</p>${gateDash()}</article>`;
+  $('#rbHelp').hidden=true;rbPanel(`<div class="rb-ipanel"><div class="rb-idots" aria-hidden="true"></div><button class="rb-go" type="button" data-gi="dl">Download my pack</button><button class="rb-back" type="button" style="visibility:hidden" tabindex="-1" aria-hidden="true">‹ Back</button></div>`)}
+function gateClose(){if(!GATE.on)return;GATE.on=false;GATE.intro=-1;$('#cal').classList.remove('gate');$('#rbHelp').hidden=true;delete $('#rbStage').dataset.gi;
+  if(GATE.done<GATE.need)toast(`Your pack waits: ${GATE.done} of ${GATE.need} sounds rated. Export again to finish.`,4200)}
 function spearman(xs,ys){const n=xs.length;if(n<5)return null;
   const rk=a=>{const o=a.map((v,i)=>[v,i]).sort((x,y)=>x[0]-y[0]),r=new Array(n);for(let i=0;i<n;){let j=i;while(j+1<n&&o[j+1][0]===o[i][0])j++;for(let k=i;k<=j;k++)r[o[k][1]]=(i+j)/2;i=j+1}return r};
   const a=rk(xs),b=rk(ys),ma=a.reduce((x,y)=>x+y,0)/n,mb=b.reduce((x,y)=>x+y,0)/n;let c=0,va=0,vb=0;
@@ -3634,22 +3702,22 @@ const WHY={
   events:[['weak','Weak, not clear or punchy'],['many','Several sounds in one'],['tail','Too long, or a long tail'],['notwhat','Does not sound like what it is meant to be']],
   none:[['voice','Speech, a voice or a single word'],['silent','Silent or almost'],['broken','Broken or glitched file'],['jingle','A jingle, advert or sound logo'],['test','A test tone, beep or measurement'],['other','Something else that fits no kind']]};
 const RB_SVG={x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',up:'<svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',star:'<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>'};
-function calKinds(){const n=r=>Object.values(CAL).filter(c=>c.mark!=null&&(c.rows||[c.row]).includes(r)).length;
+function calKinds(){if(GATE.on){$('#rbCount').innerHTML=gateDash();return}const n=r=>Object.values(CAL).filter(c=>c.mark!=null&&(c.rows||[c.row]).includes(r)).length;
   $('#rbCount').innerHTML=[...CAL_ROWS,'none'].map(r=>`<span title="${r==='none'?'Unusable':ROWS[r]}" style="--c:${TC[r]}"><i></i>${n(r)}</span>`).join('')}
 async function calStart(){
-  calSt.pool=[];calSt.i=0;calSt.step='kind';calKinds();
-  $('#rbStage').innerHTML='<div class="rb-start"><span class="ldr" style="width:44px;height:44px;border-width:4px"></span><p>Gathering sounds from the kits’ searches…</p></div>';$('#rbPanel').innerHTML='';
+  calSt.pool=[];calSt.i=0;calSt.step='kind';calSt.gathering=true;calKinds();
+  if(!(GATE.on&&GATE.intro>=0))$('#rbStage').innerHTML='<div class="rb-start"><span class="ldr" style="width:44px;height:44px;border-width:4px"></span><p>Gathering sounds from the kits’ searches…</p></div>';$('#rbPanel').innerHTML='';
   const seen=new Set(),all=[],tok=calSt.tok={};
   await Promise.all(CAL_ROWS.flatMap(row=>[...new Set(KITS.flatMap(k=>k.slots.filter(([r])=>r===row).map(([r,q])=>q)))].map(q=>[row,q])).map(async([row,q])=>{
     const got=[];await Promise.all(kitLibs(row).map(async sx=>{try{const r=await SRC[sx].search({raw:q,en:''},1,keyOf(sx));mergeInto(got,seen,r.items,sx)}catch(e){}}));
     // A spread, not only the best: the first, a middle one and a late one of each search.
     const pick=[0,Math.floor(got.length/2),got.length-1].filter((v,i,a)=>v>=0&&a.indexOf(v)===i).map(i=>got[i]).filter(Boolean);
     all.push(...pick.map(it=>({it,q,row})))}));
-  if(calSt.tok!==tok)return;
+  if(calSt.tok!==tok)return;calSt.gathering=false;
   calSt.pool=all.filter(x=>x.it.url&&!CAL[x.it.url]&&playableHere(x.it)).sort(()=>Math.random()-.5);
   // Rate by ear keeps every measure of a sound for the listener's training: it listens itself, never from the index.
   calSt.pool.forEach(x=>{x.it.full=true;if(x.it.an&&x.it.an.ix)x.it.an=null});
-  calSt.pool.slice(0,4).forEach(x=>queueAnalyse([x.it]));calShow(true);
+  calSt.pool.slice(0,4).forEach(x=>queueAnalyse([x.it]));calSt.empty=!calSt.pool.length;if(!$('#cal').hidden)calShow(true);
 }
 const rbBars=uid=>{let h=0;for(const c of uid)h=(h*31+c.charCodeAt(0))>>>0;return Array.from({length:26},(_,i)=>{h=(h*1103515245+12345)>>>0;const v=.25+(h%1000)/1000*.75;return `<b style="--h:${(v*(.6+.4*Math.sin(i/26*Math.PI))).toFixed(2)};--d:${((h>>10)%100/100).toFixed(2)}"></b>`}).join('')};
 function rbCard(it,k){const heard=it.an&&it.an.state==='ok'?it.an:null,auto=heard?KIND_ROW[heard.type]:null,wait=k&&(!it.an||it.an.state==='run');
@@ -3729,7 +3797,14 @@ const FMT={mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',oga:'audio/ogg',opus
 function playableHere(it){const e=String(it.ext||((String(it.url||'').split('?')[0].match(/\.(\w{2,4})$/)||[])[1]||'')).toLowerCase(),t=FMT[e];
   if(!t)return true;try{return audio.canPlayType(t)!==''}catch(_){return true}}
 function calShow(fresh){
-  const x=calSt.pool[calSt.i];$('#cal').className='rb'+(calSt.step==='mark'&&calSt.kind?' k-'+rowsOf(calSt.kind)[0]:'');
+  const x=calSt.pool[calSt.i];$('#cal').className='rb'+(GATE.on?' gate':'')+(calSt.step==='mark'&&calSt.kind&&!(GATE.on&&GATE.intro>=0)?' k-'+rowsOf(calSt.kind)[0]:'');
+  if(GATE.on&&GATE.intro>=0){calKinds();return gateIntro()}
+  if(GATE.on&&GATE.done>=GATE.need)return gateDone();
+  if(GATE.on)delete $('#rbStage').dataset.gi;
+  if(!x&&GATE.on){
+    if(calSt.empty&&!calSt.gathering){calSt.empty=false;$('#rbStage').innerHTML=`<div class="rb-start"><h2>No sound reached</h2><p>The libraries did not answer. Check your connection, then try again.</p><button class="rb-go" type="button" id="calGo">Try again</button></div>`;$('#rbPanel').innerHTML='';return}
+    if(!calSt.gathering)calStart();else $('#rbStage').innerHTML='<div class="rb-start"><span class="ldr" style="width:44px;height:44px;border-width:4px"></span><p>Gathering sounds from the kits’ searches…</p></div>';
+    $('#rbPanel').innerHTML='';return}
   if(!x){$('#rbStage').innerHTML=`<div class="rb-start"><h2>Rate by ear</h2><p>${calSt.pool.length?'This pool is done. Start a new one for more sounds.':'Hear sounds from the kits’ searches. Say what each one is, then swipe it: right excellent, up OK, left bad. Your answers teach the page to listen.'}</p><button class="rb-go" type="button" id="calGo">${calSt.pool.length?'New pool':'Start'}</button></div>`;$('#rbPanel').innerHTML='';calResults();return}
   rbPick();calSt.pool.slice(calSt.i+1,calSt.i+9).forEach(y=>queueAnalyse([y.it]));
   const it=calSt.pool[calSt.i].it;
@@ -3817,7 +3892,9 @@ function calSave(m,why){
     fit:q&&k1&&k1!=='none'?q.fit[k1]:null,fits:q&&k!=='none'?Object.fromEntries(rs.map(r=>[r,q.fit[r]])):null,health:q&&k1&&k1!=='none'?(k1==='ambience'?q.healthAmb:q.health):null,
     kpi:q&&k1&&k1!=='none'?{...q.H,...(k1==='music'?q.M:k1==='ambience'?q.A:q.E)}:null,facts:q?q.facts:null,capped:!!(q&&q.gateFail),F:a?a.F:null,at:Date.now()};
   calSend(it.url,CAL[it.url]);
-  store.set('calib',CAL);audio.pause();calSt.i++;calSt.step='kind';calSt.kind=null;calShow(true);
+  store.set('calib',CAL);audio.pause();calSt.i++;calSt.step='kind';calSt.kind=null;
+  if(GATE.on){GATE.done++;calKinds()}
+  calShow(true);
 }
 // The card leaves the way it was sent, then the next one comes up from the stack.
 function rbFly(m){const c=$('#rbCard'),y=calSt.pool[calSt.i];if(!c||calSt.step!=='mark'||!y||!y.it.an||y.it.an.state==='run')return;
@@ -3894,11 +3971,14 @@ function stopPlayer(){const it=st.cur;st.playTok=(st.playTok||0)+1;try{audio.pau
   st.cur=null;st.loadU=null;$('#player').classList.remove('show');if(it)refresh(it)}
 function stopAll(){stopPlayer();if(mixOn()){stopMix();renderKit()}}
 function openCal(){stopAll();calSt.played=null;$('#cal').hidden=false;document.body.style.overflow='hidden';calKinds();calShow(true)}
-function closeCal(){$('#cal').hidden=true;$('#calWhy').hidden=true;$('#rbStats').hidden=true;document.body.style.overflow='';audio.pause();if(location.hash==='#rate')try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+function closeCal(){gateClose();$('#cal').hidden=true;$('#calWhy').hidden=true;$('#rbStats').hidden=true;document.body.style.overflow='';audio.pause();if(location.hash==='#rate')try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
 $('#calClose').innerHTML=ICON.close;$('#rbStatsX').innerHTML=ICON.close;$('#calClose').addEventListener('click',closeCal);
 $('#rbStatsBtn').addEventListener('click',()=>{calResults();$('#rbStats').hidden=false});$('#rbStatsX').addEventListener('click',()=>{$('#rbStats').hidden=true});
 $('#rbStats').addEventListener('click',e=>{if(e.target===$('#rbStats'))$('#rbStats').hidden=true});
 $('#cal').addEventListener('click',e=>{
+  const g=e.target.closest('[data-gi]');
+  if(g){const v=g.dataset.gi;if(v==='dl'){GATE.pass=true;closeCal();exportPack()}else gateNext(v==='back'?-1:1);return}
+  if(e.target.closest('#rbHelp')){if(GATE.on&&GATE.done<GATE.need){audio.pause();GATE.intro=0;calShow()}return}
   if(e.target.closest('[data-rbskip]')){rbSkipDead();return}
   if(e.target.closest('#calGo'))return calStart();
   if(e.target.closest('#rbBack,#rbWhyBack'))return calBack();
@@ -3912,6 +3992,7 @@ document.addEventListener('keydown',e=>{if($('#cal').hidden||(e.target.closest&&
   if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!$('#rbStats').hidden){$('#rbStats').hidden=true;return}if(!$('#calWhy').hidden){$('#calWhy').hidden=true;return}closeCal();return}
   if(e.key==='Backspace'&&(calSt.step==='mark'||!$('#calWhy').hidden)){e.preventDefault();e.stopImmediatePropagation();return calBack()}
   if(!$('#calWhy').hidden){const b=$$('#calWhyL [data-w]')[e.key.toUpperCase().charCodeAt(0)-65];if(e.key.length===1&&b){e.preventDefault();b.click()}else if(e.key==='Enter'&&!$('#calWhyOk').disabled){e.preventDefault();$('#calWhyOk').click()}return}
+  if(GATE.on&&(GATE.intro>=0||GATE.done>=GATE.need)){if(e.key==='Enter'||e.key==='ArrowRight'){e.preventDefault();e.stopImmediatePropagation();$('#rbPanel [data-gi=next],#rbPanel [data-gi=dl]')?.click()}else if(e.key==='ArrowLeft'&&GATE.intro>0){e.preventDefault();e.stopImmediatePropagation();gateNext(-1)}return}
   if(!$('#rbStats').hidden||!calSt.pool[calSt.i])return;
   if(e.key===' '){e.preventDefault();e.stopImmediatePropagation();play(calSt.pool[calSt.i].it);return}
   const k=calSt.step==='kind'?KEY_KIND[e.key]:null,m=calSt.step==='mark'?{ArrowRight:3,ArrowUp:2,ArrowLeft:1}[e.key]:null;
