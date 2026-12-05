@@ -16,8 +16,9 @@ Le Sound finder envoie des compteurs anonymes à GoatCounter. Toutes les heures,
                                                      │
                                                      │ API /api/v0/stats/hits (clé secrète)
                                                      ▼
- GitHub Actions, toutes les heures      .github/workflows/sound-counts.yml
-   (cron "17 * * * *" + bouton manuel)    node tools/sound-index/counts.mjs
+ GitHub Actions                         .github/workflows/sound-counts.yml
+   (cron "17 * * * *", chaque mise en ligne
+    du site, bouton manuel)    node tools/sound-index/counts.mjs
                                                      │ écrit
                                                      ▼
    tools/sound-index/crowd.json            compteurs par son (gardé, signalé, recherches d'origine)
@@ -47,6 +48,7 @@ Le chemin (`p`) dit ce qui s'est passé. Le titre (`t`) porte les détails, sép
 | Son ajouté à un pack, exporté, téléchargé, découpé | `snd-add-<hash>`, `snd-export-…`, `snd-dl-…`, `snd-cut-…` | adresse du son, titre, bibliothèque, mots de la recherche d'où il vient (depuis le 5 déc.) | `tellUse` |
 | Son signalé | `rep-<raison>-<hash>` (music, ambience, events, offtopic, title, quality, jumps, voice, unusable, licence, illegal) | adresse, mots de la recherche, titre | menu contextuel « Report » |
 | Réponse Rate by ear | `rbe-v<version>-<mélange>-<note>-<raisons>-<hash>` ; mélange = `m40a60e0` (pourcentages musique, ambiance, événement) ou `none` | adresse, durée, titre, tags | `calSend` (et rattrapage des anciennes réponses au chargement) |
+| Plantage (depuis le 5 déc.) | `crash-<appareil>-<activité>-<hash>` ; activité = playing, listening, kit, rate-gate, idle | appareil, système, secondes avant l'arrêt, activité, mode léger (1/0), sons notés dans le parcours d'export, sons joués, sons analysés, son en cours, 6 dernières étapes | le bloc de diagnostic, au démarrage suivant une page tuée |
 | Recherche (depuis le 5 déc.) | `q-<hash des mots>` | mots tapés (minuscules, 100 lettres max), nombre de sons trouvés, traduction anglaise cherchée | `tellSearch`, une fois la recherche finie ; les mêmes mots dans la minute ne comptent qu'une fois |
 
 `<hash>` est un FNV-1a court de l'adresse (ou des mots) : il rend chaque chemin unique sans être lisible.
@@ -61,6 +63,7 @@ Le chemin (`p`) dit ce qui s'est passé. Le titre (`t`) porte les détails, sép
    - `snd-` : ajoute au son (gardé) et à la recherche d'où il vient.
    - `rep-` : ajoute au son (signalé), garde la recherche pour « hors sujet », liste licence et illégal dans `flagged.md`.
    - `rbe-` : une réponse Rate by ear, regroupée par son.
+   - `crash-` : un plantage, compté par jour, par appareil et par activité.
 3. **Écriture des fichiers** listés au schéma, puis `stats.json` seulement si quelque chose a changé : une heure calme ne crée pas de commit.
 4. **Commit** par `github-actions[bot]` sur main, puis Pages republie.
 
@@ -73,6 +76,7 @@ Secrets du dépôt : `GOATCOUNTER_CODE` et `GOATCOUNTER_TOKEN` (clé avec les dr
 | `updated` | heure du dernier passage qui a trouvé du nouveau | « Last new counts read back… » |
 | `totals` | add, export, dl, cut, rep, rbe, q | tuiles du haut |
 | `daily` | par jour : les mêmes clés | « Day by day » (30 derniers jours) |
+| `crashes` | total, par appareil, par activité, durée médiane avant l'arrêt, combien étaient déjà en mode léger, les 25 derniers | « Stopped by itself » |
 | `searches` | total, mots différents, mots sans résultat, top 40 (avec les 3 sons les plus gardés depuis chaque recherche), liste « rien trouvé » | « Searched » |
 | `top` | 40 sons les plus gardés | « Kept most » |
 | `reported` | 80 sons les plus signalés, avec les recherches « hors sujet » | « Reported » et l'encadré rouge « Maybe not allowed » |
@@ -93,6 +97,7 @@ Les réponses Rate by ear vont dans `community_marks.json`. Le build hebdomadair
 
 ## 7. Délais et limites
 
+- **Depuis le 5 décembre à midi, chaque mise en ligne du site relance aussi la relecture** (déclencheur `push` sur `docs/**` et `tools/sound-index/**`). Les commits du robot ne relancent rien, donc pas de boucle.
 - **Le cron horaire de GitHub n'est pas garanti.** GitHub retarde ou saute les tâches planifiées quand ses serveurs sont chargés, surtout pour un planning récent. Le 5 décembre, une seule exécution a eu lieu entre 23 h 30 et 8 h 50 (à 4 h 41, avant toute activité). Les 36 réponses Rate by ear du matin n'étaient donc pas relues : la page n'affichait rien pour le 5. Un lancement manuel à 8 h 55 les a fait apparaître.
 - **Délai normal** entre une action et la page : de quelques minutes à un peu plus d'une heure (prochain passage du cron, plus environ 1 minute de Pages, plus 5 minutes au maximum avant que la page ouverte relise).
 - **Forcer une mise à jour** : GitHub, onglet Actions, « Read back the anonymous counts », bouton « Run workflow ». La case « Only check what the API answers » sert au diagnostic : elle affiche les réponses de l'API sans rien écrire.

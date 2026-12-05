@@ -987,7 +987,7 @@ body.page-libs .cartpop.warn{display:grid}
     <div class="rb-stats" id="calRes"></div>
   </div></div>
 </section>
-<footer>Sounds come from Openverse, Freesound, Jamendo, Incompetech, SFXMint, Wikimedia Commons, Internet Archive, Europeana, NASA and xeno-canto, each under its own licence: check it on the original page before you share a tale. Cut parts are encoded with LAME (lamejs, LGPL, lame.sourceforge.net). <a href="#rate">Rate sounds by ear</a> to tune the quality scores.<span id="gcNote" hidden> Which sounds are kept, reported and rated, and the words searched, are counted anonymously with <a href="https://www.goatcounter.com" target="_blank" rel="noopener">GoatCounter</a> (open source): the sound, the words and the answer only, no cookie, nothing about you. <a href="stats.html">See what everyone told</a>.</span></footer>
+<footer>Sounds come from Openverse, Freesound, Jamendo, Incompetech, SFXMint, Wikimedia Commons, Internet Archive, Europeana, NASA and xeno-canto, each under its own licence: check it on the original page before you share a tale. Cut parts are encoded with LAME (lamejs, LGPL, lame.sourceforge.net). <a href="#rate">Rate sounds by ear</a> to tune the quality scores.<span id="gcNote" hidden> Which sounds are kept, reported and rated, the words searched and the times the page stops by itself are counted anonymously with <a href="https://www.goatcounter.com" target="_blank" rel="noopener">GoatCounter</a> (open source): the sound, the words and the answer only, no cookie, nothing about you. <a href="stats.html">See what everyone told</a>.</span></footer>
 
 <button class="cartbtn" id="cartBtn" type="button" aria-label="Open your pack, 0 sounds"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 8.8V2.55L16 1.3v6.5"/><circle cx="9.25" cy="8.8" r="1.3"/><circle cx="14.75" cy="7.8" r="1.3"/><path d="M4 14h16v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 14l-1.5-2.5M20 14l1.5-2.5M10 17.5h4"/></svg><span class="hide-s">Pack</span><span class="cnt" id="cartCount">0</span></button>
 <button class="kitbtn" id="kitBtn" type="button" hidden aria-label="Open the kit"><span class="korb" id="kitOrb"></span></button>
@@ -4268,6 +4268,12 @@ $('#hstBody').addEventListener('click',e=>{const r=e.target.closest('.hrow');if(
   const alive=new Promise(res=>{if(!bc||!prev)return res(false);const h=e=>{if(e.data==='pong:'+prev.id)res(true)};bc.addEventListener('message',h);bc.postMessage('ping');setTimeout(()=>res(false),600)});
   if(prev&&!prev.closed&&Date.now()-Date.parse(prev.at)<90000)alive.then(on=>{if(on)return;try{localStorage.setItem(OLD,JSON.stringify(prev))}catch(_){}
     if(phoneNet)store.set('lightUntil',Date.now()+7*864e5);
+    // (5 Dec.) Counted for the stats page: the kind of device, how long it ran and what it was doing, nothing else.
+    try{const ua=prev.ua||'',os=(ua.match(/iPhone OS (\d+)/)&&'iOS '+ua.match(/iPhone OS (\d+)/)[1])||(ua.match(/iPad|Macintosh/)&&/Mobile/.test(ua)?'iPadOS':'')||(ua.match(/Android (\d+)/)&&'Android '+ua.match(/Android (\d+)/)[1])||(/Windows/.test(ua)?'Windows':/Mac OS X/.test(ua)?'macOS':/Linux/.test(ua)?'Linux':'other'),
+      dev=/iPhone/.test(ua)?'iPhone':/iPad/.test(ua)?'iPad':/Android/.test(ua)?(/Mobile/.test(ua)?'Android phone':'Android tablet'):'computer',
+      did=prev.gate!=null?'rate-gate':prev.kit?'kit':prev.playing?'playing':(prev.n&&prev.n.hear)?'listening':'idle',
+      ev=(prev.ev||[]).slice(-6).map(e=>e[1]+(e[2]?':'+String(e[2]).split(' ')[0]:'')).join(',');
+      gcSend(`crash-${dev.replace(/ /g,'')}-${did}-${gcHash(prev.id||String(prev.at))}`,[dev,os,prev.up||0,did,prev.light?1:0,prev.gate!=null?prev.gate:'',(prev.n&&prev.n.play)||0,(prev.n&&prev.n.hear)||0,prev.cur||'',ev].join(' | '))}catch(_){}
     setTimeout(()=>{const t=$('#toast');t.classList.add('diag');t.innerHTML=`Sound finder stopped by itself a moment ago${phoneNet?': it now listens more gently on this phone':''}. <button type="button" id="diagCopy" class="btn">Copy the report</button>`;t.classList.add('show');
       clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show','diag'),15000);
       $('#diagCopy').onclick=()=>{const txt=localStorage.getItem(OLD)||'';(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Report copied: paste it to Claude.'),()=>prompt('Copy this report:',txt))}},1500)})

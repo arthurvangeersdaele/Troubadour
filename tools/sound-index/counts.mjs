@@ -107,7 +107,8 @@ if (full) state.daily = {};
 const flagged = [];
 const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’'`-]/g, ' ').replace(/\s+/g, ' ').trim();
 const marks = {};
-let nUse = 0, nRep = 0, nMark = 0, nQ = 0;
+let nUse = 0, nRep = 0, nMark = 0, nQ = 0, nCrash = 0;
+const crashes = [];
 // What people search, by the words (norm): times, times with nothing found, the fewest sounds found, the English.
 const searches = full ? {} : read(SEARCHES, {});
 const before = JSON.stringify([read(CROWD, {}), read(STATE, {}).daily || {}, read(SEARCHES, {})]);
@@ -121,6 +122,12 @@ function parts(title) {
 for (const { p, title: raw, n, days } of items) {
   const T = parts(raw), title = T.join('\n'), url = T[0];
   const tick = k => { for (const [day, v] of Object.entries(days)) { const d = (state.daily = state.daily || {})[day] = state.daily[day] || {}; d[k] = (d[k] || 0) + v; } };
+  // A crash (since 5 Dec.): the page found, at its next start, that the one before had been killed.
+  if (/^crash-/.test(p)) {
+    const [dev, os, up, did, light, gate, plays, hears, cur, ev] = T, day = Object.keys(days).sort().pop() || today;
+    for (let i = 0; i < n; i++) crashes.push({ day, dev: dev || '?', os: os || '', up: +up || 0, did: did || '', light: light === '1', gate: gate === '' || gate == null ? null : +gate, plays: +plays || 0, hears: +hears || 0, cur: cur || '', ev: ev || '' });
+    nCrash += n; tick('crash'); continue;
+  }
   // A search: the words, how many sounds came back, the English the page also searched (since 5 Dec.).
   if (/^q-/.test(p)) {
     const [w, res, en] = T, q = norm(w || ''); if (!q) continue;
@@ -191,7 +198,7 @@ if (flagged.length) {
 //    and Rate by ear from everyone (with the page's own hearing once the build has listened to them). Written only
 //    when something new came, so the hourly run commits nothing on a quiet hour.
 if (fresh || !fs.existsSync(path.join(KNOWN, 'stats.json'))) {
-  const T = { add: 0, export: 0, dl: 0, cut: 0, rep: 0, rbe: 0, q: 0 };
+  const T = { add: 0, export: 0, dl: 0, cut: 0, rep: 0, rbe: 0, q: 0, crash: 0 };
   for (const d of Object.values(state.daily || {})) for (const k in T) T[k] += d[k] || 0;
   const uses = c => (c.add || 0) + (c.export || 0) + (c.dl || 0) + (c.cut || 0);
   const name = (u, c) => c.t || decodeURIComponent(u.split('/').pop().split('?')[0]).replace(/[-_]+/g, ' ').slice(0, 80);
@@ -215,7 +222,11 @@ if (fresh || !fs.existsSync(path.join(KNOWN, 'stats.json'))) {
   const sq = Object.entries(searches).map(([q, e]) => ({ q, ...e, kept: (keptFrom[q] || []).sort((a, b) => b.n - a.n).slice(0, 3) }));
   const sr = { total: nQ, words: sq.length, zero: sq.filter(e => e.zero).length,
     top: [...sq].sort((a, b) => b.n - a.n).slice(0, 40), none: sq.filter(e => e.res === 0).sort((a, b) => b.n - a.n).slice(0, 40) };
-  const out = { updated: new Date().toISOString(), totals: T, daily: state.daily || {}, sounds: Object.keys(crowd).length, top, reported, rb, searches: sr };
+  // The crashes: by device and by what the page was doing, the latest ones in detail.
+  const by = k => crashes.reduce((m, c) => (m[c[k]] = (m[c[k]] || 0) + 1, m), {});
+  const cr = { total: nCrash, dev: by('dev'), did: by('did'), light: crashes.filter(c => c.light).length,
+    upMid: crashes.length ? crashes.map(c => c.up).sort((a, b) => a - b)[crashes.length >> 1] : null, last: crashes.slice().sort((a, b) => b.day.localeCompare(a.day)).slice(0, 25) };
+  const out = { updated: new Date().toISOString(), totals: T, daily: state.daily || {}, sounds: Object.keys(crowd).length, top, reported, rb, searches: sr, crashes: cr };
   fs.writeFileSync(path.join(KNOWN, 'stats.json'), JSON.stringify(out));
 }
-console.log(`kept or downloaded: ${nUse}, reports: ${nRep}, Rate by ear answers: ${nMark}, searches: ${nQ}; ${Object.keys(crowd).length} sounds counted in all`);
+console.log(`kept or downloaded: ${nUse}, reports: ${nRep}, Rate by ear answers: ${nMark}, searches: ${nQ}, crashes: ${nCrash}; ${Object.keys(crowd).length} sounds counted in all`);

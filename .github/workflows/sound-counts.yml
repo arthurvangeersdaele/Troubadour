@@ -6,6 +6,11 @@ name: Read back the anonymous counts
 on:
   schedule:
     - cron: "17 * * * *"
+  # GitHub runs schedules late or not at all when busy (one run in 11 hours on 5 Dec.): every change to the site
+  # reads the counts back too. Its own commits (GITHUB_TOKEN) start no new run.
+  push:
+    branches: [main]
+    paths: ["docs/**", "tools/sound-index/**"]
   workflow_dispatch:
     inputs:
       check:
@@ -33,7 +38,7 @@ jobs:
         env:
           GOATCOUNTER_CODE: ${{ secrets.GOATCOUNTER_CODE }}
           GOATCOUNTER_TOKEN: ${{ secrets.GOATCOUNTER_TOKEN }}
-        run: node tools/sound-index/counts.mjs ${{ inputs.check && '--check' || '' }}
+        run: node tools/sound-index/counts.mjs ${{ github.event_name == 'workflow_dispatch' && inputs.check && '--check' || '' }}
       - name: Commit if changed
         run: |
           git add -A docs/sound-finder/known tools/sound-index tools/listener-training/marks

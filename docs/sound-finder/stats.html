@@ -72,7 +72,7 @@ h2{font-size:26px;margin:36px 0 4px}
 <header class="top"><span class="logo">Troubadour</span><span class="sub">Sound finder, what everyone told</span><a class="back" href="./"><span class="long">Back to the </span>Sound finder</a></header>
 <main>
   <h1>What everyone told</h1>
-  <p class="lead">The sounds people kept, the ones they reported, their answers in Rate by ear and the words they searched, counted anonymously with GoatCounter (open source): the sound and the answer only, nothing about the person. Read back by GitHub every hour.</p>
+  <p class="lead">The sounds people kept, the ones they reported, their answers in Rate by ear, the words they searched and the times the page stopped, counted anonymously with GoatCounter (open source): the sound and the answer only, nothing about the person. Read back by GitHub every hour.</p>
   <p class="note" id="upd"></p>
   <div id="app"><div class="empty">Loading…</div></div>
 </main>
@@ -112,7 +112,8 @@ function render(d) {
     <div class="tile kept"><b>${n(T.cut)}</b><span>cut with the scissors</span></div>
     <div class="tile"><b>${n(T.rep)}</b><span>reports</span></div>
     <div class="tile rb"><b>${n(T.rbe)}</b><span>Rate by ear answers</span></div>
-    <div class="tile"><b>${n(T.q)}</b><span>searches</span></div></div>`;
+    <div class="tile"><b>${n(T.q)}</b><span>searches</span></div>
+    <div class="tile"><b>${n(T.crash)}</b><span>times the page stopped</span></div></div>`;
   h += `<h2>Day by day</h2><p class="note">The last 30 days.</p>` + (kept + (T.rep || 0) + (T.rbe || 0) ? days(d.daily || {}) : `<div class="empty">Nothing counted yet: a sound added to a pack, a report or a Rate by ear answer shows here once read back.</div>`);
 
   // The words people search: the most typed, with the sounds kept from them, and those that found nothing.
@@ -128,6 +129,20 @@ function render(d) {
     h += `<p class="over">Searched most</p><div class="list">${(S.top || []).map(qRow).join('')}</div>`;
     if ((S.none || []).length) h += `<p class="over">Found nothing</p><div class="list">${S.none.map(qRow).join('')}</div>`;
   } else h += `<div class="empty">No search read back yet. Searches are counted since 5 December 2026.</div>`;
+
+  // The times the page stopped by itself (a phone out of memory, mostly): where, and what it was doing.
+  const C = d.crashes || {}, DID = { playing: 'playing a sound', listening: 'hearing sounds', kit: 'in a kit', 'rate-gate': 'rating before a download', idle: 'nothing heavy' };
+  const dur = x => x >= 60 ? `${Math.floor(x / 60)} min ${x % 60} s` : `${x} s`;
+  h += `<h2>Stopped by itself</h2><p class="note">When a page is killed (a phone out of memory, mostly), it says so at its next start: the kind of device, how long it ran and what it was doing. A phone that stopped goes light for a week.</p>`;
+  if (C.total) {
+    const rows = o => Object.entries(o || {}).sort((a, b) => b[1] - a[1]);
+    h += `<div class="grid2"><div class="box"><p class="over" style="margin-top:0">On</p>${hbars(rows(C.dev).map(([k, v]) => [k, v, 'var(--muted)']))}<div class="note" style="margin:10px 0 0">Ran ${C.upMid != null ? dur(C.upMid) : '–'} before stopping (middle value); ${n(C.light)} already light.</div></div>
+      <div class="box"><p class="over" style="margin-top:0">While</p>${hbars(rows(C.did).map(([k, v]) => [DID[k] || k, v, 'var(--muted)']))}</div></div>`;
+    h += `<p class="over">Latest</p><div class="list">${(C.last || []).map((c, i) => `<div class="row"><span class="n">${i + 1}</span><div><div class="t">${esc(c.dev)}${c.os ? `, ${esc(c.os)}` : ''}</div>
+      <div class="s" style="white-space:normal">${esc(c.day)}: ran ${dur(c.up)}, ${esc(DID[c.did] || c.did)}${c.cur ? ` (${esc(c.cur)})` : ''}, ${n(c.plays)} played, ${n(c.hears)} heard${c.gate != null ? `, ${c.gate} of 10 rated` : ''}</div>
+      ${c.ev ? `<div class="off">Last steps: ${esc(c.ev.replace(/,/g, ', '))}</div>` : ''}</div>
+      <div class="counts">${c.light ? '<span class="badge">light mode</span>' : ''}</div></div>`).join('')}</div>`;
+  } else h += `<div class="empty">No page stopped by itself since 5 December 2026.</div>`;
 
   h += `<h2>Kept most</h2><p class="note">Added to a pack, exported, downloaded or cut. The search ranks them higher (up to almost one title word).</p>`;
   h += (d.top || []).length ? `<div class="list">${d.top.map((s, i) => `<div class="row"><span class="n">${i + 1}</span><div><div class="t"><a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a></div>${s.s ? `<div class="s">${esc(s.s)}</div>` : ''}</div>
