@@ -739,6 +739,15 @@ body.page-libs .cartpop.warn{display:grid}
 .rb-wait{position:absolute;left:50%;top:18px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;padding:6px 12px;border-radius:999px;background:color-mix(in srgb,var(--bg) 85%,transparent);font:600 13px var(--font-ui);z-index:2}
 .rb-panel{max-width:520px;width:100%;margin:0 auto;display:grid;gap:10px;transition:opacity .22s ease,transform .22s ease}
 .rb-panel.swap{opacity:0;transform:translateY(10px) scale(.98)}
+/* (5 Dec.) Short screens (a phone with Safari's bars): the picture of the sound gives way first, the title and the
+   controls always fit. */
+.rb-card .rb-art{min-height:48px}.rb-card .rb-ctl,.rb-card .rb-info{flex:none}
+@media (max-height:780px){.rb-art{margin-top:40px}.rb-ctl{margin:8px 0 2px;gap:22px}.rb-play{width:58px;height:58px}.rb-play svg{width:26px;height:26px}.rb-jump{width:44px;height:44px}.rb-jump svg{width:30px;height:30px}
+  .rb-info{padding:6px 18px 10px;gap:4px}.rb-info h2{font-size:20px;-webkit-line-clamp:1}.rb-info p{font-size:13px}.rb-tags span{font-size:11px;padding:2px 8px}
+  .rb-q{font-size:17px}.rb-kring{margin-bottom:8px}.rb-stage>.rb-card,.rb-intro{bottom:30px}.rb-stage{margin-top:4px}
+  .rb-intro{padding:22px 20px;gap:12px}.rb-intro h2{font-size:25px}.rb-intro p{font-size:16px}.rb-intro .big{font-size:64px}.rb-steps,.rb-kinds{gap:12px}}
+@media (max-height:640px){.rb-top{height:42px}.rb-ico{width:38px;height:38px}.rb-art{margin-top:34px}.rb-eq{display:none}.rb-tt{font-size:11px}
+  .rb-intro h2{font-size:22px}.rb-intro p,.rb-steps li p,.rb-kinds li p{font-size:15px}.rb-intro .big{font-size:52px}.rb-intro .over{font-size:12px}}
 #rbCard{view-transition-name:rbcard}.rb-panel{view-transition-name:rbpanel}
 ::view-transition-group(rbcard),::view-transition-group(rbpanel){animation-duration:.45s;animation-timing-function:cubic-bezier(.3,.8,.3,1)}
 ::view-transition-old(rbpanel){animation:rbvtout .2s ease both}::view-transition-new(rbpanel){animation:rbvtin .35s .1s ease both}
@@ -748,7 +757,7 @@ body.page-libs .cartpop.warn{display:grid}
 .rb-back{justify-self:center;border:0;background:none;color:var(--muted);font:600 14px var(--font-ui);padding:6px 10px;min-height:36px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .rb-sheet .rb-back{justify-self:start;padding-left:0}
 .rb-q{margin:0;text-align:center;font:800 20px/1.2 var(--font-ui)}
-.rb-kring{position:relative;width:min(270px,70vw,34vh);aspect-ratio:1;margin:0 auto 14px;touch-action:none;user-select:none;-webkit-user-select:none}
+.rb-kring{position:relative;width:min(270px,70vw,34vh,30svh);aspect-ratio:1;margin:0 auto 14px;touch-action:none;user-select:none;-webkit-user-select:none}
 /* Pad of a retro console (Wooclap's flat colours, given depth): the coloured disc stands on its own darker edge,
    lit from above; touched, it sinks onto it. */
 .rb-kring::before{content:"";position:absolute;inset:0;border-radius:50%;transform:translateY(9px);
@@ -826,10 +835,14 @@ body.page-libs .cartpop.warn{display:grid}
 .rb-go{height:56px;padding:0 34px;border:0;border-radius:999px;background:linear-gradient(135deg,var(--gold),var(--gold-hot));color:var(--gold-ink);font:800 18px var(--font-ui);cursor:pointer;box-shadow:0 8px 24px var(--gold-glow)}
 .rb-sheet{position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
 .rb-sheet[hidden]{display:none}
-.rb-sheet>div{width:min(560px,100%);max-height:90%;overflow-y:auto;background:var(--bar);border-radius:22px 22px 0 0;padding:18px 16px max(16px,env(safe-area-inset-bottom));display:grid;gap:10px;animation:rbup .3s cubic-bezier(.2,.8,.2,1)}
+.rb-sheet>div{width:min(560px,100%);max-height:90%;overflow:hidden;background:var(--bar);border-radius:22px 22px 0 0;padding:18px 16px max(16px,env(safe-area-inset-bottom));display:grid;gap:10px;animation:rbup .3s cubic-bezier(.2,.8,.2,1)}
 @keyframes rbup{from{transform:translateY(40%);opacity:0}}
 @media(min-width:700px){.rb-sheet{align-items:center}.rb-sheet>div{border-radius:22px}}
 .rb-sheet h3{margin:0;font:800 22px/1.2 var(--font-ui)}
+/* (5 Dec.) The sheets keep their title and their button in place: only the options scroll between them. */
+.rb-sheet>div{display:flex;flex-direction:column}.rb-sheet>div>*{flex:none}
+.rb-sheet .rb-why,.rb-sheet .rb-stats{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -16px;padding:2px 16px 4px}
+.rb-sheet .rb-send{position:static;box-shadow:none}
 .rb-why{display:grid;gap:8px}
 .rb-why button{min-height:52px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--text);font:600 15px/1.3 var(--font-ui);display:flex;align-items:center;gap:12px;padding:8px 12px;text-align:left;cursor:pointer}
 .rb-why button kbd{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:color-mix(in srgb,var(--text) 10%,transparent);border:0;font:800 13px var(--font-ui);color:inherit}
@@ -1026,7 +1039,7 @@ body.page-libs .cartpop.warn{display:grid}
   <div class="kopts"><label title="The Recueil is the shared library of La Troupe, where troubadours share their tales so others can play them. A sound can go in a shared tale only if its licence lets anyone share it again: CC0, public domain, CC BY or CC BY-SA (3.0 and 4.0), OGA-BY 3.0, GNU GPL or BSD. Not taken: non commercial (NC), no changes (ND), or a licence of its own. The credit travels with each sound. Other sounds still play at your table."><input type="checkbox" id="kitStrict" aria-describedby="recWhy"> only sounds the Recueil takes</label><button class="ico sm" type="button" id="recInfo" aria-expanded="false" aria-controls="recWhy" aria-label="What is the Recueil?" title="What is the Recueil?"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button><p class="recwhy" id="recWhy" hidden>The Recueil is the shared library of La Troupe, where troubadours share their tales so others can play them. A sound can go in a shared tale only if its licence lets anyone share it again: CC0, public domain, CC BY or CC BY-SA (3.0 and 4.0), OGA-BY 3.0, GNU GPL or BSD. Not taken: non commercial (NC), no changes (ND), or a licence of its own. The credit travels with each sound. Other sounds still play at your table.</p></div>
   <div class="kdone" id="kitDone" hidden></div>
   <div class="kscroll" id="kitBody"></div>
-  <div class="kleave"><button type="button" id="kitLeave">Leave this place</button></div>
+  <div class="kleave"><button type="button" id="kitLeave">Cancel</button></div>
   <svg class="kman" id="kitMan" aria-hidden="true"></svg>
 </aside>
 <div id="player" aria-label="Player">
@@ -3112,7 +3125,7 @@ function paintJobs(){
   box.innerHTML=list.length?`<div class="label">Downloads</div>`+list.map(j=>`<div class="job ${j.state}" data-j="${j.id}">
     <div class="jt"><b title="${esc(j.title)}">${esc(j.title)}</b><span>${j.state==='run'?(j.phase||`${j.done} of ${j.n} sounds`)+(j.eta!=null&&j.eta>=1?`, about ${fmt(j.eta)} left`:''):j.state==='done'?`Saved as <em class="ext">${esc(j.file)}</em>, ${j.sounds} ${j.sounds===1?'sound':'sounds'}, ${j.mb}`:esc(j.err||'Failed')}</span>
     ${j.missing.length?`<details><summary>${j.missing.length} ${j.missing.length>1?'sounds':'sound'} could not be fetched</summary>${j.missing.map(f=>`<a href="${esc(f.page)}" target="_blank" rel="noopener">${esc(f.title)}</a>`).join('')}</details>`:''}</div>
-    ${j.gated&&(j.hold||j.state==='run')&&GATE.done<GATE.need&&!GATE.on?`<button class="btn sm" type="button" data-jg>Rate the sounds</button>`:''}${j.state==='run'?`<button class="ico sm" type="button" data-jc aria-label="Cancel this download: its sounds go back to your pack" title="Cancel">${ICON.close}</button><div class="jbar"><i style="width:${(j.p*100).toFixed(1)}%"></i></div>`:`<button class="ico sm" type="button" data-jx aria-label="Clear this line" title="Clear">${ICON.close}</button>`}</div>`).join(''):'';
+    ${j.state==='err'?`<button class="btn sm" type="button" data-jr>Try again</button>`:''}${j.gated&&(j.hold||j.state==='run')&&GATE.done<GATE.need&&!GATE.on?`<button class="btn sm" type="button" data-jg>Rate the sounds</button>`:''}${j.state==='run'?`<button class="ico sm" type="button" data-jc aria-label="Cancel this download: its sounds go back to your pack" title="Cancel">${ICON.close}</button><div class="jbar"><i style="width:${(j.p*100).toFixed(1)}%"></i></div>`:`<button class="ico sm" type="button" data-jx aria-label="Clear this line" title="Clear">${ICON.close}</button>`}</div>`).join(''):'';
 }
 // The export button: its label, or what the export is doing (turning circle, words, how far).
 const LONG=600,longIn=list=>list.filter(f=>(f.dur||0)>=LONG).length;
@@ -3140,7 +3153,9 @@ async function exportPackIn(){
   const title=(pack.title||'').trim()||`Sound pack ${new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short'})}`,bard=(pack.bard||'').trim()||'Forgotten Troubadour';
   const job={id:uuid(),title,state:'run',long:nLong,n:used.length,done:0,p:0,eta:null,missing:[],cancel:false},snap=used.map(f=>({...f})),packId=pack.id||uuid(),created=pack.created||now();
   job.back=()=>{for(const f of snap)if(!favs.some(x=>x.uid===f.uid)){const g={...f};delete g.raw;favs.push(g)}if(!(pack.title||'').trim()&&title){pack.title=title;$('#sTitle').value=title}if(!pack.id){pack.id=packId;pack.created=created}savePack();renderPack();render()};
-  JOBS.push(job);job.gated=true;
+  // (5 Dec.) A new download clears the lines of the packs already saved; a failed one stays, to try again.
+  for(let i=JOBS.length-1;i>=0;i--)if(JOBS[i].state==='done')JOBS.splice(i,1);
+  JOBS.push(job);job.gated=true;gateKeep(job,title,snap);
   // The cart empties at once; the files of attached or cut sounds stay stored until this export has read them.
   favs.length=0;Object.assign(pack,{id:null,created:null,title:''});$('#sTitle').value='';savePack();renderPack();render();
   $('#expMsg').textContent='';
@@ -3177,19 +3192,22 @@ async function exportPackIn(){
     if(!sounds.length)throw new Error('none of its sounds could be fetched');
     const j={format:'troubadour-pack',version:1,id:packId,title,bard,created,generator:'Troubadour sound finder (web)',sounds};
     const blob=await writeZip([{name:'pack.json',data:new TextEncoder().encode(JSON.stringify(j,null,2)+'\n')},{name:'README.txt',data:new TextEncoder().encode(packReadme(title,bard,date,sounds,nEn))},...entries]);
-    if(job.cancel)return;const name=`${today()}_${slug(title,'pack')}.zip`;if(!await gateHold(job,blob,name))return;
+    if(job.cancel)return;const name=`${today()}_${slug(title,'pack')}.zip`;blobs.clear();entries.length=0;if(!await gateHold(job,blob,name))return;
     const mb=blob.size/1048576;
     Object.assign(job,{state:'done',p:1,file:name,sounds:sounds.length,mb:(mb<10?mb.toFixed(1):Math.round(mb))+' MB'});
     for(const f of snap)if(!favs.some(x=>x.uid===f.uid))unkeep(f);
     added(`${name}${job.missing.length?`, ${job.missing.length} not fetched`:''}`,-1);
   }catch(e){Object.assign(job,{state:'err',err:'Not saved: '+e.message})}
+  if(job.state==='done'||job.cancel)gateKeep(job);
   paintExp();
 }
 $('#export').addEventListener('click',()=>exportPack());
 $('#cart').addEventListener('click',e=>{const c=e.target.closest('[data-jc]');
   if(e.target.closest('[data-jg]')){gateOpen();return}
+  const r=e.target.closest('[data-jr]');
+  if(r){const i=JOBS.findIndex(j=>j.id===r.closest('[data-j]').dataset.j),j=JOBS[i];if(j){JOBS.splice(i,1);j.back();gateKeep(j);paintExp();exportPack()}return}
   if(c){const i=JOBS.findIndex(j=>j.id===c.closest('[data-j]').dataset.j),j=JOBS[i];if(j&&j.state==='run'){j.cancel=true;JOBS.splice(i,1);
-    const h=GATE.held.findIndex(x=>x.job===j);if(h>=0)GATE.held.splice(h,1)[0].res(false);j.back();paintExp();toast(`Download cancelled: the sounds of “${j.title}” are back in your pack.`)}return}
+    const h=GATE.held.findIndex(x=>x.job===j);if(h>=0)GATE.held.splice(h,1)[0].res(false);gateKeep(j);j.back();paintExp();toast(`Download cancelled: the sounds of “${j.title}” are back in your pack.`)}return}
   const x=e.target.closest('[data-jx]');if(!x)return;const i=JOBS.findIndex(j=>j.id===x.closest('[data-j]').dataset.j);if(i>=0)JOBS.splice(i,1);paintJobs()});
 
 /* ---------- Cutting ---------- */
@@ -3692,12 +3710,37 @@ function gateNext(d){if(d<0){GATE.intro=Math.max(0,GATE.intro-1);return calShow(
   GATE.intro++;calShow()}
 /* A pack built before the sounds are rated waits here; it is saved by the button of the last card (a tap, so the
    phone lets it download), or at once when it comes after the ten. */
+/* (5 Dec.) A pack waiting for its ten sounds lives only in the page: if the phone kills the page (out of memory,
+   while listening), it would be lost with it. So it is written down until it is saved; at the next start it comes
+   back into the pack, and after a crash the page offers it at once, without rating ("your phone is tired"). */
+function gateKeep(job,title,snap){const m=store.get('gatePacks',{});
+  if(snap)m[job.id]={title,at:Date.now(),snap:snap.map(f=>{const g={...f};delete g.raw;return g})};else delete m[job.id];
+  try{store.set('gatePacks',m)}catch(_){}}
+function gateTired(){GATE.on=true;GATE.tired=true;GATE.intro=-1;GATE.done=GATE.need;stopAll();$('#cal').hidden=false;document.body.style.overflow='hidden';calShow(true)}
+function gateTiredShow(){$('#cal').className='rb gate';$('#rbCount').innerHTML='';$('#rbHelp').hidden=false;$('#rbHelp').style.visibility='hidden';
+  $('#rbStage').dataset.gk='tired';$('#rbStage').innerHTML=`<article class="rb-intro" id="rbIntro"><p class="over">A short rest</p><h2>Your phone is tired of listening…</h2>
+    <p>Rating the sounds took more than it could carry, and the page had to start again. Nothing is lost: <b>your pack is back</b>.</p>
+    <p>Here it is, to download quickly, without rating this time.</p></article>`;
+  rbPanel(`<div class="rb-ipanel"><div class="rb-idots" aria-hidden="true"></div><button class="rb-go" type="button" data-gi="quick">Download my pack</button><button class="rb-back" type="button" data-gi="close">Not now</button></div>`)}
 const gateBusy=()=>JOBS.filter(j=>j.gated&&j.state==='run'&&!j.hold&&!j.cancel&&!j.saved);
-function gateHold(job,blob,name){
-  if(GATE.done>=GATE.need&&!GATE.on){job.saved=true;saveBlob(blob,name);gateSpent();return Promise.resolve(true)}
+/* (5 Dec.) "WebKitBlobResource error 1": on an iPhone, a pack held while the sounds were rated could lose its bytes
+   (Safari keeps a file's contents apart from the page and may let them go under memory pressure); tapping Download
+   then opened an error page in place of the Sound finder. The pack is now copied into the page's own memory as soon
+   as it is built, saved from that copy, and if the copy fails the pack says so and offers Try again. */
+async function packBytes(blob){return new Blob([await blob.arrayBuffer()],{type:blob.type||'application/zip'})}
+function packLost(job){Object.assign(job,{state:'err',hold:false,err:'The phone let go of the file before it was saved. Try again: no rating needed.'});paintExp()}
+async function gateHold(job,blob,name){
+  try{blob=await packBytes(blob)}catch(_){packLost(job);return false}
+  if(job.cancel)return false;
+  if(GATE.done>=GATE.need&&!GATE.on){job.saved=true;saveBlob(blob,name);gateSpent();return true}
   return new Promise(res=>{job.hold=true;job.phase=GATE.done>=GATE.need?'Ready: tap Download my pack':`Ready: rate ${GATE.need-GATE.done} more ${GATE.need-GATE.done>1?'sounds':'sound'} to save it`;
-    GATE.held.push({job,blob,name,res});paintExp();if(GATE.on&&GATE.done>=GATE.need)gateDone()})}
-function gateRelease(){const h=GATE.held.splice(0);for(const x of h){x.job.hold=false;if(x.job.cancel){x.res(false);continue}x.job.saved=true;saveBlob(x.blob,x.name);x.res(true)}gateSpent();paintExp()}
+    GATE.held.push({job,blob,name,res});paintExp();if(GATE.on&&!GATE.tired&&GATE.done>=GATE.need)gateDone()})}
+function gateRelease(){const h=GATE.held.splice(0);let lost=false;
+  for(const x of h){x.job.hold=false;if(x.job.cancel){x.res(false);continue}
+    if(!x.blob||!x.blob.size){lost=true;packLost(x.job);x.res(false);continue}
+    x.job.saved=true;saveBlob(x.blob,x.name);x.res(true)}
+  // A pack lost on the way keeps the ten sounds: Try again saves it without rating again.
+  if(!lost)gateSpent();paintExp()}
 // The ten are spent once no pack is left waiting for them.
 function gateSpent(){if(!GATE.held.length&&!gateBusy().length)GATE.done=0}
 function gateDone(){audio.pause();const st_=$('#rbStage'),busy=gateBusy(),held=GATE.held.length,key='end'+held+busy.length;
@@ -3707,8 +3750,8 @@ function gateDone(){audio.pause();const st_=$('#rbStage'),busy=gateBusy(),held=G
     <p id="rbGateP">${held?'Your pack is ready.':busy.length?`Your pack is still downloading: <b>${p} %</b>. It is saved by itself when ready.`:'Your pack is no longer waiting: look at the downloads in your pack.'}</p></article>`}
   else{const e=$('#rbGateP');if(e&&busy.length&&!held)e.innerHTML=`Your pack is still downloading: <b>${p} %</b>. It is saved by itself when ready.`}
   $('#rbHelp').style.visibility='hidden';rbPanel(`<div class="rb-ipanel"><div class="rb-idots" aria-hidden="true"></div>${held?`<button class="rb-go" type="button" data-gi="dl">Download my pack</button>`:`<button class="rb-go" type="button" data-gi="close">${busy.length?'Back to the sounds':'Close'}</button>`}<button class="rb-back" type="button" style="visibility:hidden" tabindex="-1" aria-hidden="true">‹ Back</button></div>`)}
-setInterval(()=>{if(GATE.on&&GATE.done>=GATE.need&&!$('#cal').hidden)gateDone()},700);
-function gateClose(){if(!GATE.on)return;GATE.on=false;GATE.intro=-1;$('#cal').classList.remove('gate');$('#rbHelp').hidden=true;$('#rbHelp').style.visibility='';delete $('#rbStage').dataset.gk;
+setInterval(()=>{if(GATE.on&&!GATE.tired&&GATE.done>=GATE.need&&!$('#cal').hidden)gateDone()},700);
+function gateClose(){if(!GATE.on)return;GATE.on=false;GATE.tired=false;GATE.intro=-1;$('#cal').classList.remove('gate');$('#rbHelp').hidden=true;$('#rbHelp').style.visibility='';delete $('#rbStage').dataset.gk;
   if(GATE.done<GATE.need&&(GATE.held.length||gateBusy().length))toast(`Your pack waits for ${GATE.need-GATE.done} more ${GATE.need-GATE.done>1?'sounds':'sound'}: “Rate the sounds” in your pack.`,4200);
   // Closed once the ten are rated: a pack built later is saved by itself.
   else if(GATE.done>=GATE.need&&GATE.held.length)gateRelease();paintExp()}
@@ -3845,6 +3888,7 @@ function playableHere(it){const e=String(it.ext||((String(it.url||'').split('?')
   if(!t)return true;try{return audio.canPlayType(t)!==''}catch(_){return true}}
 function calShow(fresh){
   const x=calSt.pool[calSt.i];$('#cal').className='rb'+(GATE.on?' gate':'')+(calSt.step==='mark'&&calSt.kind&&!(GATE.on&&GATE.intro>=0)?' k-'+rowsOf(calSt.kind)[0]:'');
+  if(GATE.on&&GATE.tired)return gateTiredShow();
   if(GATE.on&&GATE.intro>=0){calKinds();return gateIntro()}
   if(GATE.on&&GATE.done>=GATE.need)return gateDone();
   if(GATE.on)delete $('#rbStage').dataset.gk;
@@ -3869,7 +3913,7 @@ function calShow(fresh){
     if(nc.dataset.k)old.dataset.k=nc.dataset.k;else delete old.dataset.k;
     old.querySelectorAll('.rb-verdict,.rb-wait').forEach(e=>e.remove());nc.querySelectorAll('.rb-verdict,.rb-wait').forEach(e=>old.insertBefore(e,old.querySelector('.rb-art')));
     old.querySelector('.rb-tags').innerHTML=nc.querySelector('.rb-tags').innerHTML;old.classList.remove('in');
-  }else{$('#rbStage').innerHTML=ghosts+rbCard(it,k);rbJumps();if(it.env)rbEnvDraw(it.env);else if(it.envFail)rbEnvDraw(Array(120).fill(.06));else rbEnvLoad(it);if(!fresh)$('#rbCard').classList.remove('in')}
+  }else{$('#rbStage').innerHTML=ghosts+rbCard(it,k);rbJumps();if(it.env)rbEnvDraw(it.env);else if(it.envFail)rbEnvDraw(Array(120).fill(.06));else if(!(GATE.on&&phoneNet))rbEnvLoad(it);if(!fresh)$('#rbCard').classList.remove('in')}
   if(!k)rbPanel(`<p class="rb-q">What is it? Press where it sits</p><div class="rb-kring" id="rbRing"><div class="rb-donut" role="slider" tabindex="0" aria-label="Music, ambiance or event, and how much of each: keys 1 to 3 for one kind alone" aria-valuetext="not set"></div>
       <svg class="rb-labs" viewBox="0 0 100 100" aria-hidden="true"><path id="rbTop" d="M17.7 50A32.3 32.3 0 0 1 82.3 50" fill="none"/><path id="rbBot" d="M17.35 31.15A37.7 37.7 0 1 0 82.65 31.15" fill="none"/>
         <text><textPath href="#rbTop" startOffset="50%" text-anchor="middle">Music</textPath></text>
@@ -4027,7 +4071,7 @@ $('#rbStatsBtn').addEventListener('click',()=>{calResults();$('#rbStats').hidden
 $('#rbStats').addEventListener('click',e=>{if(e.target===$('#rbStats'))$('#rbStats').hidden=true});
 $('#cal').addEventListener('click',e=>{
   const g=e.target.closest('[data-gi]');
-  if(g){const v=g.dataset.gi;if(v==='dl'){gateRelease();closeCal();openCart()}else if(v==='close'){closeCal();openCart()}else gateNext(v==='back'?-1:1);return}
+  if(g){const v=g.dataset.gi;if(v==='dl'){gateRelease();closeCal();openCart()}else if(v==='quick'){GATE.tired=false;closeCal();openCart();exportPack()}else if(v==='close'){const t=GATE.tired;GATE.tired=false;closeCal();openCart();if(t)toast('Your pack is here: export it when you like, no rating needed.',4200)}else gateNext(v==='back'?-1:1);return}
   if(e.target.closest('#rbHelp')){if(GATE.on&&GATE.done<GATE.need){audio.pause();GATE.intro=0;calShow()}return}
   if(e.target.closest('[data-rbskip]')){rbSkipDead();return}
   if(e.target.closest('#calGo'))return calStart();
@@ -4196,6 +4240,13 @@ $('#hstBody').addEventListener('click',e=>{const r=e.target.closest('.hrow');if(
   st.alone=false;play(live);setTimeout(paintHist,200)});
 
 {const h=location.hash.match(/^#kit-([a-z]+)$/);if(h){setPage('places',false,true);openKit(h[1],true)}}
+{const kept=store.get('gatePacks',{}),list=Object.values(kept);
+  if(list.length){store.set('gatePacks',{});let n=0;
+    for(const p of list){for(const f of p.snap||[])if(!favs.some(x=>x.uid===f.uid)){favs.push(f);n++}if(!(pack.title||'').trim()&&p.title){pack.title=p.title;$('#sTitle').value=p.title}}
+    savePack();renderPack();render();
+    let prev=null;try{prev=JSON.parse(localStorage.getItem('diagLive')||'null')}catch(_){}
+    const crashed=prev&&!prev.closed&&Date.now()-Date.parse(prev.at)<120000;
+    if(n&&crashed)setTimeout(gateTired,600);else if(n)setTimeout(()=>toast('Your last pack was not saved: its sounds are back in your pack.',4200),900)}}
 {const KEY='diagLive',OLD='diagCrash';
   const ME=Math.random().toString(36).slice(2),bc=window.BroadcastChannel?new BroadcastChannel('troubadour-diag'):null;
   if(bc)bc.onmessage=e=>{if(e.data==='ping')bc.postMessage('pong:'+ME)};
