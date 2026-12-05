@@ -3643,7 +3643,7 @@ async function calStart(){
   calSt.pool.slice(0,4).forEach(x=>queueAnalyse([x.it]));calShow(true);
 }
 const rbBars=uid=>{let h=0;for(const c of uid)h=(h*31+c.charCodeAt(0))>>>0;return Array.from({length:26},(_,i)=>{h=(h*1103515245+12345)>>>0;const v=.25+(h%1000)/1000*.75;return `<b style="--h:${(v*(.6+.4*Math.sin(i/26*Math.PI))).toFixed(2)};--d:${((h>>10)%100/100).toFixed(2)}"></b>`}).join('')};
-function rbCard(it,k){const heard=it.an&&it.an.state==='ok'?it.an:null,auto=heard?KIND_ROW[heard.type]:null,wait=k&&fitOf(it,rowsOf(k)[0])==null;
+function rbCard(it,k){const heard=it.an&&it.an.state==='ok'?it.an:null,auto=heard?KIND_ROW[heard.type]:null,wait=k&&(!it.an||it.an.state==='run');
   return `<article class="rb-card in" id="rbCard" data-uid="${esc(it.uid||it.url)}"${k?` data-k="${rowsOf(k)[0]}"`:''}>
     <span class="rb-stamp r">EXCELLENT</span><span class="rb-stamp l">BAD</span><span class="rb-stamp u">OK</span>
     ${k&&heard?`<div class="rb-verdict"><span class="${k&&rowsOf(k).includes(auto)?'ok':'miss'}">${k&&rowsOf(k).includes(auto)?'✓ The page heard it too':'✗ The page heard '+AUTO_NAME[heard.type]}</span></div>`:k&&wait?'<div class="rb-wait"><span class="ldr" style="width:14px;height:14px;border-width:2px"></span> The page is measuring it</div>':''}
@@ -3727,7 +3727,9 @@ function calShow(fresh){
   // A sound the page cannot hear cannot be compared: it is passed over (this is not a skip of yours).
   if((it.an&&it.an.state==='err')||it.noPlay){calSt.i++;calSt.step='kind';return calShow(true)}
   if(!it.an)queueAnalyse([it]);
-  const k=calSt.step==='mark'?calSt.kind:null,wait=k&&fitOf(it,rowsOf(k)[0])==null;
+  // The marks wait only while the page is still listening: a sound it judged without a fit (a voice heard) is still
+  // yours to mark.
+  const k=calSt.step==='mark'?calSt.kind:null,wait=k&&(!it.an||it.an.state==='run');
   const ghosts=calSt.pool.slice(calSt.i+1,calSt.i+3).map((_,j)=>`<div class="rb-card ghost g${j+1}"></div>`).reverse().join('');
   const old=$('#rbCard');
   if(old&&old.dataset.uid===String(it.uid||it.url)){
@@ -3787,7 +3789,7 @@ function calKind(k,mix){const x=calSt.pool[calSt.i];if(!x||calSt.step!=='kind'||
 }
 function calMark(m){
   const x=calSt.pool[calSt.i];if(!x||calSt.step!=='mark')return false;
-  if(fitOf(x.it,rowsOf(calSt.kind)[0])==null)return false;
+  if(!x.it.an||x.it.an.state==='run')return false;
   navigator.vibrate&&navigator.vibrate(12);
   if(m===1)return calWhy(),true;
   calSave(m,[]);return true;
@@ -3809,7 +3811,7 @@ function calSave(m,why){
   store.set('calib',CAL);audio.pause();calSt.i++;calSt.step='kind';calSt.kind=null;calShow(true);
 }
 // The card leaves the way it was sent, then the next one comes up from the stack.
-function rbFly(m){const c=$('#rbCard');if(!c||calSt.step!=='mark'||fitOf(calSt.pool[calSt.i].it,rowsOf(calSt.kind)[0])==null)return;
+function rbFly(m){const c=$('#rbCard'),y=calSt.pool[calSt.i];if(!c||calSt.step!=='mark'||!y||!y.it.an||y.it.an.state==='run')return;
   const b=$(`#rbPanel .rb-act[data-m="${m}"]`);b&&b.classList.add('hit');
   c.style.transform=m===3?'translate(130%,-4%) rotate(18deg)':m===1?'translate(-130%,-4%) rotate(-18deg)':'translate(0,-130%)';c.style.opacity=0;
   const st_=c.querySelector(m===3?'.rb-stamp.r':m===1?'.rb-stamp.l':'.rb-stamp.u');if(st_)st_.style.opacity=1;
