@@ -50,6 +50,8 @@ h2{font-size:26px;margin:36px 0 4px}
 .badge.kept{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
 .badge.law{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 45%,var(--line))}
 .badge.q{color:var(--text)}
+.badge.none{color:var(--muted);border-style:dashed}
+.row .s a{color:var(--muted)}.row .s a:hover{color:var(--accent)}
 .law-box{border:1px solid color-mix(in srgb,var(--danger) 35%,var(--line));background:color-mix(in srgb,var(--danger) 7%,transparent);border-radius:12px;padding:10px 12px 12px;margin-top:8px}
 .law-box .over{color:var(--danger);margin-top:4px}
 .bar{display:flex;height:28px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
@@ -70,7 +72,7 @@ h2{font-size:26px;margin:36px 0 4px}
 <header class="top"><span class="logo">Troubadour</span><span class="sub">Sound finder, what everyone told</span><a class="back" href="./"><span class="long">Back to the </span>Sound finder</a></header>
 <main>
   <h1>What everyone told</h1>
-  <p class="lead">The sounds people kept, the ones they reported and their answers in Rate by ear, counted anonymously with GoatCounter (open source): the sound and the answer only, nothing about the person. Read back by GitHub every hour.</p>
+  <p class="lead">The sounds people kept, the ones they reported, their answers in Rate by ear and the words they searched, counted anonymously with GoatCounter (open source): the sound and the answer only, nothing about the person. Read back by GitHub every hour.</p>
   <p class="note" id="upd"></p>
   <div id="app"><div class="empty">Loading…</div></div>
 </main>
@@ -90,10 +92,10 @@ function hbars(rows, max) {
 function days(daily) {
   const ks = Object.keys(daily).sort(); if (!ks.length) return '';
   const end = new Date(ks[ks.length - 1]), list = [];
-  for (let i = 29; i >= 0; i--) { const d = new Date(end); d.setDate(d.getDate() - i); const k = d.toISOString().slice(0, 10), v = daily[k] || {}; list.push([k, (v.add || 0) + (v.export || 0) + (v.dl || 0) + (v.cut || 0), v.rep || 0, v.rbe || 0]); }
+  for (let i = 29; i >= 0; i--) { const d = new Date(end); d.setDate(d.getDate() - i); const k = d.toISOString().slice(0, 10), v = daily[k] || {}; list.push([k, (v.add || 0) + (v.export || 0) + (v.dl || 0) + (v.cut || 0), v.rep || 0, v.rbe || 0, v.q || 0]); }
   const max = Math.max(1, ...list.map(d => d[1] + d[2] + d[3])), W = innerWidth < 640 ? 420 : 900, H = 150, bw = W / list.length;
-  const bars = list.map(([k, a, r, q], i) => {
-    let y = H; const seg = (v, c) => { if (!v) return ''; const h = v / max * (H - 16); y -= h; return `<rect x="${(i * bw + 1.5).toFixed(1)}" y="${y.toFixed(1)}" width="${(bw - 3).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${c}"><title>${k}: ${a} kept, ${r} reports, ${q} answers</title></rect>`; };
+  const bars = list.map(([k, a, r, q, s], i) => {
+    let y = H; const seg = (v, c) => { if (!v) return ''; const h = v / max * (H - 16); y -= h; return `<rect x="${(i * bw + 1.5).toFixed(1)}" y="${y.toFixed(1)}" width="${(bw - 3).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${c}"><title>${k}: ${a} kept, ${r} reports, ${q} answers, ${s} searches</title></rect>`; };
     return seg(a, 'var(--accent)') + seg(r, 'var(--muted)') + seg(q, 'var(--blue)');
   }).join('');
   const lab = [[0, 'start', 0], [14, 'middle', bw / 2], [29, 'end', bw]].map(([i, an, dx]) => `<text x="${(i * bw + dx).toFixed(1)}" y="${H + 15}" fill="var(--muted)" font-size="13" text-anchor="${an}" font-family="var(--font-ui)">${list[i][0].slice(5)}</text>`).join('');
@@ -109,8 +111,23 @@ function render(d) {
     <div class="tile kept"><b>${n(T.dl)}</b><span>downloaded alone</span></div>
     <div class="tile kept"><b>${n(T.cut)}</b><span>cut with the scissors</span></div>
     <div class="tile"><b>${n(T.rep)}</b><span>reports</span></div>
-    <div class="tile rb"><b>${n(T.rbe)}</b><span>Rate by ear answers</span></div></div>`;
+    <div class="tile rb"><b>${n(T.rbe)}</b><span>Rate by ear answers</span></div>
+    <div class="tile"><b>${n(T.q)}</b><span>searches</span></div></div>`;
   h += `<h2>Day by day</h2><p class="note">The last 30 days.</p>` + (kept + (T.rep || 0) + (T.rbe || 0) ? days(d.daily || {}) : `<div class="empty">Nothing counted yet: a sound added to a pack, a report or a Rate by ear answer shows here once read back.</div>`);
+
+  // The words people search: the most typed, with the sounds kept from them, and those that found nothing.
+  const S = d.searches || {};
+  const qRow = (e, i) => `<div class="row"><span class="n">${i + 1}</span><div><div class="t">${esc(e.q)}</div>
+      ${e.en && e.en !== e.q ? `<div class="s">Also searched in English: ${esc(e.en)}</div>` : ''}
+      ${(e.kept || []).length ? `<div class="s">Kept from it: ${e.kept.map(k => `<a href="${esc(k.u)}" target="_blank" rel="noopener">${esc(k.t)}</a>${k.n > 1 ? ` ${k.n}×` : ''}`).join(', ')}</div>` : ''}</div>
+      <div class="counts"><span class="badge q">${n(e.n)} ${e.n > 1 ? 'times' : 'time'}</span>${e.res == null ? '' : `<span class="badge${e.res ? '' : ' none'}">${e.res ? `${n(e.res)}+ sounds` : 'nothing found'}</span>`}</div></div>`;
+  h += `<h2>Searched</h2><p class="note">The words typed, counted once a search has finished (the same words again within a minute count once). With the sounds kept from each search: which sounds answer which words.</p>`;
+  if (S.total) {
+    h += `<div class="grid2"><div class="box"><p class="over" style="margin-top:0">Searches</p><div class="big">${n(S.total)}</div><div class="note">on ${n(S.words)} different words</div></div>
+      <div class="box"><p class="over" style="margin-top:0">Found nothing</p><div class="big">${n(S.zero)}</div><div class="note">${S.zero ? 'words that brought no sound at least once: libraries or synonyms to add' : 'every search brought sounds'}</div></div></div>`;
+    h += `<p class="over">Searched most</p><div class="list">${(S.top || []).map(qRow).join('')}</div>`;
+    if ((S.none || []).length) h += `<p class="over">Found nothing</p><div class="list">${S.none.map(qRow).join('')}</div>`;
+  } else h += `<div class="empty">No search read back yet. Searches are counted since 5 December 2026.</div>`;
 
   h += `<h2>Kept most</h2><p class="note">Added to a pack, exported, downloaded or cut. The search ranks them higher (up to almost one title word).</p>`;
   h += (d.top || []).length ? `<div class="list">${d.top.map((s, i) => `<div class="row"><span class="n">${i + 1}</span><div><div class="t"><a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a></div>${s.s ? `<div class="s">${esc(s.s)}</div>` : ''}</div>

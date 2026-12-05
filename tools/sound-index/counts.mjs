@@ -1,8 +1,11 @@
 // Reads back what the Sound finder counted with GoatCounter (open source) since the last time, and writes it where
 // the page and the listener's training read it:
-//   tools/sound-index/crowd.json                     every sound's counts, kept (add, export, dl, cut) and reported
+//   tools/sound-index/crowd.json                     every sound's counts, kept (add, export, dl, cut) and reported,
+//                                                    and the searches it was kept from (q)
+//   tools/sound-index/searches.json                  the words searched: times, times with nothing found, the English
 //   docs/sound-finder/known/<shard>.json, field c    the same, for the page (ranking, a type given by the reports)
 //   tools/listener-training/marks/community/*.json   Rate by ear's answers from everyone, as marks stage2.py reads
+//   docs/sound-finder/known/stats.json               a digest for the stats page (stats.html)
 // Needs GOATCOUNTER_CODE (the site's code, as in https://CODE.goatcounter.com) and GOATCOUNTER_TOKEN (an API key
 // with the "Export" permission), as repository secrets. Without them it says so and does nothing.
 //   node tools/sound-index/counts.mjs
@@ -18,6 +21,7 @@ const API = process.env.GOATCOUNTER_API || `https://${CODE}.goatcounter.com/api/
 const H = { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' };
 const STATE = path.join(ROOT, 'tools/sound-index/counts-state.json');
 const CROWD = path.join(ROOT, 'tools/sound-index/crowd.json');
+const SEARCHES = path.join(ROOT, 'tools/sound-index/searches.json');
 const KNOWN = path.join(ROOT, 'docs/sound-finder/known');
 const COMM = path.join(ROOT, 'tools/listener-training/marks/community');
 const N = 64;
@@ -103,8 +107,10 @@ if (full) state.daily = {};
 const flagged = [];
 const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’'`-]/g, ' ').replace(/\s+/g, ' ').trim();
 const marks = {};
-let nUse = 0, nRep = 0, nMark = 0;
-const before = JSON.stringify([read(CROWD, {}), read(STATE, {}).daily || {}]);
+let nUse = 0, nRep = 0, nMark = 0, nQ = 0;
+// What people search, by the words (norm): times, times with nothing found, the fewest sounds found, the English.
+const searches = full ? {} : read(SEARCHES, {});
+const before = JSON.stringify([read(CROWD, {}), read(STATE, {}).daily || {}, read(SEARCHES, {})]);
 // The title's parts: " | " between them (since 5 Dec.); before, new lines, which GoatCounter turns into spaces.
 function parts(title) {
   if (title.includes(' | ')) return title.split(' | ').map(x => x.trim());
@@ -115,10 +121,20 @@ function parts(title) {
 for (const { p, title: raw, n, days } of items) {
   const T = parts(raw), title = T.join('\n'), url = T[0];
   const tick = k => { for (const [day, v] of Object.entries(days)) { const d = (state.daily = state.daily || {})[day] = state.daily[day] || {}; d[k] = (d[k] || 0) + v; } };
+  // A search: the words, how many sounds came back, the English the page also searched (since 5 Dec.).
+  if (/^q-/.test(p)) {
+    const [w, res, en] = T, q = norm(w || ''); if (!q) continue;
+    const e = searches[q] = searches[q] || { n: 0, zero: 0, res: null, en: '' };
+    e.n += n; nQ += n; tick('q'); if (en) e.en = en;
+    const r = Number(res); if (Number.isFinite(r)) { e.res = e.res == null ? r : Math.min(e.res, r); if (!r) e.zero += n; }
+    continue;
+  }
   if (!/^https?:\/\//.test(url)) continue;
   let m;
   if ((m = p.match(/^snd-(add|export|dl|cut)-/))) { const c = crowd[url] = crowd[url] || {}; c[m[1]] = (c[m[1]] || 0) + n; nUse += n; tick(m[1]);
-    const [, t, src] = title.split('\n'); if (t) c.t = t; if (src) c.s = src; }
+    const [, t, src, fromQ] = T; if (t) c.t = t; if (src) c.s = src;
+    // The search it was kept from: which sounds answer which words.
+    const q = norm(fromQ || ''); if (q) { c.q = c.q || {}; c.q[q] = (c.q[q] || 0) + n; } }
   else if ((m = p.match(/^rep-([a-z]+)-/))) {
     const c = crowd[url] = crowd[url] || {}; c.rep = c.rep || {}; c.rep[m[1]] = (c.rep[m[1]] || 0) + n; nRep += n; tick('rep');
     if (title.split('\n')[2]) c.t = title.split('\n')[2];
@@ -135,7 +151,8 @@ for (const { p, title: raw, n, days } of items) {
     nMark += n; tick('rbe');
   }
 }
-const fresh = before !== JSON.stringify([crowd, state.daily || {}]);
+const fresh = before !== JSON.stringify([crowd, state.daily || {}, searches]);
+fs.writeFileSync(SEARCHES, JSON.stringify(searches));
 if (fresh || !fs.existsSync(STATE)) fs.writeFileSync(STATE, JSON.stringify(state));
 fs.writeFileSync(CROWD, JSON.stringify(crowd));
 
@@ -174,7 +191,7 @@ if (flagged.length) {
 //    and Rate by ear from everyone (with the page's own hearing once the build has listened to them). Written only
 //    when something new came, so the hourly run commits nothing on a quiet hour.
 if (fresh || !fs.existsSync(path.join(KNOWN, 'stats.json'))) {
-  const T = { add: 0, export: 0, dl: 0, cut: 0, rep: 0, rbe: 0 };
+  const T = { add: 0, export: 0, dl: 0, cut: 0, rep: 0, rbe: 0, q: 0 };
   for (const d of Object.values(state.daily || {})) for (const k in T) T[k] += d[k] || 0;
   const uses = c => (c.add || 0) + (c.export || 0) + (c.dl || 0) + (c.cut || 0);
   const name = (u, c) => c.t || decodeURIComponent(u.split('/').pop().split('?')[0]).replace(/[-_]+/g, ' ').slice(0, 80);
@@ -192,7 +209,13 @@ if (fresh || !fs.existsSync(path.join(KNOWN, 'stats.json'))) {
     if (m.auto && m.row !== 'none') { rb.heard++; if ((m.rows || []).includes(ROWK[m.auto])) rb.agree++; }
     if (m.blend && m.pageBlend) { rb.mix += ['music', 'ambience', 'events'].reduce((s, k) => s + Math.min(m.blend[k] || 0, m.pageBlend[k] || 0), 0); }
   }
-  const out = { updated: new Date().toISOString(), totals: T, daily: state.daily || {}, sounds: Object.keys(crowd).length, top, reported, rb };
+  // The searches: the most typed (with the sounds kept from them), and those that found nothing.
+  const keptFrom = {};
+  for (const [u, c] of Object.entries(crowd)) for (const [q, k] of Object.entries(c.q || {})) (keptFrom[q] = keptFrom[q] || []).push({ u, t: name(u, c), n: k });
+  const sq = Object.entries(searches).map(([q, e]) => ({ q, ...e, kept: (keptFrom[q] || []).sort((a, b) => b.n - a.n).slice(0, 3) }));
+  const sr = { total: nQ, words: sq.length, zero: sq.filter(e => e.zero).length,
+    top: [...sq].sort((a, b) => b.n - a.n).slice(0, 40), none: sq.filter(e => e.res === 0).sort((a, b) => b.n - a.n).slice(0, 40) };
+  const out = { updated: new Date().toISOString(), totals: T, daily: state.daily || {}, sounds: Object.keys(crowd).length, top, reported, rb, searches: sr };
   fs.writeFileSync(path.join(KNOWN, 'stats.json'), JSON.stringify(out));
 }
-console.log(`kept or downloaded: ${nUse}, reports: ${nRep}, Rate by ear answers: ${nMark}; ${Object.keys(crowd).length} sounds counted in all`);
+console.log(`kept or downloaded: ${nUse}, reports: ${nRep}, Rate by ear answers: ${nMark}, searches: ${nQ}; ${Object.keys(crowd).length} sounds counted in all`);
