@@ -43,4 +43,13 @@ await run('ios','/ios/index.html','#pick-troubadour',{width:844,height:390},true
 await run('ballade','/ballade/index.html','#pick-file',{width:390,height:844},true,said(/This is a sound pack/i));
 await run('map','/map/index.html','#pick-file',{width:844,height:390},true,kept('MapDB'));
 await run('map-pc','/map/index.html','#pick-file',{width:1440,height:860},false,kept('MapDB'));
+// A long sound (here 40 copies of an ambiance, over 6 MB) is measured by its parts, never decoded whole: a 36-minute
+// music of a pack took Safari's page down while its table was being prepared (9 December 2026).
+{ const c=await b.newContext(); const p=await c.newPage(); await p.goto(base+'/play/index.html'); await p.waitForTimeout(800);
+  const r=await p.evaluate(async()=>{const one=await (await fetch('../discovery/sounds/big-war/1-the-soldier-training-camp/ambience/01_training-yard.mp3')).blob();
+    const big=new Blob(Array(40).fill(one),{type:'audio/mpeg'}); let whole=0; const O=OfflineAudioContext.prototype.decodeAudioData;
+    OfflineAudioContext.prototype.decodeAudioData=function(d,...x){if(d.byteLength>4e6)whole++;return O.call(this,d,...x);};
+    const m=await TroubadourEngine.measure(null,big); return {size:big.size,whole,m};});
+  const ok=r.size>6*1024*1024&&r.whole===0&&r.m&&r.m.d>0&&r.m.b>r.m.a&&r.m.lufs>-60;
+  console.log(ok?'OK  ':'FAIL','a long sound is measured by its parts',JSON.stringify(r)); if(!ok)bad++; await c.close(); }
 await b.close(); srv.close(); process.exit(bad?1:0);

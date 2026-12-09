@@ -212,6 +212,56 @@
     if (!decoder) { const O = global.OfflineAudioContext || global.webkitOfflineAudioContext; decoder = O ? new O(1, 1, 44100) : null; }
     return decoder;
   }
+  const LONG_BYTES = 6 * 1024 * 1024; // above this, a sound is measured by its parts
+  const PART = 1536 * 1024;            // bytes of each part: about 40 s to 2 min of sound
+  /** The length of a blob in seconds from its own header, read by a media element (nothing decoded), or null. */
+  function lengthOf(blob) {
+    return new Promise((ok) => {
+      const A = global.Audio;
+      if (!A || !global.URL || !URL.createObjectURL) { ok(null); return; }
+      const url = URL.createObjectURL(blob), a = new A();
+      let t = 0;
+      const end = (v) => { clearTimeout(t); URL.revokeObjectURL(url); a.removeAttribute('src'); try { a.load(); } catch (e) { /* gone */ } ok(v); };
+      a.preload = 'metadata';
+      a.onloadedmetadata = () => end(isFinite(a.duration) && a.duration > 0 ? a.duration : null);
+      a.onerror = () => end(null);
+      t = setTimeout(() => end(null), 6000);
+      a.src = url;
+    });
+  }
+  async function decodePart(ctx, part) {
+    try {
+      const data = await part.arrayBuffer();
+      return await new Promise((ok, ko) => { const x = ctx.decodeAudioData(data, ok, ko); if (x && x.catch) x.catch(ko); });
+    } catch (e) { return null; }
+  }
+  /** measure() of a long sound: where it starts from its head, where it ends from its tail, its loudness from
+   *  eight parts together. A part that cannot be read alone (not an MP3) is left out. */
+  async function measureLong(ctx, blob) {
+    const d = await lengthOf(blob);
+    if (!d) return null;
+    const head = await decodePart(ctx, blob.slice(0, PART));
+    if (!head) return null;
+    const h = analyse(head);
+    const parts = [h];
+    // Its loudness from eight parts spread over it, as many places of a long track as its head and tail.
+    for (let k = 1; k <= 6; k++) {
+      const at = Math.floor((blob.size - PART / 2) * k / 7);
+      const m = await decodePart(ctx, blob.slice(at, at + PART / 2));
+      if (m) parts.push(analyse(m));
+    }
+    const tail = await decodePart(ctx, blob.slice(blob.size - PART));
+    let b = d, lb = d;
+    if (tail) {
+      const t = analyse(tail);
+      parts.push(t);
+      b = Math.min(d, Math.max(h.a + 1, d - (tail.duration - t.b)));
+      lb = Math.min(b, Math.max(h.la + 1, d - (tail.duration - t.lb)));
+    }
+    const live = parts.filter((x) => x.lufs > -70);
+    const lufs = live.length ? -0.691 + 10 * Math.log10(live.reduce((x, y) => x + Math.pow(10, (y.lufs + 0.691) / 10), 0) / live.length) : -70;
+    return { a: h.a, b, la: h.la, lb, lufs, d };
+  }
   function measure(ctx, blob, key, store, busy) {
     ctx = ctx || decoderCtx();
     if (!ctx) return Promise.resolve(null);
@@ -224,6 +274,9 @@
           // take the page's attention, so neither starts while a table plays, and a sound decoded meanwhile is not
           // analysed. It keeps its own level.
           if (busy && busy()) return null;
+          // A long sound (a 36-minute music weighs 87 MB, nearly 800 MB once decoded) is never decoded whole: that
+          // took Safari's page down. Its head, middle and tail are read instead (9 December 2026).
+          if (blob.size > LONG_BYTES) return await measureLong(ctx, blob);
           const data = await blob.arrayBuffer();
           const buf = await new Promise((ok, ko) => { const x = ctx.decodeAudioData(data, ok, ko); if (x && x.catch) x.catch(ko); });
           // busy(): a table started playing while this sound decoded: the analysis (the part that takes the page's
